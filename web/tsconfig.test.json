@@ -1,5 +1,5 @@
 {
-  // Web unit tests (src/**/*.test.ts), run by Node's own test runner:
+  // Web unit tests (src/**/*.test.ts, worker/**/*.test.ts), run by Node's own test runner:
   // npm test = node --test. Node strips the types itself (no new package),
   // so tests import the file under test with its .ts extension.
   // This config only lets `npm run build` type-check them.
@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*.test.ts"]
+  "include": ["src/**/*.test.ts", "worker/**/*.test.ts"]
 }

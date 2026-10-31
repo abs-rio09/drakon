@@ -42,13 +42,23 @@ export default {
     headers.set('X-Forwarded-Host', url.host)
 
     const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
-    const response = await fetch(target.toString(), {
-      method: request.method,
-      headers,
-      body: hasBody ? request.body : undefined,
-      redirect: 'manual', // pass redirects to the browser, do not follow them here
-    })
-    // The answer goes back as it is, Set-Cookie headers included.
-    return response
+    try {
+      const response = await fetch(target.toString(), {
+        method: request.method,
+        headers,
+        body: hasBody ? request.body : undefined,
+        redirect: 'manual', // pass redirects to the browser, do not follow them here
+      })
+      // The answer goes back as it is, Set-Cookie headers included.
+      return response
+    } catch {
+      // The API could not be reached. Answer in the API's own error shape,
+      // so the website shows a normal message with a Try again button.
+      const error = {
+        code: 'API_UNREACHABLE',
+        message: 'The shop is not answering right now. Please try again in a moment.',
+      }
+      return Response.json({ error }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
+    }
   },
 }
