@@ -1,8 +1,13 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
+	"sync"
 	"testing"
+	"time"
+
+	"github.com/abs-rio09/drakon/api/internal/orders"
 )
 
 // placeTestOrder places an order and returns its number and secret token.
@@ -122,6 +127,44 @@ func TestCancelPutsStockBack(t *testing.T) {
 	}
 	if n := queryInt(t, "SELECT stock FROM product_variants WHERE id = $1", ball); n != 20 {
 		t.Errorf("ball stock after second cancel = %d", n)
+	}
+}
+
+// Two orders hold the same two variants in opposite cart order. Cancelling
+// both at once must never deadlock: stock goes back in variant id order.
+// A trigger slows every stock change, so the two cancels really overlap.
+func TestConcurrentCancelsDoNotDeadlock(t *testing.T) {
+	s := newTestServer(t, true)
+	ball := variantID(t, "BALL-5")
+	metal := variantID(t, "DF01-METAL")
+	first, _ := placeTestOrder(t, s, "01712345678", line(ball, 1), line(metal, 1))
+	second, _ := placeTestOrder(t, s, "01812345678", line(metal, 1), line(ball, 1))
+
+	exec(t, `CREATE FUNCTION test_slow() RETURNS trigger AS $$
+		BEGIN PERFORM pg_sleep(0.2); RETURN NEW; END $$ LANGUAGE plpgsql`)
+	exec(t, "CREATE TRIGGER test_slow BEFORE UPDATE ON product_variants FOR EACH ROW EXECUTE FUNCTION test_slow()")
+	t.Cleanup(func() { exec(t, "DROP TRIGGER test_slow ON product_variants; DROP FUNCTION test_slow()") })
+
+	errs := make([]error, 2)
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i, l := range []orders.Lookup{
+		{OrderNumber: first, Phone: "01712345678"},
+		{OrderNumber: second, Phone: "01812345678"},
+	} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, errs[i] = orders.Cancel(context.Background(), testDB.Pool, l, "", time.Now())
+		}()
+	}
+	close(start)
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			t.Errorf("cancel: %v", err)
+		}
 	}
 }
 

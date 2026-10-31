@@ -26,11 +26,14 @@ func startOfDay(t time.Time) time.Time {
 // runSweep auto-cancels expired orders before the admin looks at them
 // (blueprint part 4: "before the admin order list opens"), so the admin
 // never sees, or confirms, an order that should already be cancelled.
-func (s *Server) runSweep(r *http.Request) error {
+// A failed sweep is logged and the page still opens: one broken order must
+// not lock the admin out of the pages needed to look at it.
+func (s *Server) runSweep(r *http.Request) {
 	sw := jobs.NewSweeper(s.pool, s.log)
 	sw.Now = s.now // the same clock as the request (tests move it)
-	_, err := sw.RunOnce(r.Context())
-	return err
+	if _, err := sw.RunOnce(r.Context()); err != nil && r.Context().Err() == nil {
+		s.log.Error("sweep failed", "err", err)
+	}
 }
 
 type moneyCount struct {
@@ -41,9 +44,7 @@ type moneyCount struct {
 // GET /api/admin/dashboard: orders by status, today's orders, and the money
 // collected (DELIVERED) today and in the last 7 days.
 func (s *Server) handleAdminDashboard(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
-	if err := s.runSweep(r); err != nil {
-		return err
-	}
+	s.runSweep(r)
 	ctx := r.Context()
 	counts := map[string]int64{}
 	for _, st := range []db.OrderStatus{db.OrderStatusPENDING, db.OrderStatusCONFIRMED, db.OrderStatusSHIPPED, db.OrderStatusDELIVERED, db.OrderStatusCANCELLED} {
@@ -135,9 +136,7 @@ func (s *Server) handleAdminOrders(w http.ResponseWriter, r *http.Request, _ aut
 		pp := "%" + escapeLike(orders.NormalizePhone(text)) + "%"
 		pattern, phonePattern = &p, &pp
 	}
-	if err := s.runSweep(r); err != nil {
-		return err
-	}
+	s.runSweep(r)
 	set, err := settings.Load(r.Context(), s.q)
 	if err != nil {
 		return err
@@ -189,9 +188,7 @@ type callListRow struct {
 // GET /api/admin/orders/call-list: PENDING orders, the oldest first, with
 // the time left before the automatic cancel (cod_confirm_hours).
 func (s *Server) handleAdminCallList(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
-	if err := s.runSweep(r); err != nil {
-		return err
-	}
+	s.runSweep(r)
 	set, err := settings.Load(r.Context(), s.q)
 	if err != nil {
 		return err
@@ -259,9 +256,7 @@ func (s *Server) handleAdminOrder(w http.ResponseWriter, r *http.Request, _ auth
 	if err != nil {
 		return err
 	}
-	if err := s.runSweep(r); err != nil {
-		return err
-	}
+	s.runSweep(r)
 	return s.writeAdminOrder(w, r, number)
 }
 
@@ -275,9 +270,7 @@ func (s *Server) handleAdminOrderStatus(w http.ResponseWriter, r *http.Request, 
 	if err := decodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	if err := s.runSweep(r); err != nil {
-		return err
-	}
+	s.runSweep(r)
 	err = orders.AdminMove(r.Context(), s.pool, number, in, admin.ID, s.now())
 	var moveErr *orders.MoveError
 	switch {

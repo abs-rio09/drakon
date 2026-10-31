@@ -12,6 +12,7 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -47,7 +48,8 @@ type Result struct {
 	SessionsRemoved int // dead admin sessions deleted
 }
 
-// RunOnce does one full sweep.
+// RunOnce does one full sweep. A step that fails does not stop the others:
+// every failure comes back together in the error, next to what did get done.
 func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 	var res Result
 	now := s.Now()
@@ -64,6 +66,7 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 	if err != nil {
 		return res, err
 	}
+	var failed []error
 	reason := fmt.Sprintf("Not confirmed by phone within %d hours", set.CodConfirmHours)
 	onlyPending := func(st db.OrderStatus) bool { return st == db.OrderStatusPENDING }
 	for _, id := range ids {
@@ -76,7 +79,8 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 			return err
 		})
 		if err != nil {
-			return res, fmt.Errorf("auto-cancel order %d: %w", id, err)
+			failed = append(failed, fmt.Errorf("auto-cancel order %d: %w", id, err))
+			continue
 		}
 		if cancelled {
 			res.Cancelled++
@@ -105,7 +109,8 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 		return nil
 	})
 	if err != nil {
-		return res, err
+		res.Archived = 0 // the transaction rolled back
+		failed = append(failed, err)
 	}
 
 	// 3. Housekeeping: admin sessions that can never be used again.
@@ -113,7 +118,10 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 		Now: now, IdleCutoff: now.Add(-auth.SessionIdle),
 	})
 	res.SessionsRemoved = int(removed)
-	return res, err
+	if err != nil {
+		failed = append(failed, err)
+	}
+	return res, errors.Join(failed...)
 }
 
 // Start runs a sweep now and then every interval, until ctx is cancelled.

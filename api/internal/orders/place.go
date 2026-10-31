@@ -175,7 +175,7 @@ func Place(ctx context.Context, pool *pgxpool.Pool, in Checkout, now time.Time) 
 		}
 
 		// 7. A limited product with no stock left in any variant is now SOLD_OUT.
-		if err := markSoldOut(ctx, qtx, quote.Items, now); err != nil {
+		if err := markSoldOut(ctx, qtx, items, now); err != nil {
 			return err
 		}
 

@@ -140,6 +140,39 @@ func TestAutoCancelOldPendingOrders(t *testing.T) {
 	}
 }
 
+// One order that cannot be cancelled must not stop the other orders or the
+// archive step. A trigger makes the first order's cancel fail.
+func TestOneBadOrderDoesNotStopTheSweep(t *testing.T) {
+	s := setup(t)
+	old := now.Add(-72 * time.Hour)
+	bad := placeOrder(t, "01712345678", "BALL-5", 1, old)
+	good := placeOrder(t, "01812345678", "BALL-5", 1, old.Add(time.Minute))
+	exec(t, "UPDATE orders SET created_at = $1 WHERE order_number = $2", old, bad)
+	exec(t, "UPDATE products SET status = 'SOLD_OUT', sold_out_at = $1 WHERE slug = 'midnight-circuit-desk-drone'", now.Add(-30*24*time.Hour))
+
+	exec(t, fmt.Sprintf(`CREATE FUNCTION test_refuse() RETURNS trigger AS $$
+		BEGIN
+			IF NEW.order_number = '%s' THEN RAISE EXCEPTION 'this order is broken'; END IF;
+			RETURN NEW;
+		END $$ LANGUAGE plpgsql`, bad))
+	exec(t, "CREATE TRIGGER test_refuse BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION test_refuse()")
+	t.Cleanup(func() { exec(t, "DROP TRIGGER test_refuse ON orders; DROP FUNCTION test_refuse()") })
+
+	res, err := s.RunOnce(context.Background())
+	if err == nil {
+		t.Error("the sweep should still report the failed order")
+	}
+	if status(t, bad) != "PENDING" || status(t, good) != "CANCELLED" {
+		t.Errorf("bad = %s, good = %s; want PENDING and CANCELLED", status(t, bad), status(t, good))
+	}
+	if res.Cancelled != 1 {
+		t.Errorf("cancelled = %d, want 1", res.Cancelled)
+	}
+	if st := queryString(t, "SELECT status::text FROM products WHERE slug = 'midnight-circuit-desk-drone'"); st != "ARCHIVED" {
+		t.Errorf("drone = %s: the archive step did not run", st)
+	}
+}
+
 func TestAutoCancelUsesTheSetting(t *testing.T) {
 	s := setup(t)
 	exec(t, "UPDATE settings SET value = '24' WHERE key = 'cod_confirm_hours'")

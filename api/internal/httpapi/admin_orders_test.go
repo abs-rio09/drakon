@@ -401,3 +401,23 @@ func TestCancelVoidsOnlyPendingPayments(t *testing.T) {
 		t.Fatalf("deliveredToday = %v", m)
 	}
 }
+
+// An order the sweep cannot cancel must not close the admin pages: they are
+// where the Owner goes to look at it.
+func TestAdminPagesOpenWhenTheSweepFails(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	number, _ := placeTestOrder(t, s, "01712345678", line(variantID(t, "SLV-100"), 1))
+	exec(t, "UPDATE orders SET created_at = now() - interval '30 days' WHERE order_number = $1", number)
+
+	exec(t, `CREATE FUNCTION test_refuse() RETURNS trigger AS $$
+		BEGIN RAISE EXCEPTION 'this order is broken'; END $$ LANGUAGE plpgsql`)
+	exec(t, "CREATE TRIGGER test_refuse BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION test_refuse()")
+	t.Cleanup(func() { exec(t, "DROP TRIGGER test_refuse ON orders; DROP FUNCTION test_refuse()") })
+
+	for _, path := range []string{"/api/admin/dashboard", "/api/admin/orders", "/api/admin/orders/call-list", "/api/admin/orders/" + number} {
+		if status, body := c.do("GET", path, nil); status != http.StatusOK {
+			t.Errorf("%s: %d %v", path, status, body)
+		}
+	}
+}

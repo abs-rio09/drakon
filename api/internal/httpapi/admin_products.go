@@ -61,9 +61,7 @@ func (s *Server) handleAdminProducts(w http.ResponseWriter, r *http.Request, _ a
 		p := "%" + escapeLike(text) + "%"
 		pattern = &p
 	}
-	if err := s.runSweep(r); err != nil { // SOLD_OUT runs older than archive_after_days move first
-		return err
-	}
+	s.runSweep(r) // SOLD_OUT runs older than archive_after_days move first
 	rows, err := products.List(r.Context(), s.q, status, category, pattern)
 	if err != nil {
 		return err

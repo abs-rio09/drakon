@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -240,7 +241,7 @@ func RecordReturn(ctx context.Context, pool *pgxpool.Pool, number string, in Ret
 			}
 			products[l.ProductID] = true
 		}
-		for productID := range products {
+		for _, productID := range slices.Sorted(maps.Keys(products)) {
 			_, err := qtx.ReactivateIfStocked(ctx, db.ReactivateIfStockedParams{ID: productID, At: now})
 			if errors.Is(err, pgx.ErrNoRows) {
 				continue // was not SOLD_OUT

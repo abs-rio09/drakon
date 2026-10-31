@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -172,6 +174,9 @@ func CancelLocked(ctx context.Context, q *db.Queries, orderID int64, allowed fun
 	if err != nil {
 		return false, err
 	}
+	// Variants in id order: the same lock order as checkout and returns, so
+	// two orders that share variants can never deadlock.
+	slices.SortFunc(items, func(a, b db.ListOrderItemsRow) int { return int(a.VariantID - b.VariantID) })
 	products := map[int64]bool{}
 	for _, it := range items {
 		if err := q.IncrementStock(ctx, db.IncrementStockParams{Qty: it.Qty, ID: it.VariantID}); err != nil {
@@ -185,7 +190,7 @@ func CancelLocked(ctx context.Context, q *db.Queries, orderID int64, allowed fun
 		}
 		products[it.ProductID] = true
 	}
-	for productID := range products {
+	for _, productID := range slices.Sorted(maps.Keys(products)) {
 		_, err := q.ReactivateIfStocked(ctx, db.ReactivateIfStockedParams{ID: productID, At: now})
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue // was not SOLD_OUT
