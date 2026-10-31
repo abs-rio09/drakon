@@ -6,7 +6,7 @@ import { describedBy } from '../components/ui/describedBy'
 import { Field, FieldError, inputClass, textareaClass } from '../components/ui/Field'
 import { LoadError, Loading } from '../components/ui/LoadState'
 import { PageMeta } from '../components/ui/PageMeta'
-import { container, panel, primaryButton } from '../components/ui/styles'
+import { button, container, panel, primaryButton } from '../components/ui/styles'
 import { splitItems, useCartQuote } from '../features/cart/cartItems'
 import { useCart } from '../features/cart/useCart'
 import {
@@ -112,6 +112,7 @@ export default function Checkout() {
       quote={quote}
       items={items}
       quoteIsCurrent={quoteIsCurrent}
+      quoteFailed={priced.status === 'error' ? priced : undefined}
       refreshQuote={priced.refresh}
     />
   )
@@ -123,10 +124,13 @@ type CheckoutViewProps = {
   quote: Quote
   items: QuoteItem[]
   quoteIsCurrent: boolean
+  // The last price check failed (bad connection), so the shown quote is old
+  // and "Place order" stays off until a retry works.
+  quoteFailed?: { error: Error; retry: () => void }
   refreshQuote: () => void
 }
 
-function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, refreshQuote }: CheckoutViewProps) {
+function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed, refreshQuote }: CheckoutViewProps) {
   const { settings, delivery } = useSite()
   const cart = useCart()
   const navigate = useNavigate()
@@ -449,6 +453,15 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, refreshQuot
                   <FieldError id={`${fieldId('districtArea')}-error`}>{errorFor('districtArea')}</FieldError>
                 )}
               </fieldset>
+            )}
+
+            {quoteFailed && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised px-4 py-3">
+                <p className="text-label font-normal text-danger-text">{quoteFailed.error.message}</p>
+                <button type="button" onClick={quoteFailed.retry} className={button('secondary', 'md')}>
+                  Try again
+                </button>
+              </div>
             )}
 
             <Field

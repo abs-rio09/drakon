@@ -39,12 +39,15 @@ export async function apiFetch<T>(path: string, init?: ApiInit): Promise<T> {
 
   const text = await res.text()
   let data: unknown = null
+  let isJson = true
   try {
     data = text ? JSON.parse(text) : null
   } catch {
-    // Not JSON: for example the Go server is down and the proxy answered.
+    // Not JSON: for example the Go server is down and the proxy answered,
+    // or the host sent its own "waking up" page with a 200.
+    isJson = false
   }
-  if (!res.ok) {
+  if (!res.ok || !isJson) {
     const e = (data as ErrorBody | null)?.error
     if (e?.code && e.message) throw new ApiError(res.status, e.code, e.message, e.fields ?? {})
     throw new ApiError(res.status, 'UNAVAILABLE', 'The shop is not answering right now. Please try again in a moment.')
