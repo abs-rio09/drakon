@@ -73,7 +73,7 @@ The admin panel is at http://localhost:5173/admin (log in with `DEV_ADMIN_EMAIL`
 | `api/` | `make migrate-status` | which migrations ran |
 | `web/` | `npm run build` | type-check and production build into `web/dist/` |
 | `web/` | `npm run lint` | oxlint |
-| `web/` | `npm test` | unit tests with Node's own test runner (`src/**/*.test.ts`) |
+| `web/` | `npm test` | unit tests with Node's own test runner (`src/**/*.test.ts`, `worker/**/*.test.ts`) |
 
 Open the database: `docker compose exec db psql -U drakon -d drakon`
 

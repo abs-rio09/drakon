@@ -144,6 +144,12 @@ make smoke URL=https://drakon.abubakkar.workers.dev API=https://drakon-api-uq0h.
 
 Every line should say `OK`, and the last line `All checks passed.` It checks the health endpoint (directly and through the Worker), the home page, the public API answers, the security headers, and that `/admin` pages send `noindex` + `no-store`. The first run after a quiet time can take a minute while Render wakes up.
 
+After deploying the night of 2026-11-01 changes, also check that hashed files got the long cache (the file name comes from `curl -s <site>/ | grep -o '/assets/[^"]*js'`):
+
+```zsh
+curl -sI https://drakon.abubakkar.workers.dev/assets/<file>.js | grep -i cache-control   # public, max-age=31536000, immutable
+```
+
 Then by hand:
 
 1. `https://drakon.<sub>.workers.dev/api/health` → `{"database":"ok","status":"ok"}` (this goes through the Worker to Render to Neon).

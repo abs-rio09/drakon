@@ -20,15 +20,16 @@ type DeliveryStatusProps = {
   chargePaisa: number | undefined
   zoneName: string | undefined
   free: boolean
+  failed: boolean // the price check failed; the page shows Try again
 }
 
-export function DeliveryStatus({ district, hasChoice, chargePaisa, zoneName, free }: DeliveryStatusProps) {
+export function DeliveryStatus({ district, hasChoice, chargePaisa, zoneName, free, failed }: DeliveryStatusProps) {
   // Keep every message to one line on a 375px phone, so the form below
   // does not jump when the message changes.
   let text = 'Pick a district to see the delivery charge.'
   if (chargePaisa !== undefined) text = free ? `Free delivery, ${zoneName}.` : `Delivery charge: ${formatTaka(chargePaisa)}, ${zoneName}.`
   else if (district !== '' && hasChoice) text = `Pick where in ${district} to see the charge.`
-  else if (district !== '') text = 'Checking the delivery charge…'
+  else if (district !== '') text = failed ? 'Delivery charge not checked yet.' : 'Checking the delivery charge…'
   return (
     <span aria-live="polite" className="tabular-nums">
       {text}

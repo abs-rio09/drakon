@@ -383,6 +383,7 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
                   chargePaisa={quoteDelivery?.chargePaisa}
                   zoneName={zoneName}
                   free={quoteDelivery?.freeDelivery ?? false}
+                  failed={quoteFailed !== undefined}
                 />
               }
               error={errorFor('district')}
