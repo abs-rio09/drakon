@@ -65,3 +65,4 @@ Nothing yet.
 
 | Time | Task | Result | Commit |
 |---|---|---|---|
+| 13:10 | Tasks 1, 2, 5, 6: Track shows courier, return date, refund; "Paid on delivery" | Done, all checks pass (48 web tests). Not yet seen in a browser | aa56296 |
