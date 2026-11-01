@@ -55,6 +55,10 @@ DELETE FROM admin_sessions WHERE id_hash = $1;
 -- After a password change every logged-in browser must log in again.
 DELETE FROM admin_sessions WHERE admin_id = $1;
 
+-- name: DeleteOtherAdminSessions :exec
+-- After a password change in the panel, every other browser logs in again.
+DELETE FROM admin_sessions WHERE admin_id = $1 AND id_hash <> sqlc.arg('keep');
+
 -- name: DeleteDeadAdminSessions :execrows
 -- Housekeeping for the sweep: sessions past their end or idle too long.
 DELETE FROM admin_sessions

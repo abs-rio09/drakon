@@ -8,6 +8,7 @@ func (s *Server) adminRoutes() []adminRoute {
 	return []adminRoute{
 		{"GET", "/api/admin/me", s.handleAdminMe},
 		{"POST", "/api/admin/logout", s.handleAdminLogout},
+		{"POST", "/api/admin/password", s.handleAdminPassword},
 
 		// Orders (admin_orders.go)
 		{"GET", "/api/admin/dashboard", s.handleAdminDashboard},

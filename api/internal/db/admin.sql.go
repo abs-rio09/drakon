@@ -48,6 +48,21 @@ func (q *Queries) DeleteDeadAdminSessions(ctx context.Context, arg DeleteDeadAdm
 	return result.RowsAffected(), nil
 }
 
+const deleteOtherAdminSessions = `-- name: DeleteOtherAdminSessions :exec
+DELETE FROM admin_sessions WHERE admin_id = $1 AND id_hash <> $2
+`
+
+type DeleteOtherAdminSessionsParams struct {
+	AdminID int64
+	Keep    []byte
+}
+
+// After a password change in the panel, every other browser logs in again.
+func (q *Queries) DeleteOtherAdminSessions(ctx context.Context, arg DeleteOtherAdminSessionsParams) error {
+	_, err := q.db.Exec(ctx, deleteOtherAdminSessions, arg.AdminID, arg.Keep)
+	return err
+}
+
 const getAdminForLogin = `-- name: GetAdminForLogin :one
 
 SELECT id, email, password_hash, role, failed_attempts, locked_until

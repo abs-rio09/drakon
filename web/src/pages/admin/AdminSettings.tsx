@@ -10,6 +10,7 @@ import type { AdminProductRow, SettingRow } from '../../features/admin/types'
 import { useAction } from '../../features/admin/useAction'
 import { formatDateTime } from '../../lib/dates'
 import { clearApiCache, useApi } from '../../lib/useApi'
+import { ChangePassword } from './ChangePassword'
 
 type Value = number | boolean | string
 
@@ -43,7 +44,10 @@ export default function AdminSettings() {
   return (
     <>
       <AdminPageHeader title="Settings" intro="The numbers the shop works with. Changes show on the website at once." />
-      <Loaded state={loaded}>{(rows) => <SettingsForm initial={rows} products={products.data?.products ?? []} />}</Loaded>
+      <div className="flex flex-col gap-8">
+        <Loaded state={loaded}>{(rows) => <SettingsForm initial={rows} products={products.data?.products ?? []} />}</Loaded>
+        <ChangePassword />
+      </div>
     </>
   )
 }

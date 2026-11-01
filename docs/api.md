@@ -265,6 +265,12 @@ curl -s -b $J -c $J -X POST -H "$O" $A/logout   # {"ok":true}  (the session row 
 curl -s -b $J -X POST -H 'Origin: https://evil.example' $A/logout   # 403 BAD_ORIGIN
 ```
 
+#### `POST /api/admin/password`
+The Owner changes their own password. `newPassword` follows the same rules as `make reset-password` (at least 12 characters, at most 72 bytes, not the email, no spaces at the ends) and must differ from the current one. A wrong `currentPassword` is a `422` with `fields.currentPassword`, and tries count per IP with the login numbers (`429 TOO_MANY_TRIES`). This browser stays logged in; every other one is logged out. Forgotten the password? Use `make reset-password` in a terminal.
+```zsh
+curl -s -b $J -H "$O" -H "$H" -d '{"currentPassword":"…","newPassword":"…"}' $A/password   # {"ok":true}
+```
+
 ### Orders
 
 The auto-cancel sweep runs before every order read or change, so an order past `cod_confirm_hours` is already CANCELLED when you see it.

@@ -66,6 +66,8 @@ var (
 	ErrOwnerExists = errors.New("an owner account already exists")
 	ErrEmailTaken  = errors.New("an admin with this email already exists")
 	ErrNoSuchAdmin = errors.New("no admin with this email")
+	// ErrWrongPassword: the current password in a password change is wrong.
+	ErrWrongPassword = errors.New("the current password is wrong")
 )
 
 var emailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
@@ -289,5 +291,30 @@ func SetPassword(ctx context.Context, pool *pgxpool.Pool, email, password string
 			return err
 		}
 		return qtx.DeleteAdminSessionsFor(ctx, id)
+	})
+}
+
+// ChangePassword is the logged-in admin changing their own password. The
+// current password is asked again, so a browser left open is not enough.
+// This browser stays logged in (keepToken); every other one is logged out.
+// The caller has already checked the new password with CheckNewPassword.
+func ChangePassword(ctx context.Context, pool *pgxpool.Pool, email, current, next, keepToken string, now time.Time) error {
+	hash, err := HashPassword(next)
+	if err != nil {
+		return err
+	}
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		qtx := db.New(tx)
+		a, err := qtx.GetAdminForLogin(ctx, email)
+		if err != nil {
+			return err
+		}
+		if !passwordMatches([]byte(a.PasswordHash), current) {
+			return ErrWrongPassword
+		}
+		if _, err := qtx.SetAdminPassword(ctx, db.SetAdminPasswordParams{Email: a.Email, PasswordHash: hash, At: now}); err != nil {
+			return err
+		}
+		return qtx.DeleteOtherAdminSessions(ctx, db.DeleteOtherAdminSessionsParams{AdminID: a.ID, Keep: HashToken(keepToken)})
 	})
 }

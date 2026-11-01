@@ -152,6 +152,42 @@ func (s *Server) handleAdminLogout(w http.ResponseWriter, r *http.Request, _ aut
 	return nil
 }
 
+// POST /api/admin/password {currentPassword, newPassword}: the Owner changes
+// their own password. It counts tries like the login does, so a browser left
+// open cannot be used to guess the current password.
+func (s *Server) handleAdminPassword(w http.ResponseWriter, r *http.Request, admin auth.Admin) error {
+	return s.limited("password", loginLimit, func(w http.ResponseWriter, r *http.Request) error {
+		var in struct {
+			CurrentPassword string `json:"currentPassword"`
+			NewPassword     string `json:"newPassword"`
+		}
+		if err := decodeJSON(w, r, &in); err != nil {
+			return err
+		}
+		fields := map[string]string{}
+		if in.CurrentPassword == "" {
+			fields["currentPassword"] = "Enter your current password."
+		}
+		if problem := auth.CheckNewPassword(in.NewPassword, admin.Email); problem != "" {
+			fields["newPassword"] = problem
+		} else if in.NewPassword == in.CurrentPassword {
+			fields["newPassword"] = "Choose a password that is different from the current one."
+		}
+		if len(fields) > 0 {
+			return formError(fields)
+		}
+		err := auth.ChangePassword(r.Context(), s.pool, admin.Email, in.CurrentPassword, in.NewPassword, sessionToken(r), s.now())
+		if errors.Is(err, auth.ErrWrongPassword) {
+			return formError(map[string]string{"currentPassword": "This is not your current password."})
+		}
+		if err != nil {
+			return err
+		}
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+		return nil
+	})(w, r)
+}
+
 // GET /api/admin/me: who is logged in. The web uses it to decide between
 // the admin pages and the login page.
 func (s *Server) handleAdminMe(w http.ResponseWriter, r *http.Request, admin auth.Admin) error {

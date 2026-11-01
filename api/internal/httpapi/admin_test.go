@@ -334,6 +334,7 @@ func TestEveryAdminRouteNeedsASession(t *testing.T) {
 	routes := []struct{ method, path string }{
 		{"GET", "/api/admin/me"},
 		{"POST", "/api/admin/logout"},
+		{"POST", "/api/admin/password"},
 
 		{"GET", "/api/admin/dashboard"},
 		{"GET", "/api/admin/orders"},
@@ -449,5 +450,78 @@ func TestOnlyOneOwnerAndPasswordReset(t *testing.T) {
 	// The hash is bcrypt with cost 12, never the password.
 	if h := queryString(t, "SELECT password_hash FROM admins"); !strings.HasPrefix(h, "$2a$12$") {
 		t.Fatalf("hash = %q", h)
+	}
+}
+
+func TestAdminChangePassword(t *testing.T) {
+	s := newTestServer(t, false)
+	allowManyLogins(t)
+	c := loginOwner(t, s)
+	other := newAdminClient(t, s)
+	if status, body := other.do("POST", "/api/admin/login", map[string]any{"email": ownerEmail, "password": ownerPassword}); status != 200 {
+		t.Fatalf("second browser: %d %v", status, body)
+	}
+	const next = "a-brand-new-long-password"
+
+	// Wrong current password: nothing changes.
+	status, body := c.do("POST", "/api/admin/password", map[string]any{"currentPassword": "wrong-password-here", "newPassword": next})
+	if status != 422 || body["error"].(map[string]any)["fields"].(map[string]any)["currentPassword"] == nil {
+		t.Fatalf("wrong current: %d %v", status, body)
+	}
+	if status, _ := other.do("GET", "/api/admin/me", nil); status != 200 {
+		t.Fatal("a refused change logged the other browser out")
+	}
+
+	status, body = c.do("POST", "/api/admin/password", map[string]any{"currentPassword": ownerPassword, "newPassword": next})
+	if status != 200 {
+		t.Fatalf("change: %d %v", status, body)
+	}
+	if status, _ := c.do("GET", "/api/admin/me", nil); status != 200 {
+		t.Fatal("this browser must stay logged in")
+	}
+	if status, _ := other.do("GET", "/api/admin/me", nil); status != 401 {
+		t.Fatal("the other browser must be logged out")
+	}
+
+	fresh := newAdminClient(t, s)
+	if status, _ := fresh.do("POST", "/api/admin/login", map[string]any{"email": ownerEmail, "password": ownerPassword}); status != 401 {
+		t.Fatal("the old password still works")
+	}
+	if status, _ := fresh.do("POST", "/api/admin/login", map[string]any{"email": ownerEmail, "password": next}); status != 200 {
+		t.Fatal("the new password does not work")
+	}
+}
+
+func TestAdminChangePasswordRefusals(t *testing.T) {
+	s := newTestServer(t, false)
+	allowManyLogins(t)
+	c := loginOwner(t, s)
+	for _, in := range []map[string]any{
+		{"currentPassword": "", "newPassword": "a-brand-new-long-password"},
+		{"currentPassword": ownerPassword, "newPassword": "short"},
+		{"currentPassword": ownerPassword, "newPassword": ownerPassword},
+		{"currentPassword": ownerPassword, "newPassword": ownerEmail},
+		{"currentPassword": ownerPassword, "newPassword": strings.Repeat("x", 73)},
+		{"currentPassword": ownerPassword, "newPassword": " spaces-around-it-here "},
+	} {
+		if status, body := c.do("POST", "/api/admin/password", in); status != 422 {
+			t.Fatalf("%v: %d %v", in, status, body)
+		}
+	}
+}
+
+func TestAdminChangePasswordCountsTries(t *testing.T) {
+	s := newTestServer(t, false)
+	allowManyLogins(t)
+	c := loginOwner(t, s)
+	exec(t, `UPDATE settings SET value = '2' WHERE key = 'rate_login_tries'`)
+	in := map[string]any{"currentPassword": "wrong-password-here", "newPassword": "a-brand-new-long-password"}
+	for i := range 2 {
+		if status, _ := c.do("POST", "/api/admin/password", in); status != 422 {
+			t.Fatalf("try %d: %d", i, status)
+		}
+	}
+	if status, body := c.do("POST", "/api/admin/password", in); status != 429 || errorCode(body) != "TOO_MANY_TRIES" {
+		t.Fatalf("third try: %d %v", status, body)
 	}
 }

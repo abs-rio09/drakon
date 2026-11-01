@@ -155,6 +155,9 @@ export const getAdminSettings = () => adminFetch<{ settings: SettingRow[] }>('/s
 export const saveSettings = (values: Record<string, number | boolean | string>) =>
   adminFetch<{ settings: SettingRow[] }>('/settings', { method: 'PUT', body: { values } }).then((d) => d.settings)
 
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  adminPost<{ ok: boolean }>('/password', { currentPassword, newPassword })
+
 // ---------- Delivery ----------
 
 export const getAdminDelivery = () => adminFetch<AdminDelivery>('/delivery')
