@@ -71,6 +71,7 @@ The admin panel is at http://localhost:5173/admin (log in with `DEV_ADMIN_EMAIL`
 | `api/` | `make check` | gofmt + go vet + go test (tests use the separate `drakon_test` database, created automatically) |
 | `api/` | `make sqlc` | regenerate `internal/db` after changing `db/queries` or a migration |
 | `api/` | `make migrate-status` | which migrations ran |
+| repo root | `scripts/backup.sh` | save a copy of a database (`docs/deploy.md`, Backups) |
 | `web/` | `npm run build` | type-check and production build into `web/dist/` |
 | `web/` | `npm run lint` | oxlint |
 | `web/` | `npm test` | unit tests with Node's own test runner (`src/**/*.test.ts`, `worker/**/*.test.ts`) |
@@ -79,4 +80,4 @@ Open the database: `docker compose exec db psql -U drakon -d drakon`
 
 ## Status
 
-Roadmap steps 1–10 are done: frontend, database, Go API, real Cash on Delivery checkout, tracking and cancel, auto-cancel and auto-archive, and the admin panel (login with lockout, orders with the call list, products with the price lock and stock book, categories, settings, delivery zones, blocked phones, returns), per-IP rate limits on login, orders, track and cancel, and the VOID payment status for cancelled orders. Deployed on 2026-10-30 (see **Live** above and `docs/deploy.md`). See `docs/blueprint.md` (part 10), `docs/api.md` and `docs/progress/`.
+Roadmap steps 1–10 are done: frontend, database, Go API, real Cash on Delivery checkout, tracking and cancel, auto-cancel and auto-archive, and the admin panel (login with lockout, orders with the call list, products with the price lock and stock book, categories, settings, delivery zones, blocked phones, returns), per-IP rate limits on login, orders, track and cancel, the VOID payment status for cancelled orders, sales reports, a running-low list, Area / Thana suggestions, a printable packing slip and changing the password in the panel. Deployed on 2026-10-30 (see **Live** above and `docs/deploy.md`). See `docs/blueprint.md` (part 10), `docs/api.md` and `docs/progress/`.

@@ -1,6 +1,6 @@
 // Turns product data from the API into the words the UI shows.
 // Pure functions: the data and the settings come in as arguments.
-import { formatTaka } from './money'
+import { formatTaka } from './money.ts'
 import type { Product, PublicSettings, Variant } from './types'
 
 // ---------- Facts shown in gallery labels ----------

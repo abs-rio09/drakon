@@ -62,10 +62,10 @@ export function PhotosPanel({ product, onChange }: Props) {
               </span>
             ) : (
               <span className="flex flex-wrap gap-x-3">
-                <button type="button" aria-label={`Move photo ${i + 1} earlier`} disabled={i === 0 || busy} onClick={() => move(i, -1)} className={ghostButton + ' min-h-11 min-w-11 min-w-11 disabled:opacity-30'}>
+                <button type="button" aria-label={`Move photo ${i + 1} earlier`} disabled={i === 0 || busy} onClick={() => move(i, -1)} className={ghostButton + ' min-h-11 min-w-11 disabled:opacity-30'}>
                   ←
                 </button>
-                <button type="button" aria-label={`Move photo ${i + 1} later`} disabled={i === imgs.length - 1 || busy} onClick={() => move(i, 1)} className={ghostButton + ' min-h-11 min-w-11 min-w-11 disabled:opacity-30'}>
+                <button type="button" aria-label={`Move photo ${i + 1} later`} disabled={i === imgs.length - 1 || busy} onClick={() => move(i, 1)} className={ghostButton + ' min-h-11 min-w-11 disabled:opacity-30'}>
                   →
                 </button>
                 <button type="button" onClick={() => setEditing(img.id)} className={ghostButton + ' min-h-11 min-w-11'}>

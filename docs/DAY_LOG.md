@@ -19,17 +19,25 @@ Branch `day/features`, made from `night/phone-and-tests`. Local work only: nothi
 | Round | Task | Status |
 |---|---|---|
 | A | Fresh blueprint review. Only one gap left that needs no owner decision: the shop stops at 100 products. Add "Show more" | Done |
-| B | Go coverage measured: 81% of statements, with real database tests. Add tests only where a rule has none | |
+| B | Go coverage measured: 81% of statements, with real database tests. Add tests only where a rule has none | Done |
 | C | Check 31 pages at 390 px: sideways scroll, labels, names, tap size, headings, duplicate ids | Done |
 | D | Stop the API and see what every page does | Done |
-| E | Hostile input against every public endpoint | |
-| F | Slow SQL (EXPLAIN on the main lists) and what fills the main download | |
-| G | Cleanup: repeated classes, leftovers | |
-| H | README, setup steps, api.md up to date | |
+| E | Hostile input against every public endpoint |Done |
+| F | Slow SQL (EXPLAIN on the main lists) and what fills the main download |Done |
+| G | Cleanup: repeated classes, leftovers |Done |
+| H | README, setup steps, api.md up to date |Done |
 
 Round C result: no sideways scroll, no unlabelled field, no missing alt text, no small tap target, no duplicate id. One real bug: the packing slip had no main heading (fixed). Two warnings from the check were false alarms and were left alone: the photo links on product cards are hidden from screen readers on purpose, and the switch in the product editor is named by `aria-labelledby`.
 
 Round D result: with the API stopped, all 16 pages tried show a clear message and Try again, none is blank. About, Contact and the policies wait for the API too. That is on purpose (`SiteProvider`: no page may show a made-up number, and they quote the settings), so it was left alone.
+
+Round B result: added tests for `lib/catalog.ts` (stock words, price label, cart limit) and `lib/dates.ts`, which had none. `catalog.ts` now imports `./money.ts` with its extension so Node can run it.
+
+Round E result: 28 odd or hostile requests (huge and negative numbers, wrong types, repeated keys, SQL text, NUL characters, very long text) were all refused or answered safely. No server error. Nothing to fix.
+
+Round F result: with 20,000 fake orders on a throwaway database every main order query took under 3 ms, so no new index. The main download is almost all React and the router (167 KB of source is ours), and the admin, checkout and track are already separate downloads, so nothing worth changing.
+
+Round G result: removed a repeated class. No TODO, FIXME or `console.log` left.
 
 ## Blocked
 Nothing.

@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { isArchived, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, variantName, variantStockFact } from './catalog.ts'
+import type { Product, PublicSettings, Variant } from './types.ts'
+
+const settings = { defaultPurchaseLimit: 5, lowStockThreshold: 5 } as PublicSettings
+const variant = (stock: number, pricePaisa = 100000) => ({ stock, pricePaisa, label: 'M' }) as Variant
+const product = (over: Partial<Product>) =>
+  ({ kind: 'Clothes', isLimited: false, editionSize: null, purchaseLimit: null, status: 'ACTIVE', variantKind: 'Size', variants: [variant(10)], ...over }) as Product
+
+test('the meta line says how the piece is sold', () => {
+  assert.equal(metaLine(product({})), 'Clothes, restocks')
+  assert.equal(metaLine(product({ isLimited: true })), 'Clothes, limited run')
+  assert.equal(metaLine(product({ isLimited: true, editionSize: 100 })), 'Clothes, limited run of 100')
+})
+
+test('the price label shows From only when prices differ', () => {
+  assert.equal(priceLabel(product({ variants: [] })), '')
+  assert.equal(priceLabel(product({ variants: [variant(1), variant(2)] })), '৳1,000')
+  assert.equal(priceLabel(product({ variants: [variant(1, 200000), variant(2, 150000)] })), 'From ৳1,500')
+})
+
+test('the stock fact follows limited and restock rules', () => {
+  const none = [variant(0)]
+  assert.equal(stockFact(product({ variants: none }), settings), 'Out of stock')
+  assert.equal(stockFact(product({ isLimited: true, variants: none }), settings), 'Sold out')
+  assert.equal(stockFact(product({ variants: [variant(5)] }), settings), 'Only 5 left')
+  assert.equal(stockFact(product({ variants: [variant(6)] }), settings), 'In stock')
+  assert.equal(stockFact(product({ isLimited: true, variants: [variant(6)] }), settings), '6 left')
+  assert.equal(stockFact(product({ isLimited: true, editionSize: 100, variants: [variant(38)] }), settings), '38 of 100 left')
+})
+
+test('stock is added over all variants', () => {
+  assert.equal(totalStock(product({ variants: [variant(2), variant(0), variant(3)] })), 5)
+})
+
+test('the fact for one variant ignores the others', () => {
+  const p = product({ isLimited: true, variants: [variant(0), variant(9)] })
+  assert.equal(variantStockFact(p, p.variants[0], settings), 'Sold out')
+  assert.equal(variantStockFact(p, p.variants[1], settings), '9 left')
+  const ordinary = product({ variants: [variant(0)] })
+  assert.equal(variantStockFact(ordinary, ordinary.variants[0], settings), 'Out of stock')
+})
+
+test('the cart limit is the lower of the purchase limit and the stock', () => {
+  assert.equal(purchaseLimit(product({}), settings), 5)
+  assert.equal(purchaseLimit(product({ purchaseLimit: 2 }), settings), 2)
+  assert.equal(maxQuantity(product({}), variant(3), settings), 3)
+  assert.equal(maxQuantity(product({ purchaseLimit: 2 }), variant(3), settings), 2)
+  assert.equal(maxQuantity(product({}), variant(0), settings), 0)
+})
+
+test('sold out and archived both count as archived', () => {
+  assert.equal(isArchived(product({ status: 'SOLD_OUT' })), true)
+  assert.equal(isArchived(product({ status: 'ARCHIVED' })), true)
+  assert.equal(isArchived(product({})), false)
+})
+
+test('a size reads Size M, other options read as they are', () => {
+  assert.equal(variantName(product({}), variant(1)), 'Size M')
+  assert.equal(variantName(product({ variantKind: 'Finish' }), variant(1)), 'M')
+})
