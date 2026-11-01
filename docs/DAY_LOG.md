@@ -69,3 +69,4 @@ Nothing yet.
 | 13:10 | Tasks 1, 2, 5, 6: Track shows courier, return date, refund; "Paid on delivery" | Done, all checks pass (48 web tests). Not yet seen in a browser | aa56296 |
 | 13:14 | Tasks 3, 4: sales report API and Admin > Reports page | Done, all checks pass (52 web tests). Browser check next | dfcbdf1 |
 | 13:15 | Browser check at 390 px on a throwaway local database: Reports, Track (shipped and delivered) | Passed, no sideways scroll | none |
+| 13:17 | Task 7: Running low list on the dashboard | Done, all checks pass | 2f72626 |
