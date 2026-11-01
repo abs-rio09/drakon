@@ -29,6 +29,17 @@ type View struct {
 	CodConfirmHours int        `json:"codConfirmHours"`
 	// For a PENDING order: when it is cancelled if we could not confirm it.
 	ConfirmBy *time.Time `json:"confirmBy"`
+	// The courier and code the buyer needs to follow a parcel. Nil until shipped.
+	Courier *ViewCourier `json:"courier"`
+	// For a DELIVERED order: the last moment a return is accepted.
+	ReturnUntil *time.Time `json:"returnUntil"`
+	// Money the admin recorded as sent back to the buyer.
+	RefundedPaisa int64 `json:"refundedPaisa"`
+}
+
+type ViewCourier struct {
+	Name         string `json:"name"`
+	TrackingCode string `json:"trackingCode"`
 }
 
 type ViewItem struct {
@@ -88,6 +99,16 @@ func buildView(ctx context.Context, q *db.Queries, o db.GetOrderByNumberRow, set
 	if o.Status == db.OrderStatusPENDING {
 		by := o.CreatedAt.Add(time.Duration(set.CodConfirmHours) * time.Hour)
 		v.ConfirmBy = &by
+	}
+	if o.CourierName != nil && o.CourierTracking != nil {
+		v.Courier = &ViewCourier{Name: *o.CourierName, TrackingCode: *o.CourierTracking}
+	}
+	if o.Status == db.OrderStatusDELIVERED && o.DeliveredAt != nil {
+		until := o.DeliveredAt.Add(time.Duration(set.ReturnDays) * 24 * time.Hour)
+		v.ReturnUntil = &until
+	}
+	if v.RefundedPaisa, err = q.RefundedSoFar(ctx, o.ID); err != nil {
+		return nil, err
 	}
 	return v, nil
 }

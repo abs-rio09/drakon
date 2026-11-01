@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -53,6 +54,62 @@ func TestTrackByPhoneAndToken(t *testing.T) {
 	lower := map[string]any{"orderNumber": "drk-" + number[4:], "phone": "01712345678"}
 	if status, _ := do(t, s, http.MethodPost, "/api/orders/track", lower); status != 200 {
 		t.Fatalf("lower-case number: %d", status)
+	}
+}
+
+func TestTrackShowsCourierReturnDateAndRefund(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	number, token := placeTestOrder(t, s, "01712345678", line(variantID(t, "BALL-5"), 1))
+	track := func() map[string]any {
+		t.Helper()
+		status, body := do(t, s, http.MethodPost, "/api/orders/track", map[string]any{"orderNumber": number, "token": token})
+		if status != 200 {
+			t.Fatalf("track: %d %v", status, body)
+		}
+		return orderOf(body)
+	}
+
+	o := track()
+	if o["courier"] != nil || o["returnUntil"] != nil || num(o["refundedPaisa"]) != 0 {
+		t.Fatalf("a new order has no courier, return date or refund: %v", o)
+	}
+
+	move(c, number, "CONFIRMED")
+	move(c, number, "SHIPPED")
+	courier, _ := track()["courier"].(map[string]any)
+	if courier["name"] != "Steadfast" || courier["trackingCode"] != "SF-4471029" {
+		t.Fatalf("courier = %v", courier)
+	}
+	if track()["returnUntil"] != nil {
+		t.Fatal("a shipped order has no return date yet")
+	}
+
+	move(c, number, "DELIVERED")
+	o = track()
+	until, err := time.Parse(time.RFC3339Nano, o["returnUntil"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// return_days is 3 in the migrations.
+	want := s.now().Add(3 * 24 * time.Hour)
+	if d := until.Sub(want); d < -time.Minute || d > time.Minute {
+		t.Fatalf("returnUntil = %v, want about %v", until, want)
+	}
+
+	_, detail := c.do("GET", "/api/admin/orders/"+number, nil)
+	item := int64(num(orderOf(detail)["items"].([]any)[0].(map[string]any)["id"]))
+	if status, body := c.do("POST", "/api/admin/orders/"+number+"/returns",
+		returnBody([]map[string]any{back(item, 1, true)}, 10000)); status != 201 && status != 200 {
+		t.Fatalf("return: %d %v", status, body)
+	}
+	raw, _ := jsonString(track())
+	if num(track()["refundedPaisa"]) != 10000 {
+		t.Fatalf("refund: %s", raw)
+	}
+	// The buyer sees the amount, never the admin's bKash reference.
+	if strings.Contains(raw, "BK8XQ2P1") {
+		t.Fatal("the tracking answer shows the refund reference")
 	}
 }
 

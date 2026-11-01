@@ -1,6 +1,6 @@
 import { formatDateTime } from '../../lib/dates'
 import { formatTaka } from '../../lib/money'
-import { statusLabel } from '../../lib/orderStatus'
+import { statusLabel, totalLabel } from '../../lib/orderStatus'
 import type { OrderView } from '../../lib/types'
 
 const zoneLabel: Record<string, string> = {
@@ -39,11 +39,15 @@ export function OrderSummaryList({ order }: { order: OrderView }) {
         </div>
       </dl>
       <div className="flex items-baseline justify-between gap-4 border-t border-line pt-5">
-        <span className="text-body font-medium text-ink-strong">
-          {order.status === 'CANCELLED' ? 'Order total' : 'Pay on delivery'}
-        </span>
+        <span className="text-body font-medium text-ink-strong">{totalLabel(order.status)}</span>
         <span className="text-price-lg text-ink-strong tabular-nums">{formatTaka(order.totalPaisa)}</span>
       </div>
+      {order.refundedPaisa > 0 && (
+        <div className="-mt-2 flex items-baseline justify-between gap-4">
+          <span className="text-body text-ink-muted">Refunded to you</span>
+          <span className="text-body text-ink-strong tabular-nums">{formatTaka(order.refundedPaisa)}</span>
+        </div>
+      )}
     </div>
   )
 }

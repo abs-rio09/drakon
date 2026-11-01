@@ -103,7 +103,8 @@ VALUES ($1, $2, $3, $4, $5, $6, sqlc.arg('at'), sqlc.narg('by_admin_id'));
 -- name: GetOrderByNumber :one
 SELECT id, order_number, track_token_hash, phone, status, district, district_area,
        zone_code, delivery_paisa, subtotal_paisa, total_paisa, currency, payment_method,
-       is_gift, created_at, cancelled_at, cancel_reason
+       is_gift, created_at, cancelled_at, cancel_reason, courier_name, courier_tracking,
+       delivered_at
 FROM orders
 WHERE order_number = $1;
 

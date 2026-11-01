@@ -101,29 +101,33 @@ func (q *Queries) EarlierQtyByProduct(ctx context.Context, phone string) ([]Earl
 const getOrderByNumber = `-- name: GetOrderByNumber :one
 SELECT id, order_number, track_token_hash, phone, status, district, district_area,
        zone_code, delivery_paisa, subtotal_paisa, total_paisa, currency, payment_method,
-       is_gift, created_at, cancelled_at, cancel_reason
+       is_gift, created_at, cancelled_at, cancel_reason, courier_name, courier_tracking,
+       delivered_at
 FROM orders
 WHERE order_number = $1
 `
 
 type GetOrderByNumberRow struct {
-	ID             int64
-	OrderNumber    string
-	TrackTokenHash []byte
-	Phone          string
-	Status         OrderStatus
-	District       string
-	DistrictArea   *string
-	ZoneCode       string
-	DeliveryPaisa  int64
-	SubtotalPaisa  int64
-	TotalPaisa     int64
-	Currency       string
-	PaymentMethod  PaymentMethod
-	IsGift         bool
-	CreatedAt      time.Time
-	CancelledAt    *time.Time
-	CancelReason   *string
+	ID              int64
+	OrderNumber     string
+	TrackTokenHash  []byte
+	Phone           string
+	Status          OrderStatus
+	District        string
+	DistrictArea    *string
+	ZoneCode        string
+	DeliveryPaisa   int64
+	SubtotalPaisa   int64
+	TotalPaisa      int64
+	Currency        string
+	PaymentMethod   PaymentMethod
+	IsGift          bool
+	CreatedAt       time.Time
+	CancelledAt     *time.Time
+	CancelReason    *string
+	CourierName     *string
+	CourierTracking *string
+	DeliveredAt     *time.Time
 }
 
 func (q *Queries) GetOrderByNumber(ctx context.Context, orderNumber string) (GetOrderByNumberRow, error) {
@@ -147,6 +151,9 @@ func (q *Queries) GetOrderByNumber(ctx context.Context, orderNumber string) (Get
 		&i.CreatedAt,
 		&i.CancelledAt,
 		&i.CancelReason,
+		&i.CourierName,
+		&i.CourierTracking,
+		&i.DeliveredAt,
 	)
 	return i, err
 }

@@ -29,12 +29,12 @@ Already built and checked against the blueprint: catalogue, variants, photos, li
 
 | # | Task | Why (blueprint) | Status |
 |---|---|---|---|
-| 1 | Track page shows the courier and tracking code once shipped | Part 7 step 9; the admin saves them but the buyer never sees them | |
-| 2 | "Pay on delivery" is wrong on a delivered order: say "Paid" | Half-built | |
+| 1 | Track page shows the courier and tracking code once shipped | Part 7 step 9; the admin saves them but the buyer never sees them | Done |
+| 2 | "Pay on delivery" is wrong on a delivered order: say "Paid" | Half-built | Done |
 | 3 | Sales report API `GET /api/admin/reports/summary?from=&to=` | Part 9, MVP "simple sales numbers" | |
 | 4 | Admin Reports page | Same | |
-| 5 | Delivered order on Track shows the last return date and the returns policy | Part 7 step 10, rule 3 | |
-| 6 | Track shows a refund the admin recorded | Rule 3 | |
+| 5 | Delivered order on Track shows the last return date and the returns policy | Part 7 step 10, rule 3 | Done |
+| 6 | Track shows a refund the admin recorded | Rule 3 | Done |
 | 7 | Low stock list on the dashboard (`low_stock_threshold`) | MVP "stock" | |
 | 8 | Admin page for the Area / Thana suggestions | Rule 5; api.md says there is none | |
 | 9 | Printable packing slip that respects "hide prices" on gifts | Part 8 step 4, gift option | |

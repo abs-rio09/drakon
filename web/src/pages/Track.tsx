@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
+import { CopyButton } from '../components/order/CopyButton'
 import { OrderSummaryList, OrderTimeline } from '../components/order/OrderDetails'
 import { describedBy } from '../components/ui/describedBy'
 import { Field, inputClass } from '../components/ui/Field'
@@ -10,7 +11,7 @@ import { isBdMobile } from '../features/checkout/validation'
 import { findRecentOrder, loadRecentOrders } from '../features/orders/recentOrders'
 import { ApiError, cancelOrder, trackOrder, type OrderLookup } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
-import { statusLabel } from '../lib/orderStatus'
+import { returnWindowOpen, statusLabel } from '../lib/orderStatus'
 import type { OrderView } from '../lib/types'
 import { clearApiCache } from '../lib/useApi'
 
@@ -212,6 +213,7 @@ function OrderResult({
   lookup: OrderLookup
   onChange: (order: OrderView) => void
 }) {
+  const [now] = useState(() => new Date())
   return (
     <section aria-labelledby="result-title" className={panel + ' flex flex-col gap-8 p-6 sm:p-10'}>
       <div className="flex flex-col gap-2">
@@ -229,6 +231,27 @@ function OrderResult({
           <p className="text-caption text-ink-muted">{order.cancelReason}</p>
         )}
       </div>
+
+      {order.status === 'SHIPPED' && order.courier && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
+          <p className="flex min-w-0 flex-col">
+            <span className="text-caption text-ink-muted">With {order.courier.name}</span>
+            <span className="text-body font-medium break-all text-ink-strong tabular-nums">{order.courier.trackingCode}</span>
+          </p>
+          <CopyButton text={order.courier.trackingCode} label="Copy code" what="Tracking code" />
+        </div>
+      )}
+
+      {order.status === 'DELIVERED' && order.returnUntil && (
+        <p className="border-t border-line pt-6 text-caption text-ink-muted">
+          {returnWindowOpen(order.returnUntil, now)
+            ? `You can return this order until ${formatDateTime(order.returnUntil)}. `
+            : 'The time to return this order has ended. '}
+          <Link to="/policies/returns" className={inlineLink}>
+            Return policy
+          </Link>
+        </p>
+      )}
 
       <OrderTimeline order={order} />
       <OrderSummaryList order={order} />

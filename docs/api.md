@@ -196,9 +196,11 @@ An **OrderView** (no name, phone, email or address on purpose):
   "subtotalPaisa": 35000, "deliveryPaisa": 6000, "totalPaisa": 41000, "currency": "BDT",
   "paymentMethod": "COD", "zoneCode": "INSIDE_DHAKA", "isGift": false,
   "timeline": [{"status": "PENDING", "at": "2026-10-16T02:25:08+06:00", "by": "CUSTOMER", "note": "Order placed"}],
-  "canCancel": true, "cancelReason": null, "codConfirmHours": 48, "confirmBy": "2026-10-18T02:25:08+06:00"
+  "canCancel": true, "cancelReason": null, "codConfirmHours": 48, "confirmBy": "2026-10-18T02:25:08+06:00",
+  "courier": null, "returnUntil": null, "refundedPaisa": 0
 }
 ```
+`courier` is `{"name": "Steadfast", "trackingCode": "SF-4471029"}` once the order has shipped. `returnUntil` is set on a DELIVERED order: delivery time plus `return_days`. `refundedPaisa` is the sum of the refunds the admin recorded; the bKash / Nagad reference is never shown.
 
 ### `POST /api/orders/track`
 Order number + phone, **or** order number + the saved token. Wrong number, wrong phone and wrong token all give the same `404 ORDER_NOT_FOUND`.

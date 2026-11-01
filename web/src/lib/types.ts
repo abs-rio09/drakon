@@ -152,6 +152,9 @@ export type OrderView = {
   cancelReason: string | null
   codConfirmHours: number
   confirmBy: string | null
+  courier: { name: string; trackingCode: string } | null
+  returnUntil: string | null
+  refundedPaisa: number
 }
 
 export type PlacedOrder = {
