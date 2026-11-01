@@ -8,11 +8,11 @@ import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, ghostButton, inlineLink, panel } from '../components/ui/styles'
 import { isBdMobile } from '../features/checkout/validation'
-import { findRecentOrder, loadRecentOrders } from '../features/orders/recentOrders'
-import { ApiError, cancelOrder, trackOrder, type OrderLookup } from '../lib/api'
+import { findRecentOrder, isNews, loadRecentOrders, markOrderSeen } from '../features/orders/recentOrders'
+import { ApiError, cancelOrder, orderStatuses, trackOrder, type OrderLookup } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
-import { returnWindowOpen, statusLabel } from '../lib/orderStatus'
-import type { OrderView } from '../lib/types'
+import { returnWindowOpen, statusLabel, statusWord } from '../lib/orderStatus'
+import type { OrderStatus, OrderView } from '../lib/types'
 import { clearApiCache } from '../lib/useApi'
 
 // /track — look up an order with its number and the phone it was placed
@@ -53,16 +53,23 @@ export default function Track() {
   const [opening] = useState(() => (fromConfirmation ? findRecentOrder(fromConfirmation) : undefined))
   const [result, setResult] = useState<Result>(opening ? { status: 'loading' } : { status: 'idle' })
   const recent = loadRecentOrders()
+  const [statuses, setStatuses] = useState<Record<string, OrderStatus>>({})
   const resultRef = useRef<HTMLDivElement>(null)
 
   const errors = validate(order, phone)
   const orderError = submitted || touched.order ? errors.order : undefined
   const phoneError = submitted || touched.phone ? errors.phone : undefined
 
+  // The buyer sees this status now, so it stops being news.
+  function showOrder(found: OrderView, lookup: OrderLookup) {
+    markOrderSeen(found.orderNumber, found.status)
+    setStatuses((s) => (found.orderNumber in s ? { ...s, [found.orderNumber]: found.status } : s))
+    setResult({ status: 'found', order: found, lookup })
+  }
+
   async function fetchOrder(lookup: OrderLookup) {
     try {
-      const found = await trackOrder(lookup)
-      setResult({ status: 'found', order: found, lookup })
+      showOrder(await trackOrder(lookup), lookup)
     } catch (err) {
       setResult({ status: 'error', message: err instanceof Error ? err.message : 'Something went wrong.' })
     }
@@ -77,10 +84,24 @@ export default function Track() {
     if (!opening) return
     const lookup = { orderNumber: opening.orderNumber, token: opening.token }
     trackOrder(lookup).then(
-      (found) => setResult({ status: 'found', order: found, lookup }),
+      (found) => {
+        markOrderSeen(found.orderNumber, found.status)
+        setResult({ status: 'found', order: found, lookup })
+      },
       (err: Error) => setResult({ status: 'error', message: err.message }),
     )
   }, [opening])
+
+  // What happened to the remembered orders. Extra news only: if this fails
+  // the buttons still open each order, so it stays quiet.
+  useEffect(() => {
+    const saved = loadRecentOrders()
+    if (saved.length === 0) return
+    orderStatuses(saved.map((r) => ({ orderNumber: r.orderNumber, token: r.token }))).then(
+      (rows) => setStatuses(Object.fromEntries(rows.map((r) => [r.orderNumber, r.status]))),
+      () => {},
+    )
+  }, [])
 
   // Move the screen to the answer when it arrives.
   useEffect(() => {
@@ -121,7 +142,10 @@ export default function Track() {
                   className="relative inline-flex min-h-9 items-center gap-2 rounded-full after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-[''] border border-line-strong px-4 text-caption text-ink transition-colors duration-fast ease-out-drakon hover:border-ink-subtle hover:bg-field"
                 >
                   <span className="font-medium text-ink-strong tabular-nums">{r.orderNumber}</span>
-                  <span className="text-ink-subtle">{formatDateTime(r.placedAt)}</span>
+                  <span className="text-ink-subtle">
+                    {statuses[r.orderNumber] ? statusWord[statuses[r.orderNumber]] : formatDateTime(r.placedAt)}
+                  </span>
+                  {isNews(r, statuses[r.orderNumber]) && <span className="font-medium text-ink-strong">Updated</span>}
                 </button>
               </li>
             ))}
@@ -191,7 +215,7 @@ export default function Track() {
             key={result.order.orderNumber}
             order={result.order}
             lookup={result.lookup}
-            onChange={(updated) => setResult({ status: 'found', order: updated, lookup: result.lookup })}
+            onChange={(updated) => showOrder(updated, result.lookup)}
           />
         )}
       </div>

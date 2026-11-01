@@ -102,6 +102,23 @@ func (s *Server) handleTrackOrder(w http.ResponseWriter, r *http.Request) error 
 	return nil
 }
 
+// POST /api/orders/statuses: the status of the orders this browser remembers,
+// so the track page can show what changed without opening each one.
+func (s *Server) handleOrderStatuses(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Orders []orders.Lookup `json:"orders"`
+	}
+	if err := decodeJSON(w, r, &in); err != nil {
+		return err
+	}
+	statuses, err := orders.Statuses(r.Context(), s.pool, in.Orders)
+	if err != nil {
+		return asAPIError(err)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"statuses": statuses})
+	return nil
+}
+
 type cancelRequest struct {
 	orders.Lookup
 	Reason string `json:"reason"`

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
-import { findRecentOrder, loadRecentOrders, rememberOrder } from './recentOrders.ts'
+import { findRecentOrder, isNews, loadRecentOrders, markOrderSeen, rememberOrder } from './recentOrders.ts'
 
 // A tiny stand-in for the browser's localStorage.
 let store: Map<string, string>
@@ -33,6 +33,23 @@ test('findRecentOrder ignores upper and lower case', () => {
   rememberOrder(order(2))
   assert.equal(findRecentOrder('drk-aaaaa2')?.token, 'token-2')
   assert.equal(findRecentOrder('DRK-NOPE'), undefined)
+})
+
+test('a status is news until the buyer has seen it', () => {
+  rememberOrder(order(2))
+  const saved = () => loadRecentOrders()[0]
+  assert.equal(isNews(saved(), undefined), false)
+  assert.equal(isNews(saved(), 'PENDING'), false)
+  assert.equal(isNews(saved(), 'SHIPPED'), true)
+  markOrderSeen('DRK-AAAAA2', 'SHIPPED')
+  assert.equal(isNews(saved(), 'SHIPPED'), false)
+  assert.equal(isNews(saved(), 'DELIVERED'), true)
+})
+
+test('marking an order this browser never placed saves nothing', () => {
+  rememberOrder(order(2))
+  markOrderSeen('DRK-OTHER1', 'SHIPPED')
+  assert.deepEqual(loadRecentOrders(), [order(2)])
 })
 
 test('broken saved data is ignored, never a crash', () => {

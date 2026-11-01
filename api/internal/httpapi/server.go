@@ -106,6 +106,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	// Rate limited per IP (ratelimit.go, limits in settings).
 	mux.HandleFunc("POST /api/orders", s.wrap(s.limited("order", orderLimit, s.handlePlaceOrder)))
 	mux.HandleFunc("POST /api/orders/track", s.wrap(s.limited("track", trackLimit, s.handleTrackOrder)))
+	mux.HandleFunc("POST /api/orders/statuses", s.wrap(s.limited("track", trackLimit, s.handleOrderStatuses)))
 	mux.HandleFunc("POST /api/orders/cancel", s.wrap(s.limited("cancel", cancelLimit, s.handleCancelOrder)))
 
 	// Admin (admin_routes.go). Every route except login needs a session.

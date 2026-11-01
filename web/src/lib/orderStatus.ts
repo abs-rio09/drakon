@@ -9,6 +9,15 @@ export const statusLabel: Record<OrderStatus, string> = {
   CANCELLED: 'Cancelled',
 }
 
+// One word for a small space, such as the recent orders on the track page.
+export const statusWord: Record<OrderStatus, string> = {
+  PENDING: 'Placed',
+  CONFIRMED: 'Confirmed',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+}
+
 // The word above the amount: a delivered order is already paid for.
 export function totalLabel(status: OrderStatus): string {
   if (status === 'CANCELLED') return 'Order total'

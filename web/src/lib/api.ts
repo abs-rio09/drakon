@@ -1,6 +1,6 @@
 // Small typed helpers for calling the Go API. Every call goes to /api/...
 // on the same site (Vite forwards it to Go in dev, the Worker in production).
-import type { Category, DeliveryInfo, OrderView, PlacedOrder, Product, PublicSettings, Quote } from './types'
+import type { Category, DeliveryInfo, OrderStatus, OrderView, PlacedOrder, Product, PublicSettings, Quote } from './types'
 
 // The API's error shape: {"error":{"code":"UPPER_SNAKE","message":"...","fields":{...}}}
 export class ApiError extends Error {
@@ -118,6 +118,11 @@ export type OrderLookup = { orderNumber: string; phone?: string; token?: string 
 
 export const trackOrder = (lookup: OrderLookup) =>
   apiFetch<{ order: OrderView }>('/api/orders/track', { method: 'POST', body: lookup }).then((d) => d.order)
+
+export type OrderStatusRow = { orderNumber: string; status: OrderStatus }
+
+export const orderStatuses = (orders: { orderNumber: string; token: string }[]) =>
+  apiFetch<{ statuses: OrderStatusRow[] }>('/api/orders/statuses', { method: 'POST', body: { orders } }).then((d) => d.statuses)
 
 export const cancelOrder = (lookup: OrderLookup & { reason?: string }) =>
   apiFetch<{ order: OrderView }>('/api/orders/cancel', { method: 'POST', body: lookup }).then((d) => d.order)

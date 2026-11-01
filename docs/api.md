@@ -35,7 +35,7 @@ Unknown JSON fields are refused (`UNKNOWN_FIELD`). That is how a `pricePaisa` se
 
 ### Rate limits (per IP address)
 
-`POST /api/admin/login`, `POST /api/orders`, `POST /api/orders/track` and `POST /api/orders/cancel` count tries per IP address in a fixed window. The numbers are settings (Admin > Settings > "Too many tries"): `rate_<login|order|track|cancel>_tries` per `rate_<…>_minutes`. Defaults: login 4 per 15 min, orders 30 per 10 min, track 30 per 10 min, cancel 10 per 10 min. Over the limit:
+`POST /api/admin/login`, `POST /api/orders`, `POST /api/orders/track`, `POST /api/orders/statuses` and `POST /api/orders/cancel` count tries per IP address in a fixed window. The numbers are settings (Admin > Settings > "Too many tries"): `rate_<login|order|track|cancel>_tries` per `rate_<…>_minutes`. Defaults: login 4 per 15 min, orders 30 per 10 min, track 30 per 10 min, cancel 10 per 10 min. Over the limit:
 
 ```zsh
 # HTTP/1.1 429 Too Many Requests
@@ -211,6 +211,18 @@ curl -s -X POST localhost:8080/api/orders/track -H 'Content-Type: application/js
   -d '{"orderNumber":"DRK-7K3Q9P","token":"<trackToken>"}'
 # {"order": OrderView}
 ```
+
+
+### `POST /api/orders/statuses`
+
+The status of the orders a browser remembers (at most 10), for the recent orders on the track page. Only the secret token opens an order here, never a phone; an order that does not match is left out with no error. Counts in the same rate limit as track.
+
+```zsh
+curl -s -X POST localhost:8080/api/orders/statuses -H 'Content-Type: application/json' \
+  -d '{"orders":[{"orderNumber":"DRK-7K3Q9P","token":"..."}]}'
+```
+
+Answer: `{"statuses":[{"orderNumber":"DRK-7K3Q9P","status":"SHIPPED"}]}`.
 
 ### `POST /api/orders/cancel`
 Same lookup, plus an optional `reason` (max 200 letters). Only while PENDING or CONFIRMED (otherwise `409 CANNOT_CANCEL`). The stock goes back, and a SOLD_OUT product with stock again becomes ACTIVE.

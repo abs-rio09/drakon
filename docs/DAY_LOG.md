@@ -77,9 +77,9 @@ Fresh comparison of the blueprint with the code. Checked and fine: all 64 distri
 | # | Task | Why (blueprint) | Status |
 |---|---|---|---|
 | A1 | Tap to call on the admin order page and the call list | False alarm: it already exists through `telHref`; my search missed it. The small link on a gift receiver's phone had no large tap area | Gift link only |
-| A2 | Returns policy: replace the `[Who pays...]` placeholder; say which rule applies to which return | Rule 3 | To do |
-| A3 | Track: recent orders show their current status, and "Updated" when it changed | Rule 7: no email means the news is on the website | To do |
-| A4 | Stock book: see older rows; today it stops at 30 with no word about it | Part 5: the book of why stock changed | To do |
+| A2 | Returns policy: replace the `[Who pays...]` placeholder; say which rule applies to which return | Rule 3 | Done |
+| A3 | Track: recent orders show their current status, and "Updated" when it changed | Rule 7: no email means the news is on the website | Done |
+| A4 | Stock book: see older rows. Correction: the panel does say "The last 30 changes", but older rows cannot be reached | Part 5: the book of why stock changed | To do |
 
 ## Blocked
 
@@ -107,3 +107,5 @@ Nothing yet.
 | 13:30 | Rounds B, E, F, G, H | Done, all checks pass (65 web tests). See the round results above | 84683b0 |
 
 Note: the throwaway database, test servers and browser files were removed at the end. The dev database still has its 4 orders. `.env` was not edited. `lib/catalog.ts` now imports `./money.ts` at run time so Node can test it; CLAUDE.md still says tests use only type imports between source files, so that line needs updating.
+| 20:23 | Round A again, A1, A2: gift phone tap area; returns policy says who pays delivery | Done, web checks pass. A1 was a false alarm | c34db62 |
+| 20:27 | Round A again, A3: `POST /api/orders/statuses`; recent orders on Track show status and "Updated" | Done, all checks pass (67 web tests). Tried at 390 px on a throwaway database: "Updated" shows, and goes after the order is opened and the page reloaded | see git log |

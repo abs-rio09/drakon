@@ -91,6 +91,49 @@ func Track(ctx context.Context, pool *pgxpool.Pool, l Lookup) (*View, error) {
 	return buildView(ctx, q, o, set)
 }
 
+// MaxStatusLookups matches how many orders a browser remembers.
+const MaxStatusLookups = 10
+
+// Status is the one thing Statuses tells about an order.
+type Status struct {
+	OrderNumber string `json:"orderNumber"`
+	Status      string `json:"status"`
+}
+
+// Statuses reads the status of the orders a browser remembers. Only the
+// secret token opens an order here, never a phone: one request tries many
+// orders, which must not become a cheap way to guess phone numbers. An order
+// that does not match is left out with no error, like any other wrong lookup.
+func Statuses(ctx context.Context, pool *pgxpool.Pool, lookups []Lookup) ([]Status, error) {
+	if len(lookups) > MaxStatusLookups {
+		return nil, &InputError{Code: "VALIDATION", Message: "Too many orders in one request."}
+	}
+	q := db.New(pool)
+	out := []Status{}
+	for _, l := range lookups {
+		l.Phone = ""
+		if l.Token == "" {
+			continue
+		}
+		err := l.clean()
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		o, err := find(ctx, q, l)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, Status{OrderNumber: o.OrderNumber, Status: string(o.Status)})
+	}
+	return out, nil
+}
+
 // Cancel lets the buyer cancel while the order is PENDING or CONFIRMED.
 // The stock goes back, in the same transaction.
 func Cancel(ctx context.Context, pool *pgxpool.Pool, l Lookup, reason string, now time.Time) (*View, error) {

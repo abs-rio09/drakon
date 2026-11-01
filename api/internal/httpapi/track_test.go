@@ -113,6 +113,43 @@ func TestTrackShowsCourierReturnDateAndRefund(t *testing.T) {
 	}
 }
 
+func TestOrderStatusesNeedTheToken(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	first, firstToken := placeTestOrder(t, s, "01712345678", line(variantID(t, "BALL-5"), 1))
+	second, secondToken := placeTestOrder(t, s, "01812345678", line(variantID(t, "BALL-5"), 1))
+	if status, body := c.do(http.MethodPost, "/api/admin/orders/"+second+"/status", map[string]any{"to": "CONFIRMED"}); status != 200 {
+		t.Fatalf("confirm: %d %v", status, body)
+	}
+
+	status, body := do(t, s, http.MethodPost, "/api/orders/statuses", map[string]any{"orders": []map[string]any{
+		{"orderNumber": first, "token": firstToken},
+		{"orderNumber": second, "token": secondToken},
+		{"orderNumber": first, "token": "wrong"},       // left out
+		{"orderNumber": first, "phone": "01712345678"}, // a phone never opens an order here
+		{"orderNumber": first, "phone": "01712345678", "token": "wrong"},
+		{"orderNumber": "not-a-number", "token": firstToken},
+	}})
+	got, _ := body["statuses"].([]any)
+	if status != 200 || len(got) != 2 {
+		t.Fatalf("%d %v", status, body)
+	}
+	if a := got[0].(map[string]any); a["orderNumber"] != first || a["status"] != "PENDING" {
+		t.Fatalf("first: %v", a)
+	}
+	if b := got[1].(map[string]any); b["orderNumber"] != second || b["status"] != "CONFIRMED" {
+		t.Fatalf("second: %v", b)
+	}
+
+	tooMany := make([]map[string]any, orders.MaxStatusLookups+1)
+	for i := range tooMany {
+		tooMany[i] = map[string]any{"orderNumber": first, "token": firstToken}
+	}
+	if status, body := do(t, s, http.MethodPost, "/api/orders/statuses", map[string]any{"orders": tooMany}); status != http.StatusBadRequest {
+		t.Fatalf("too many: %d %v", status, body)
+	}
+}
+
 func TestTrackWrongNumberAndWrongPhoneLookTheSame(t *testing.T) {
 	s := newTestServer(t, true)
 	number, _ := placeTestOrder(t, s, "01712345678", line(variantID(t, "BALL-5"), 1))
