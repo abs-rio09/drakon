@@ -72,3 +72,4 @@ Nothing yet.
 | 13:17 | Task 7: Running low list on the dashboard | Done, all checks pass | 2f72626 |
 | 13:19 | Task 8: Area / Thana suggestions in Admin > Delivery | Done, all checks pass; add and the dashboard list seen working in a browser | c820000 |
 | 13:21 | Task 9: packing slip | Done, all checks pass (56 web tests); screen and print look seen in a browser. Not printed on real paper | 5b8f0c2 |
+| 13:23 | Task 10: change the password in Admin > Settings | Done, all checks pass. Tested through Go tests, not clicked in a browser yet | e6975c2 |
