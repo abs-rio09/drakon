@@ -14,7 +14,20 @@ Branch `day/features`, made from `night/phone-and-tests`. Local work only: nothi
 - `scripts/backup.sh`: a database backup, restored and compared on a local database only.
 - Round 0 of the task list is finished.
 
-### Blocked
+#### Rounds A to D (fresh review, written before starting)
+
+| Round | Task | Status |
+|---|---|---|
+| A | Fresh blueprint review. Only one gap left that needs no owner decision: the shop stops at 100 products. Add "Show more" | |
+| B | Go coverage measured: 81% of statements, with real database tests. Add tests only where a rule has none | |
+| C | Check 31 pages at 390 px: sideways scroll, labels, names, tap size, headings, duplicate ids | Done |
+| D | Stop the API and see what every page does | Done |
+
+Round C result: no sideways scroll, no unlabelled field, no missing alt text, no small tap target, no duplicate id. One real bug: the packing slip had no main heading (fixed). Two warnings from the check were false alarms and were left alone: the photo links on product cards are hidden from screen readers on purpose, and the switch in the product editor is named by `aria-labelledby`.
+
+Round D result: with the API stopped, all 16 pages tried show a clear message and Try again, none is blank. About, Contact and the policies wait for the API too. That is on purpose (`SiteProvider`: no page may show a made-up number, and they quote the settings), so it was left alone.
+
+## Blocked
 Nothing.
 
 ### Questions

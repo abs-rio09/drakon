@@ -36,7 +36,10 @@ function Slip({ slip }: { slip: PackingSlip }) {
     <article className="packing-slip flex flex-col gap-6 rounded-2xl border border-line bg-surface-raised p-6">
       <header className="flex items-center justify-between gap-4">
         <span className="inline-flex items-center gap-2"><LogoContent /></span>
-        <span className="text-body font-medium text-ink-strong tabular-nums">{slip.orderNumber}</span>
+        <h1 className="text-body font-medium text-ink-strong tabular-nums">
+          <span className="sr-only">Packing slip </span>
+          {slip.orderNumber}
+        </h1>
       </header>
 
       <section aria-label="Deliver to" className="flex flex-col gap-1">
