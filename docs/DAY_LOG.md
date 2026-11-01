@@ -95,3 +95,4 @@ Nothing yet.
 | 13:21 | Task 9: packing slip | Done, all checks pass (56 web tests); screen and print look seen in a browser. Not printed on real paper | 5b8f0c2 |
 | 13:23 | Task 10: change the password in Admin > Settings | Done, all checks pass. Tested through Go tests, not clicked in a browser yet | e6975c2 |
 | 13:23 | Task 11: backup script and how-to | Done; backup and restore matched on a throwaway local database. Not run on Neon | 60b7990 |
+| 13:29 | Round A: Show more in the shop | Done, all checks pass; tried with 112 products in a browser (100, then 112, no repeats) | 8c409e1 |
