@@ -11,6 +11,7 @@ import type { AdminArea, AdminDelivery as Delivery, AdminZone } from '../../feat
 import { useAction } from '../../features/admin/useAction'
 import { formatTaka } from '../../lib/money'
 import { clearApiCache, useApi } from '../../lib/useApi'
+import { AreaSuggestions } from './AreaSuggestions'
 
 type ChangeProps = { data: Delivery; onChange: (d: Delivery) => void }
 
@@ -40,6 +41,7 @@ export default function AdminDelivery() {
                 </div>
               </div>
               <Areas data={d} onChange={changed} />
+              <AreaSuggestions areas={d.areas} />
             </div>
           )
         }}

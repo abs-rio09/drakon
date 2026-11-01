@@ -331,4 +331,8 @@ export type AdminArea = {
   isActive: boolean
 }
 
+// GET /api/admin/delivery/suggestions
+export type AreaSuggestion = { id: number; name: string; cityAreaId: number | null; cityAreaLabel: string | null; isActive: boolean }
+export type SuggestionList = { district: string; suggestions: AreaSuggestion[] }
+
 export type AdminDelivery = { zones: AdminZone[]; areas: AdminArea[]; freeDeliveryEnabled: boolean }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -114,5 +116,104 @@ func TestDeliveryAreasCarrySuggestions(t *testing.T) {
 	_, body = do(t, s, http.MethodGet, "/api/delivery/areas", nil)
 	if slices.Contains(areaSuggestions(t, body, "Sylhet", "Sylhet"), "Beanibazar") {
 		t.Fatal("inactive suggestion is still listed")
+	}
+}
+
+func TestAdminSuggestionsAddAndTurnOff(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	shopNames := func(district string) []string {
+		t.Helper()
+		_, body := do(t, s, http.MethodGet, "/api/delivery/areas", nil)
+		names := []string{}
+		for _, d := range body["districts"].([]any) {
+			dist := d.(map[string]any)
+			if dist["name"] != district {
+				continue
+			}
+			for _, a := range dist["areas"].([]any) {
+				for _, n := range a.(map[string]any)["suggestions"].([]any) {
+					names = append(names, n.(string))
+				}
+			}
+		}
+		return names
+	}
+
+	status, body := c.do("POST", "/api/admin/delivery/suggestions", map[string]any{"district": "Bagerhat", "cityAreaId": nil, "name": "  Daulatpur Bazar "})
+	if status != 200 {
+		t.Fatalf("add: %d %v", status, body)
+	}
+	if !slices.Contains(shopNames("Bagerhat"), "Daulatpur Bazar") {
+		t.Fatal("the shop does not offer the new name")
+	}
+
+	// The same name twice is refused, even with another spelling of spaces.
+	status, body = c.do("POST", "/api/admin/delivery/suggestions", map[string]any{"district": "Bagerhat", "name": "Daulatpur Bazar"})
+	if status != 422 || body["error"].(map[string]any)["fields"].(map[string]any)["name"] == nil {
+		t.Fatalf("duplicate: %d %v", status, body)
+	}
+
+	var id int64
+	for _, row := range suggestionRows(t, c, "Bagerhat") {
+		if row["name"] == "Daulatpur Bazar" {
+			id = int64(num(row["id"]))
+		}
+	}
+	if status, body = c.do("PUT", "/api/admin/delivery/suggestions/"+strconv.FormatInt(id, 10), map[string]any{"isActive": false}); status != 200 {
+		t.Fatalf("off: %d %v", status, body)
+	}
+	if slices.Contains(shopNames("Bagerhat"), "Daulatpur Bazar") {
+		t.Fatal("the shop still offers a name that is off")
+	}
+	// Off is not deleted: the admin still sees it.
+	found := false
+	for _, row := range suggestionRows(t, c, "Bagerhat") {
+		found = found || (row["name"] == "Daulatpur Bazar" && row["isActive"] == false)
+	}
+	if !found {
+		t.Fatal("a name turned off left the admin list")
+	}
+}
+
+func suggestionRows(t *testing.T, c *adminClient, district string) []map[string]any {
+	t.Helper()
+	status, body := c.do("GET", "/api/admin/delivery/suggestions?district="+district, nil)
+	if status != 200 {
+		t.Fatalf("list: %d %v", status, body)
+	}
+	rows := []map[string]any{}
+	for _, r := range body["suggestions"].([]any) {
+		rows = append(rows, r.(map[string]any))
+	}
+	return rows
+}
+
+func TestAdminSuggestionsRefusals(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	if status, body := c.do("GET", "/api/admin/delivery/suggestions?district=Atlantis", nil); status != 400 || errorCode(body) != "BAD_QUERY" {
+		t.Fatalf("unknown district: %d %v", status, body)
+	}
+	dhakaArea := queryInt(t, "SELECT id FROM delivery_areas WHERE district = 'Dhaka' LIMIT 1")
+	for _, in := range []map[string]any{
+		{"district": "Atlantis", "name": "Somewhere"},
+		{"district": "Bagerhat", "name": "x"},
+		{"district": "Bagerhat", "name": strings.Repeat("ন", 61)},
+		{"district": "Bagerhat", "name": "Somewhere", "cityAreaId": dhakaArea}, // another district's area
+	} {
+		if status, body := c.do("POST", "/api/admin/delivery/suggestions", in); status != 422 {
+			t.Fatalf("%v: %d %v", in, status, body)
+		}
+	}
+	// 60 Bangla letters are fine (letters, not bytes).
+	if status, body := c.do("POST", "/api/admin/delivery/suggestions", map[string]any{"district": "Bagerhat", "name": strings.Repeat("ন", 60)}); status != 200 {
+		t.Fatalf("Bangla name: %d %v", status, body)
+	}
+	if status, _ := c.do("PUT", "/api/admin/delivery/suggestions/99999999", map[string]any{"isActive": false}); status != 404 {
+		t.Fatalf("unknown id: %d", status)
+	}
+	if status, _ := c.do("PUT", "/api/admin/delivery/suggestions/1", map[string]any{}); status != 422 {
+		t.Fatalf("no isActive: %d", status)
 	}
 }

@@ -64,3 +64,21 @@ UPDATE delivery_areas SET area_label = $2, hint = $3, zone_id = $4, is_active = 
 
 -- name: DistrictExists :one
 SELECT EXISTS (SELECT 1 FROM delivery_areas WHERE district = $1);
+
+-- name: ListAdminAreaSuggestions :many
+-- One district's Area / Thana suggestions, also the ones turned off.
+SELECT s.id, s.name, s.city_area_id, a.area_label AS city_area_label, s.is_active
+FROM area_suggestions s
+LEFT JOIN delivery_areas a ON a.id = s.city_area_id
+WHERE s.district = $1
+ORDER BY s.name, s.id;
+
+-- name: InsertAreaSuggestion :exec
+INSERT INTO area_suggestions (district, city_area_id, name) VALUES ($1, $2, $3);
+
+-- name: AreaBelongsToDistrict :one
+SELECT EXISTS (SELECT 1 FROM delivery_areas WHERE id = $1 AND district = $2);
+
+-- name: SetAreaSuggestionActive :one
+-- Answers the district, so the handler can send the fresh list back.
+UPDATE area_suggestions SET is_active = $2 WHERE id = $1 RETURNING district;

@@ -136,7 +136,7 @@ curl -s localhost:8080/api/delivery/areas
 ```
 A district with more than one area asks the buyer to choose. The `id` of the chosen area is the `deliveryAreaId` for the quote and the order. Ids are just numbers given by the database (on your PC Dhaka city happens to be `1`); always read them from this endpoint.
 
-`suggestions` (A to Z) are the Area / Thana names the checkout offers for that area, from the `area_suggestions` table (migration 00010; sources in `docs/data-sources.md`): the district's upazilas, and for Dhaka the 50 DMP thanas (Dhaka city) or the 5 upazilas (Outside Dhaka city). They only help: the order's `area` stays free text. A row with `is_active = false` is not sent. There is no admin page for them yet; change them with SQL (`docker compose exec db psql -U drakon -d drakon`).
+`suggestions` (A to Z) are the Area / Thana names the checkout offers for that area, from the `area_suggestions` table (migration 00010; sources in `docs/data-sources.md`): the district's upazilas, and for Dhaka the 50 DMP thanas (Dhaka city) or the 5 upazilas (Outside Dhaka city). They only help: the order's `area` stays free text. A row with `is_active = false` is not sent. Change them in Admin > Delivery.
 
 ### `GET /api/settings/public`
 Only the numbers the website shows.
@@ -470,6 +470,13 @@ curl -s -b $J -H "$O" -H "$H" -d '{"code":"CTG_CITY","name":"Chattogram city","c
 curl -s -b $J -H "$O" -H "$H" -d '{"district":"Chattogram","label":"Chattogram city","hint":"Inside the city corporation","zoneId":3}' $A/delivery/areas
 curl -s -b $J -X PUT -H "$O" -H "$H" -d '{"label":"Outside Chattogram city","hint":"","zoneId":2,"isActive":true}' $A/delivery/areas/10
 ```
+Area / Thana suggestions (turned off, never deleted). `cityAreaId` null = for the whole district; set = only for that area of the district. `name` 2–60 letters; the same name twice is a `422`.
+```zsh
+curl -s -b $J "$A/delivery/suggestions?district=Dhaka"   # {"district":"Dhaka","suggestions":[{"id":3,"name":"Adabor","cityAreaId":1,"cityAreaLabel":"Dhaka city","isActive":true}, …]}
+curl -s -b $J -H "$O" -H "$H" -d '{"district":"Dhaka","cityAreaId":1,"name":"Nikunja"}' $A/delivery/suggestions
+curl -s -b $J -X PUT -H "$O" -H "$H" -d '{"isActive":false}' $A/delivery/suggestions/3
+```
+
 A zone that still has areas cannot be turned off (`409 ZONE_IN_USE`). A district with two or more areas asks the buyer to choose. The shop uses new values on its next request; placed orders keep their charge.
 
 ## Not built yet (on purpose)

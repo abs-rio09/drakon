@@ -23,6 +23,7 @@ import type {
   OrderStatus,
   LowStock,
   Report,
+  SuggestionList,
 } from './types'
 
 // Called when any admin request answers 401 (session ended), so the app
@@ -157,6 +158,13 @@ export const saveSettings = (values: Record<string, number | boolean | string>) 
 // ---------- Delivery ----------
 
 export const getAdminDelivery = () => adminFetch<AdminDelivery>('/delivery')
+
+export const getSuggestions = (district: string) =>
+  adminFetch<SuggestionList>(`/delivery/suggestions?${new URLSearchParams({ district })}`)
+export const addSuggestion = (body: { district: string; cityAreaId: number | null; name: string }) =>
+  adminPost<SuggestionList>('/delivery/suggestions', body)
+export const setSuggestionActive = (id: number, isActive: boolean) =>
+  adminFetch<SuggestionList>(`/delivery/suggestions/${id}`, { method: 'PUT', body: { isActive } })
 
 export type ZoneInput = { name: string; chargePaisa: number; freeOverPaisa: number | null; isActive: boolean }
 export const createZone = (body: { code: string; name: string; chargePaisa: number; freeOverPaisa: number | null }) =>

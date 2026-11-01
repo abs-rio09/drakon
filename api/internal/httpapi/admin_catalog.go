@@ -523,3 +523,109 @@ func (s *Server) handleAdminUpdateArea(w http.ResponseWriter, r *http.Request, a
 	}
 	return s.handleAdminDelivery(w, r, admin)
 }
+
+type suggestionRow struct {
+	ID            int64   `json:"id"`
+	Name          string  `json:"name"`
+	CityAreaID    *int64  `json:"cityAreaId"`
+	CityAreaLabel *string `json:"cityAreaLabel"`
+	IsActive      bool    `json:"isActive"`
+}
+
+func (s *Server) writeSuggestions(w http.ResponseWriter, r *http.Request, district string) error {
+	rows, err := s.q.ListAdminAreaSuggestions(r.Context(), district)
+	if err != nil {
+		return err
+	}
+	list := make([]suggestionRow, 0, len(rows))
+	for _, sg := range rows {
+		list = append(list, suggestionRow{sg.ID, sg.Name, sg.CityAreaID, sg.CityAreaLabel, sg.IsActive})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"district": district, "suggestions": list})
+	return nil
+}
+
+// GET /api/admin/delivery/suggestions?district=: the Area / Thana names the
+// checkout offers for one district, also the ones turned off.
+func (s *Server) handleAdminSuggestions(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
+	district := strings.TrimSpace(r.URL.Query().Get("district"))
+	exists, err := s.q.DistrictExists(r.Context(), district)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return badRequest("BAD_QUERY", "Choose one of the 64 districts.")
+	}
+	return s.writeSuggestions(w, r, district)
+}
+
+// POST /api/admin/delivery/suggestions {district, cityAreaId, name}. cityAreaId
+// null = for the whole district; set = only for that area of the district.
+func (s *Server) handleAdminCreateSuggestion(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
+	var in struct {
+		District   string `json:"district"`
+		CityAreaID *int64 `json:"cityAreaId"`
+		Name       string `json:"name"`
+	}
+	if err := decodeJSON(w, r, &in); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	in.District, in.Name = strings.TrimSpace(in.District), strings.TrimSpace(in.Name)
+	f := map[string]string{}
+	if n := utf8.RuneCountInString(in.Name); n < 2 || n > 60 {
+		f["name"] = "Enter the area or thana name, 2 to 60 letters."
+	}
+	exists, err := s.q.DistrictExists(ctx, in.District)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		f["district"] = "Choose one of the 64 districts."
+	} else if in.CityAreaID != nil {
+		ok, err := s.q.AreaBelongsToDistrict(ctx, db.AreaBelongsToDistrictParams{ID: *in.CityAreaID, District: in.District})
+		if err != nil {
+			return err
+		}
+		if !ok {
+			f["cityAreaId"] = "Choose an area of this district."
+		}
+	}
+	if len(f) > 0 {
+		return formError(f)
+	}
+	err = s.q.InsertAreaSuggestion(ctx, db.InsertAreaSuggestionParams{District: in.District, CityAreaID: in.CityAreaID, Name: in.Name})
+	if isUnique(err, "") {
+		return formError(map[string]string{"name": "This name is already on the list."})
+	}
+	if err != nil {
+		return err
+	}
+	return s.writeSuggestions(w, r, in.District)
+}
+
+// PUT /api/admin/delivery/suggestions/{id} {isActive}. Suggestions are turned
+// off, not deleted, like everything else in the shop's data.
+func (s *Server) handleAdminUpdateSuggestion(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
+	id, err := idParam(r, "id")
+	if err != nil {
+		return err
+	}
+	var in struct {
+		IsActive *bool `json:"isActive"`
+	}
+	if err := decodeJSON(w, r, &in); err != nil {
+		return err
+	}
+	if in.IsActive == nil {
+		return formError(map[string]string{"isActive": "Say if the name is on or off."})
+	}
+	district, err := s.q.SetAreaSuggestionActive(r.Context(), db.SetAreaSuggestionActiveParams{ID: id, IsActive: *in.IsActive})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return notFound("There is no suggestion with this id.")
+	}
+	if err != nil {
+		return err
+	}
+	return s.writeSuggestions(w, r, district)
+}

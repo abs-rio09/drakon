@@ -10,6 +10,22 @@ import (
 	"time"
 )
 
+const areaBelongsToDistrict = `-- name: AreaBelongsToDistrict :one
+SELECT EXISTS (SELECT 1 FROM delivery_areas WHERE id = $1 AND district = $2)
+`
+
+type AreaBelongsToDistrictParams struct {
+	ID       int64
+	District string
+}
+
+func (q *Queries) AreaBelongsToDistrict(ctx context.Context, arg AreaBelongsToDistrictParams) (bool, error) {
+	row := q.db.QueryRow(ctx, areaBelongsToDistrict, arg.ID, arg.District)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const countActiveAreasInZone = `-- name: CountActiveAreasInZone :one
 SELECT count(*)::int FROM delivery_areas WHERE zone_id = $1 AND is_active
 `
@@ -56,6 +72,21 @@ func (q *Queries) InsertArea(ctx context.Context, arg InsertAreaParams) (int64, 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const insertAreaSuggestion = `-- name: InsertAreaSuggestion :exec
+INSERT INTO area_suggestions (district, city_area_id, name) VALUES ($1, $2, $3)
+`
+
+type InsertAreaSuggestionParams struct {
+	District   string
+	CityAreaID *int64
+	Name       string
+}
+
+func (q *Queries) InsertAreaSuggestion(ctx context.Context, arg InsertAreaSuggestionParams) error {
+	_, err := q.db.Exec(ctx, insertAreaSuggestion, arg.District, arg.CityAreaID, arg.Name)
+	return err
 }
 
 const insertCategory = `-- name: InsertCategory :one
@@ -106,6 +137,49 @@ func (q *Queries) InsertZone(ctx context.Context, arg InsertZoneParams) (int64, 
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const listAdminAreaSuggestions = `-- name: ListAdminAreaSuggestions :many
+SELECT s.id, s.name, s.city_area_id, a.area_label AS city_area_label, s.is_active
+FROM area_suggestions s
+LEFT JOIN delivery_areas a ON a.id = s.city_area_id
+WHERE s.district = $1
+ORDER BY s.name, s.id
+`
+
+type ListAdminAreaSuggestionsRow struct {
+	ID            int64
+	Name          string
+	CityAreaID    *int64
+	CityAreaLabel *string
+	IsActive      bool
+}
+
+// One district's Area / Thana suggestions, also the ones turned off.
+func (q *Queries) ListAdminAreaSuggestions(ctx context.Context, district string) ([]ListAdminAreaSuggestionsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminAreaSuggestions, district)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdminAreaSuggestionsRow
+	for rows.Next() {
+		var i ListAdminAreaSuggestionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.CityAreaID,
+			&i.CityAreaLabel,
+			&i.IsActive,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAdminAreas = `-- name: ListAdminAreas :many
@@ -278,6 +352,23 @@ func (q *Queries) ProductSlugOnSale(ctx context.Context, slug string) (bool, err
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const setAreaSuggestionActive = `-- name: SetAreaSuggestionActive :one
+UPDATE area_suggestions SET is_active = $2 WHERE id = $1 RETURNING district
+`
+
+type SetAreaSuggestionActiveParams struct {
+	ID       int64
+	IsActive bool
+}
+
+// Answers the district, so the handler can send the fresh list back.
+func (q *Queries) SetAreaSuggestionActive(ctx context.Context, arg SetAreaSuggestionActiveParams) (string, error) {
+	row := q.db.QueryRow(ctx, setAreaSuggestionActive, arg.ID, arg.IsActive)
+	var district string
+	err := row.Scan(&district)
+	return district, err
 }
 
 const setCategoryOrder = `-- name: SetCategoryOrder :exec

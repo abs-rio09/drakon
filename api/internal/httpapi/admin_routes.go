@@ -52,5 +52,8 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"PUT", "/api/admin/delivery/zones/{id}", s.handleAdminUpdateZone},
 		{"POST", "/api/admin/delivery/areas", s.handleAdminCreateArea},
 		{"PUT", "/api/admin/delivery/areas/{id}", s.handleAdminUpdateArea},
+		{"GET", "/api/admin/delivery/suggestions", s.handleAdminSuggestions},
+		{"POST", "/api/admin/delivery/suggestions", s.handleAdminCreateSuggestion},
+		{"PUT", "/api/admin/delivery/suggestions/{id}", s.handleAdminUpdateSuggestion},
 	}
 }

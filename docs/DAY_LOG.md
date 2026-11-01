@@ -37,7 +37,7 @@ Already built and checked against the blueprint: catalogue, variants, photos, li
 | 5 | Delivered order on Track shows the last return date and the returns policy | Part 7 step 10, rule 3 | Done |
 | 6 | Track shows a refund the admin recorded | Rule 3 | Done |
 | 7 | Low stock list on the dashboard (`low_stock_threshold`) | MVP "stock" | Done |
-| 8 | Admin page for the Area / Thana suggestions | Rule 5; api.md says there is none | |
+| 8 | Admin page for the Area / Thana suggestions | Rule 5; api.md says there is none | Done |
 | 9 | Printable packing slip that respects "hide prices" on gifts | Part 8 step 4, gift option | |
 | 10 | Change the admin password inside the panel | Rule 8; only a terminal command today | |
 | 11 | Database backup script and how-to, tried only on the local database | Part 11 risk table | |
