@@ -9,6 +9,7 @@ import (
 	"github.com/abs-rio09/drakon/api/internal/auth"
 	"github.com/abs-rio09/drakon/api/internal/db"
 	"github.com/abs-rio09/drakon/api/internal/products"
+	"github.com/abs-rio09/drakon/api/internal/settings"
 )
 
 // The admin's product work. The rules live in internal/products; these
@@ -40,6 +41,34 @@ func (s *Server) writeProduct(w http.ResponseWriter, r *http.Request, status int
 }
 
 // GET /api/admin/products?status=&category=&q=
+// GET /api/admin/products/low-stock: what to restock, for the dashboard.
+func (s *Server) handleAdminLowStock(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
+	ctx := r.Context()
+	set, err := settings.Load(ctx, s.q)
+	if err != nil {
+		return err
+	}
+	rows, err := s.q.ListLowStock(ctx, int32(set.LowStockThreshold))
+	if err != nil {
+		return err
+	}
+	type row struct {
+		VariantID   int64  `json:"variantId"`
+		ProductID   int64  `json:"productId"`
+		ProductName string `json:"productName"`
+		Label       string `json:"label"`
+		Sku         string `json:"sku"`
+		Stock       int32  `json:"stock"`
+		IsLimited   bool   `json:"isLimited"`
+	}
+	items := make([]row, 0, len(rows))
+	for _, v := range rows {
+		items = append(items, row{v.VariantID, v.ProductID, v.ProductName, v.Label, v.Sku, v.Stock, v.IsLimited})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"variants": items, "threshold": set.LowStockThreshold})
+	return nil
+}
+
 func (s *Server) handleAdminProducts(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
 	query := r.URL.Query()
 	var status *db.ProductStatus

@@ -21,6 +21,7 @@ import type {
   OrderPage,
   OrderReturn,
   OrderStatus,
+  LowStock,
   Report,
 } from './types'
 
@@ -55,6 +56,8 @@ export const logout = () => adminPost<{ ok: boolean }>('/logout')
 // ---------- Orders ----------
 
 export const getDashboard = () => adminFetch<Dashboard>('/dashboard')
+
+export const getLowStock = () => adminFetch<LowStock>('/products/low-stock')
 
 export const getReport = (from: string, to: string) =>
   adminFetch<Report>(`/reports/summary?${new URLSearchParams({ from, to })}`)

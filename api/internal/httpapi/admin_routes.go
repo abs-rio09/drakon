@@ -25,6 +25,7 @@ func (s *Server) adminRoutes() []adminRoute {
 		// Products (admin_products.go). No DELETE for products or variants.
 		{"GET", "/api/admin/products", s.handleAdminProducts},
 		{"POST", "/api/admin/products", s.handleAdminCreateProduct},
+		{"GET", "/api/admin/products/low-stock", s.handleAdminLowStock},
 		{"GET", "/api/admin/products/{id}", s.handleAdminProduct},
 		{"PUT", "/api/admin/products/{id}", s.handleAdminUpdateProduct},
 		{"POST", "/api/admin/products/{id}/publish", s.handleAdminPublish},

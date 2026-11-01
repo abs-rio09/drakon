@@ -4,9 +4,9 @@ import { AdminPanel, StatTile } from '../../components/admin/adminUi'
 import { PhoneIcon } from '../../components/icons'
 import { Loaded } from '../../components/ui/LoadState'
 import { button, tapArea } from '../../components/ui/styles'
-import { getCallList, getDashboard } from '../../features/admin/adminApi'
+import { getCallList, getDashboard, getLowStock } from '../../features/admin/adminApi'
 import { formatPhone, telHref, timeLeft } from '../../features/admin/format'
-import type { CallListRow, Dashboard } from '../../features/admin/types'
+import type { CallListRow, Dashboard, LowStock } from '../../features/admin/types'
 import { formatTaka } from '../../lib/money'
 import { useApi } from '../../lib/useApi'
 
@@ -14,6 +14,7 @@ import { useApi } from '../../lib/useApi'
 export default function AdminDashboard() {
   const dashboard = useApi('admin:dashboard', getDashboard)
   const calls = useApi('admin:call-list', getCallList)
+  const lowStock = useApi('admin:low-stock', getLowStock)
 
   return (
     <>
@@ -21,6 +22,7 @@ export default function AdminDashboard() {
       <div className="flex flex-col gap-8">
         <Loaded state={calls}>{(data) => <CallList rows={data.orders} hours={data.codConfirmHours} />}</Loaded>
         <Loaded state={dashboard}>{(data) => <Numbers d={data} />}</Loaded>
+        <Loaded state={lowStock}>{(data) => <LowStockList data={data} />}</Loaded>
       </div>
     </>
   )
@@ -61,6 +63,36 @@ function CallList({ rows, hours }: { rows: CallListRow[]; hours: number }) {
             )
           })}
         </ol>
+      )}
+    </AdminPanel>
+  )
+}
+
+// Options running out, so a restock is not noticed only after buyers are refused.
+function LowStockList({ data }: { data: LowStock }) {
+  return (
+    <AdminPanel id="low-h" title="Running low" aside={`${data.threshold} or fewer left`}>
+      {data.variants.length === 0 ? (
+        <p className="text-body text-ink-muted">Nothing is running low.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line">
+          {data.variants.map((v) => (
+            <li key={v.variantId} className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
+              <span className="flex min-w-0 flex-col">
+                <Link to={`/admin/products/${v.productId}`} className={tapArea + ' text-body text-ink-strong underline-offset-4 hover:underline'}>
+                  {v.productName}
+                </Link>
+                <span className="text-caption text-ink-subtle">
+                  {v.label}
+                  {v.isLimited ? ', limited run' : ''}
+                </span>
+              </span>
+              <span className={'text-body tabular-nums ' + (v.stock === 0 ? 'text-accent-text' : 'text-ink-strong')}>
+                {v.stock === 0 ? 'None left' : `${v.stock} left`}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </AdminPanel>
   )

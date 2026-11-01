@@ -548,6 +548,56 @@ func (q *Queries) ListAdminVariants(ctx context.Context, productID int64) ([]Lis
 	return items, nil
 }
 
+const listLowStock = `-- name: ListLowStock :many
+SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited
+FROM product_variants v
+JOIN products p ON p.id = v.product_id
+WHERE p.status = 'ACTIVE' AND v.is_active AND v.stock <= $1
+  AND (v.stock > 0 OR NOT p.is_limited)
+ORDER BY v.stock, p.name, v.sort_order, v.id
+LIMIT 20
+`
+
+type ListLowStockRow struct {
+	VariantID   int64
+	Sku         string
+	Label       string
+	Stock       int32
+	ProductID   int64
+	ProductName string
+	IsLimited   bool
+}
+
+// Options on sale that are running out, the emptiest first. An empty option
+// of a limited run is left out: it is never restocked, so nothing can be done.
+func (q *Queries) ListLowStock(ctx context.Context, threshold int32) ([]ListLowStockRow, error) {
+	rows, err := q.db.Query(ctx, listLowStock, threshold)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLowStockRow
+	for rows.Next() {
+		var i ListLowStockRow
+		if err := rows.Scan(
+			&i.VariantID,
+			&i.Sku,
+			&i.Label,
+			&i.Stock,
+			&i.ProductID,
+			&i.ProductName,
+			&i.IsLimited,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProductEvents = `-- name: ListProductEvents :many
 SELECT e.type, e.actor, e.reason, e.old_value, e.new_value, e.created_at, a.email AS admin_email
 FROM product_events e

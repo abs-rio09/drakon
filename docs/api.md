@@ -375,6 +375,13 @@ curl -s -b $J "$A/products?status=ACTIVE&category=clothes"
 #   "maxPricePaisa":245000, …}], "counts":{"ACTIVE":7,"ARCHIVED":3,"DRAFT":0,"SOLD_OUT":0}}
 ```
 
+#### `GET /api/admin/products/low-stock`
+Options on sale with `low_stock_threshold` or fewer pieces, the emptiest first, at most 20. An empty option of a limited run is left out: it is never restocked.
+```zsh
+curl -s -b $J $A/products/low-stock
+# {"threshold":5,"variants":[{"variantId":14,"productId":7,"productName":"…","label":"M","sku":"TEE-M","stock":0,"isLimited":false}]}
+```
+
 #### `POST /api/admin/products` · `GET /api/admin/products/{id}` · `PUT /api/admin/products/{id}`
 The product form (prices are in the variants):
 ```zsh

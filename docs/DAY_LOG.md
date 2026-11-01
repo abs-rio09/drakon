@@ -4,16 +4,17 @@ Branch `day/features`, made from `night/phone-and-tests`. Local work only: nothi
 
 ## Summary so far
 
-Just started. See the task list below.
-
 ### Done
-Nothing yet.
+- Track page: shows the courier and tracking code with a Copy button, the last day to return, and any refund. Delivered orders say "Paid on delivery".
+- Admin > Reports: sales, refunds, delivery charges, best sellers and day by day, for any period.
+- Dashboard: a "Running low" list.
+- First real browser check of an admin page (Reports), on a throwaway local database.
 
 ### Blocked
-Nothing yet.
+Nothing.
 
 ### Questions
-See "Questions for Abu Bakkar Siddik".
+Two so far, see "Questions for Abu Bakkar Siddik".
 
 ## Starting point
 
@@ -35,7 +36,7 @@ Already built and checked against the blueprint: catalogue, variants, photos, li
 | 4 | Admin Reports page | Same | Done |
 | 5 | Delivered order on Track shows the last return date and the returns policy | Part 7 step 10, rule 3 | Done |
 | 6 | Track shows a refund the admin recorded | Rule 3 | Done |
-| 7 | Low stock list on the dashboard (`low_stock_threshold`) | MVP "stock" | |
+| 7 | Low stock list on the dashboard (`low_stock_threshold`) | MVP "stock" | Done |
 | 8 | Admin page for the Area / Thana suggestions | Rule 5; api.md says there is none | |
 | 9 | Printable packing slip that respects "hide prices" on gifts | Part 8 step 4, gift option | |
 | 10 | Change the admin password inside the panel | Rule 8; only a terminal command today | |

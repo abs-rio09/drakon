@@ -566,3 +566,37 @@ func TestAdminVariantLabelMustNotRepeatTheKind(t *testing.T) {
 		t.Fatalf("%d labels starting with the kind were saved", n)
 	}
 }
+
+func TestAdminLowStockList(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	exec(t, "UPDATE settings SET value = '2' WHERE key = 'low_stock_threshold'")
+	exec(t, "UPDATE product_variants SET stock = 50")
+	exec(t, "UPDATE product_variants SET stock = 2 WHERE sku = 'BALL-5'")
+	exec(t, "UPDATE product_variants SET stock = 0 WHERE sku = 'SLV-100'")
+	// Over the threshold, and turned off: both stay out.
+	exec(t, "UPDATE product_variants SET stock = 3 WHERE sku = 'HD02-S'")
+	exec(t, "UPDATE product_variants SET stock = 1, is_active = false WHERE sku = 'HD02-M'")
+	// An empty option of a limited run cannot be restocked: left out.
+	exec(t, "UPDATE products p SET is_limited = true FROM product_variants v WHERE v.product_id = p.id AND v.sku = 'BALL-5'")
+	exec(t, "UPDATE products p SET is_limited = false FROM product_variants v WHERE v.product_id = p.id AND v.sku = 'SLV-100'")
+
+	status, body := c.do("GET", "/api/admin/products/low-stock", nil)
+	if status != 200 || num(body["threshold"]) != 2 {
+		t.Fatalf("%d %v", status, body)
+	}
+	list := body["variants"].([]any)
+	if len(list) != 2 {
+		t.Fatalf("list = %v", list)
+	}
+	first, second := list[0].(map[string]any), list[1].(map[string]any)
+	if first["sku"] != "SLV-100" || num(first["stock"]) != 0 || second["sku"] != "BALL-5" || second["isLimited"] != true {
+		t.Fatalf("the emptiest first: %v", list)
+	}
+
+	exec(t, "UPDATE product_variants SET stock = 0 WHERE sku = 'BALL-5'")
+	_, body = c.do("GET", "/api/admin/products/low-stock", nil)
+	if list := body["variants"].([]any); len(list) != 1 || list[0].(map[string]any)["sku"] != "SLV-100" {
+		t.Fatalf("empty limited option: %v", list)
+	}
+}
