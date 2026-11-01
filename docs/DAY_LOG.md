@@ -1,0 +1,67 @@
+# Day log 2026-11-01
+
+Branch `day/features`, made from `night/phone-and-tests`. Local work only: nothing pushed, nothing deployed, Neon, Render and Cloudflare not touched. Times are Dhaka time.
+
+## Summary so far
+
+Just started. See the task list below.
+
+### Done
+Nothing yet.
+
+### Blocked
+Nothing yet.
+
+### Questions
+See "Questions for Abu Bakkar Siddik".
+
+## Starting point
+
+Every check was green before any change: go build, vet, test; npm build, lint, test (46 web tests). The tests use `drakon_test`; both database addresses in `.env` were checked to be localhost (values not printed).
+
+**One change to the instructions:** they say "Vitest". The project decided on Node's own test runner with no new package (open question 23, CLAUDE.md), so web tests stay on `node --test`.
+
+## Blueprint compared with the code
+
+Already built and checked against the blueprint: catalogue, variants, photos, lifecycle, sold-out showcase, cart, guest checkout, COD, safe stock, delivery zones and areas, free delivery per zone, quote, order, track, cancel, sweep, admin login with lockout, orders, call list, products, price lock, stock book, categories, settings, delivery, blocked phones, returns, rate limits, policy pages.
+
+### Task list (Round 0: missing or half-built, highest value first)
+
+| # | Task | Why (blueprint) | Status |
+|---|---|---|---|
+| 1 | Track page shows the courier and tracking code once shipped | Part 7 step 9; the admin saves them but the buyer never sees them | |
+| 2 | "Pay on delivery" is wrong on a delivered order: say "Paid" | Half-built | |
+| 3 | Sales report API `GET /api/admin/reports/summary?from=&to=` | Part 9, MVP "simple sales numbers" | |
+| 4 | Admin Reports page | Same | |
+| 5 | Delivered order on Track shows the last return date and the returns policy | Part 7 step 10, rule 3 | |
+| 6 | Track shows a refund the admin recorded | Rule 3 | |
+| 7 | Low stock list on the dashboard (`low_stock_threshold`) | MVP "stock" | |
+| 8 | Admin page for the Area / Thana suggestions | Rule 5; api.md says there is none | |
+| 9 | Printable packing slip that respects "hide prices" on gifts | Part 8 step 4, gift option | |
+| 10 | Change the admin password inside the panel | Rule 8; only a terminal command today | |
+| 11 | Database backup script and how-to, tried only on the local database | Part 11 risk table | |
+
+### Not built, on purpose
+
+| Item | Why |
+|---|---|
+| Customer accounts, audit log, separate Stock and Returns pages, Facebook share preview | Open questions 3, 15, 17, 2: the owner said later |
+| Email and the `notifications` table | Needs a domain and Resend; see question 1 below |
+| Photo upload to R2 | Needs Cloudflare; see question 2 below |
+| Sitemap line in robots.txt | No final domain yet |
+| Coupons, reviews, wishlist, rewards, Create With Drakon, online payment, SMS, Staff role | Blueprint: after the MVP |
+| Contact details, the "email for order updates" line, purchase limit rules, double-order protection, Bengali digits, `_preview/` | Waiting for the owner (`docs/NIGHT_LOG.md`) |
+
+## Blocked
+
+Nothing yet.
+
+## Questions for Abu Bakkar Siddik
+
+1. **Email and notifications (rules 4 and 7).** Nothing tells a buyer about a status change unless they open Track. Sending needs your own domain and a Resend account, so it is not built. Should the `notifications` table and a sender with a place for SMS be built now, sending nothing until the domain exists, or wait? Recommended: wait.
+2. **Photos.** The admin adds a photo by typing a link. Real uploads need an R2 bucket. Create one when you are ready.
+
+## Log
+
+| Time | Task | Result | Commit |
+|---|---|---|---|
