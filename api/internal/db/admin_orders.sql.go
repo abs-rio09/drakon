@@ -603,6 +603,198 @@ func (q *Queries) PhoneOrderCounts(ctx context.Context, arg PhoneOrderCountsPara
 	return items, nil
 }
 
+const reportCancelled = `-- name: ReportCancelled :one
+SELECT count(*) AS n, COALESCE(sum(total_paisa), 0)::bigint AS total_paisa
+FROM orders
+WHERE status = 'CANCELLED' AND cancelled_at >= $1 AND cancelled_at < $2
+`
+
+type ReportCancelledParams struct {
+	FromAt *time.Time
+	ToAt   *time.Time
+}
+
+type ReportCancelledRow struct {
+	N          int64
+	TotalPaisa int64
+}
+
+func (q *Queries) ReportCancelled(ctx context.Context, arg ReportCancelledParams) (ReportCancelledRow, error) {
+	row := q.db.QueryRow(ctx, reportCancelled, arg.FromAt, arg.ToAt)
+	var i ReportCancelledRow
+	err := row.Scan(&i.N, &i.TotalPaisa)
+	return i, err
+}
+
+const reportDelivered = `-- name: ReportDelivered :one
+SELECT count(*) AS n,
+       COALESCE(sum(total_paisa), 0)::bigint AS total_paisa,
+       COALESCE(sum(delivery_paisa), 0)::bigint AS delivery_paisa
+FROM orders
+WHERE status = 'DELIVERED' AND delivered_at >= $1 AND delivered_at < $2
+`
+
+type ReportDeliveredParams struct {
+	FromAt *time.Time
+	ToAt   *time.Time
+}
+
+type ReportDeliveredRow struct {
+	N             int64
+	TotalPaisa    int64
+	DeliveryPaisa int64
+}
+
+// Sales in a period: DELIVERED orders by the time they were delivered.
+func (q *Queries) ReportDelivered(ctx context.Context, arg ReportDeliveredParams) (ReportDeliveredRow, error) {
+	row := q.db.QueryRow(ctx, reportDelivered, arg.FromAt, arg.ToAt)
+	var i ReportDeliveredRow
+	err := row.Scan(&i.N, &i.TotalPaisa, &i.DeliveryPaisa)
+	return i, err
+}
+
+const reportDeliveredByDay = `-- name: ReportDeliveredByDay :many
+SELECT to_char(delivered_at AT TIME ZONE 'Asia/Dhaka', 'YYYY-MM-DD')::text AS day,
+       count(*) AS n,
+       COALESCE(sum(total_paisa), 0)::bigint AS total_paisa
+FROM orders
+WHERE status = 'DELIVERED' AND delivered_at >= $1 AND delivered_at < $2
+GROUP BY day
+ORDER BY day DESC
+`
+
+type ReportDeliveredByDayParams struct {
+	FromAt *time.Time
+	ToAt   *time.Time
+}
+
+type ReportDeliveredByDayRow struct {
+	Day        string
+	N          int64
+	TotalPaisa int64
+}
+
+// One row per Bangladesh calendar day that had a delivery, the newest first.
+func (q *Queries) ReportDeliveredByDay(ctx context.Context, arg ReportDeliveredByDayParams) ([]ReportDeliveredByDayRow, error) {
+	rows, err := q.db.Query(ctx, reportDeliveredByDay, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReportDeliveredByDayRow
+	for rows.Next() {
+		var i ReportDeliveredByDayRow
+		if err := rows.Scan(&i.Day, &i.N, &i.TotalPaisa); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportPlaced = `-- name: ReportPlaced :one
+SELECT count(*) AS n, COALESCE(sum(total_paisa), 0)::bigint AS total_paisa
+FROM orders
+WHERE created_at >= $1 AND created_at < $2
+`
+
+type ReportPlacedParams struct {
+	FromAt time.Time
+	ToAt   time.Time
+}
+
+type ReportPlacedRow struct {
+	N          int64
+	TotalPaisa int64
+}
+
+// Every order placed in the period, also the ones cancelled later.
+func (q *Queries) ReportPlaced(ctx context.Context, arg ReportPlacedParams) (ReportPlacedRow, error) {
+	row := q.db.QueryRow(ctx, reportPlaced, arg.FromAt, arg.ToAt)
+	var i ReportPlacedRow
+	err := row.Scan(&i.N, &i.TotalPaisa)
+	return i, err
+}
+
+const reportRefunds = `-- name: ReportRefunds :one
+SELECT count(*) AS n, COALESCE(sum(refund_paisa), 0)::bigint AS total_paisa
+FROM returns
+WHERE refund_paisa > 0 AND created_at >= $1 AND created_at < $2
+`
+
+type ReportRefundsParams struct {
+	FromAt time.Time
+	ToAt   time.Time
+}
+
+type ReportRefundsRow struct {
+	N          int64
+	TotalPaisa int64
+}
+
+// Refunds by the day they were recorded, which may be after the sale's period.
+func (q *Queries) ReportRefunds(ctx context.Context, arg ReportRefundsParams) (ReportRefundsRow, error) {
+	row := q.db.QueryRow(ctx, reportRefunds, arg.FromAt, arg.ToAt)
+	var i ReportRefundsRow
+	err := row.Scan(&i.N, &i.TotalPaisa)
+	return i, err
+}
+
+const reportTopProducts = `-- name: ReportTopProducts :many
+SELECT i.product_id,
+       (array_agg(i.product_name ORDER BY o.delivered_at DESC))[1]::text AS product_name,
+       sum(i.qty)::bigint AS qty,
+       sum(i.line_total_paisa)::bigint AS total_paisa
+FROM order_items i
+JOIN orders o ON o.id = i.order_id
+WHERE o.status = 'DELIVERED' AND o.delivered_at >= $1 AND o.delivered_at < $2
+GROUP BY i.product_id
+ORDER BY total_paisa DESC, i.product_id
+LIMIT 10
+`
+
+type ReportTopProductsParams struct {
+	FromAt *time.Time
+	ToAt   *time.Time
+}
+
+type ReportTopProductsRow struct {
+	ProductID   int64
+	ProductName string
+	Qty         int64
+	TotalPaisa  int64
+}
+
+// Best sellers by money. Names come from the snapshots in the orders, the
+// newest name when a product was renamed. The delivery charge is not included.
+func (q *Queries) ReportTopProducts(ctx context.Context, arg ReportTopProductsParams) ([]ReportTopProductsRow, error) {
+	rows, err := q.db.Query(ctx, reportTopProducts, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReportTopProductsRow
+	for rows.Next() {
+		var i ReportTopProductsRow
+		if err := rows.Scan(
+			&i.ProductID,
+			&i.ProductName,
+			&i.Qty,
+			&i.TotalPaisa,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setOrderAdminNote = `-- name: SetOrderAdminNote :execrows
 UPDATE orders SET admin_note = $1, updated_at = $2
 WHERE order_number = $3

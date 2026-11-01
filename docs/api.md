@@ -278,6 +278,18 @@ curl -s -b $J $A/dashboard
 ```
 "Today" starts at midnight Bangladesh time. Sales = DELIVERED orders, by their delivery time.
 
+#### `GET /api/admin/reports/summary?from=&to=`
+The simple sales numbers. `from` and `to` are Bangladesh calendar days like `2026-11-01`, both included, at most 366 days; no dates = the last 30 days. Bad dates: `400 BAD_QUERY`.
+```zsh
+curl -s -b $J "$A/reports/summary?from=2026-11-01&to=2026-11-30"
+# {"from":"2026-11-01","to":"2026-11-30","delivered":{"orders":2,"totalPaisa":82000},"deliveryPaisa":12000,
+#  "goodsPaisa":70000,"refunds":{"orders":1,"totalPaisa":5000},"netPaisa":77000,
+#  "placed":{"orders":3,"totalPaisa":123000},"cancelled":{"orders":1,"totalPaisa":41000},
+#  "days":[{"date":"2026-11-02","orders":1,"totalPaisa":41000}],
+#  "topProducts":[{"productId":3,"name":"…","qty":3,"totalPaisa":70000}],"currency":"BDT"}
+```
+Sales = DELIVERED orders, by delivery time. Refunds count on the day they were recorded, so `netPaisa` can include a refund of an older sale. `placed` counts every order placed in the period, also ones cancelled later. `topProducts` has at most 10 rows, without delivery, and does not take returned pieces away.
+
 #### `GET /api/admin/orders?status=&q=&limit=&offset=`
 Newest first. `status` = PENDING / CONFIRMED / SHIPPED / DELIVERED / CANCELLED. `q` finds the order number, the buyer's name or the phone (any format). `limit` 1–100 (default 50).
 ```zsh

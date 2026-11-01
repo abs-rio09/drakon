@@ -12,6 +12,7 @@ import AdminOrder from './AdminOrder'
 import AdminOrders from './AdminOrders'
 import AdminProductEdit from './AdminProductEdit'
 import AdminProducts from './AdminProducts'
+import AdminReports from './AdminReports'
 import AdminSettings from './AdminSettings'
 
 // Everything under /admin. Loaded only when someone opens /admin (a separate
@@ -32,6 +33,7 @@ export default function AdminApp() {
             <Route path="products/new" element={<AdminProductEdit />} />
             <Route path="products/:id" element={<AdminProductEdit />} />
             <Route path="categories" element={<AdminCategories />} />
+            <Route path="reports" element={<AdminReports />} />
             <Route path="delivery" element={<AdminDelivery />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="blocked-phones" element={<AdminBlockedPhones />} />

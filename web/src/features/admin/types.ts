@@ -20,6 +20,22 @@ export type Dashboard = {
   currency: string
 }
 
+// GET /api/admin/reports/summary
+export type Report = {
+  from: string
+  to: string
+  delivered: MoneyCount
+  deliveryPaisa: number
+  goodsPaisa: number
+  refunds: MoneyCount
+  netPaisa: number
+  placed: MoneyCount
+  cancelled: MoneyCount
+  days: { date: string; orders: number; totalPaisa: number }[]
+  topProducts: { productId: number; name: string; qty: number; totalPaisa: number }[]
+  currency: string
+}
+
 // One row of GET /api/admin/orders
 export type AdminOrderRow = {
   orderNumber: string

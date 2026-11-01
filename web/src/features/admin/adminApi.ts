@@ -21,6 +21,7 @@ import type {
   OrderPage,
   OrderReturn,
   OrderStatus,
+  Report,
 } from './types'
 
 // Called when any admin request answers 401 (session ended), so the app
@@ -54,6 +55,9 @@ export const logout = () => adminPost<{ ok: boolean }>('/logout')
 // ---------- Orders ----------
 
 export const getDashboard = () => adminFetch<Dashboard>('/dashboard')
+
+export const getReport = (from: string, to: string) =>
+  adminFetch<Report>(`/reports/summary?${new URLSearchParams({ from, to })}`)
 
 export function getOrders(params: { status?: string; q?: string; limit?: number; offset?: number }) {
   const query = new URLSearchParams()

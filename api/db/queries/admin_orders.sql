@@ -130,3 +130,52 @@ ON CONFLICT (phone) DO UPDATE SET reason = EXCLUDED.reason, blocked_by_admin_id 
 
 -- name: UnblockPhone :execrows
 DELETE FROM blocked_phones WHERE phone = $1;
+
+-- name: ReportDelivered :one
+-- Sales in a period: DELIVERED orders by the time they were delivered.
+SELECT count(*) AS n,
+       COALESCE(sum(total_paisa), 0)::bigint AS total_paisa,
+       COALESCE(sum(delivery_paisa), 0)::bigint AS delivery_paisa
+FROM orders
+WHERE status = 'DELIVERED' AND delivered_at >= sqlc.arg('from_at') AND delivered_at < sqlc.arg('to_at');
+
+-- name: ReportPlaced :one
+-- Every order placed in the period, also the ones cancelled later.
+SELECT count(*) AS n, COALESCE(sum(total_paisa), 0)::bigint AS total_paisa
+FROM orders
+WHERE created_at >= sqlc.arg('from_at') AND created_at < sqlc.arg('to_at');
+
+-- name: ReportCancelled :one
+SELECT count(*) AS n, COALESCE(sum(total_paisa), 0)::bigint AS total_paisa
+FROM orders
+WHERE status = 'CANCELLED' AND cancelled_at >= sqlc.arg('from_at') AND cancelled_at < sqlc.arg('to_at');
+
+-- name: ReportRefunds :one
+-- Refunds by the day they were recorded, which may be after the sale's period.
+SELECT count(*) AS n, COALESCE(sum(refund_paisa), 0)::bigint AS total_paisa
+FROM returns
+WHERE refund_paisa > 0 AND created_at >= sqlc.arg('from_at') AND created_at < sqlc.arg('to_at');
+
+-- name: ReportDeliveredByDay :many
+-- One row per Bangladesh calendar day that had a delivery, the newest first.
+SELECT to_char(delivered_at AT TIME ZONE 'Asia/Dhaka', 'YYYY-MM-DD')::text AS day,
+       count(*) AS n,
+       COALESCE(sum(total_paisa), 0)::bigint AS total_paisa
+FROM orders
+WHERE status = 'DELIVERED' AND delivered_at >= sqlc.arg('from_at') AND delivered_at < sqlc.arg('to_at')
+GROUP BY day
+ORDER BY day DESC;
+
+-- name: ReportTopProducts :many
+-- Best sellers by money. Names come from the snapshots in the orders, the
+-- newest name when a product was renamed. The delivery charge is not included.
+SELECT i.product_id,
+       (array_agg(i.product_name ORDER BY o.delivered_at DESC))[1]::text AS product_name,
+       sum(i.qty)::bigint AS qty,
+       sum(i.line_total_paisa)::bigint AS total_paisa
+FROM order_items i
+JOIN orders o ON o.id = i.order_id
+WHERE o.status = 'DELIVERED' AND o.delivered_at >= sqlc.arg('from_at') AND o.delivered_at < sqlc.arg('to_at')
+GROUP BY i.product_id
+ORDER BY total_paisa DESC, i.product_id
+LIMIT 10;

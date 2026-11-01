@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
-import { AdminPanel } from '../../components/admin/adminUi'
+import { AdminPanel, StatTile } from '../../components/admin/adminUi'
 import { PhoneIcon } from '../../components/icons'
 import { Loaded } from '../../components/ui/LoadState'
-import { button, inlineLink, tapArea } from '../../components/ui/styles'
+import { button, tapArea } from '../../components/ui/styles'
 import { getCallList, getDashboard } from '../../features/admin/adminApi'
 import { formatPhone, telHref, timeLeft } from '../../features/admin/format'
 import type { CallListRow, Dashboard } from '../../features/admin/types'
@@ -66,21 +66,6 @@ function CallList({ rows, hours }: { rows: CallListRow[]; hours: number }) {
   )
 }
 
-function Tile({ label, value, hint, to }: { label: string; value: string; hint?: string; to?: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface-raised p-5">
-      <span className="text-label text-ink-muted">{label}</span>
-      <span className="text-heading-3 text-ink-strong tabular-nums">{value}</span>
-      {hint && <span className="text-caption text-ink-subtle">{hint}</span>}
-      {to && (
-        <Link to={to} className={inlineLink + ' ' + tapArea + ' mt-1 self-start text-caption'}>
-          See them
-        </Link>
-      )}
-    </div>
-  )
-}
-
 function Numbers({ d }: { d: Dashboard }) {
   return (
     <>
@@ -89,10 +74,10 @@ function Numbers({ d }: { d: Dashboard }) {
           Orders now
         </h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Tile label="Pending call" value={String(d.counts.PENDING)} to="/admin/orders?status=PENDING" />
-          <Tile label="Confirmed, to ship" value={String(d.counts.CONFIRMED)} to="/admin/orders?status=CONFIRMED" />
-          <Tile label="On the way" value={String(d.counts.SHIPPED)} to="/admin/orders?status=SHIPPED" />
-          <Tile label="Placed today" value={String(d.placedToday.orders)} hint={formatTaka(d.placedToday.totalPaisa)} />
+          <StatTile label="Pending call" value={String(d.counts.PENDING)} to="/admin/orders?status=PENDING" />
+          <StatTile label="Confirmed, to ship" value={String(d.counts.CONFIRMED)} to="/admin/orders?status=CONFIRMED" />
+          <StatTile label="On the way" value={String(d.counts.SHIPPED)} to="/admin/orders?status=SHIPPED" />
+          <StatTile label="Placed today" value={String(d.placedToday.orders)} hint={formatTaka(d.placedToday.totalPaisa)} />
         </div>
       </section>
       <section aria-labelledby="sales-h" className="flex flex-col gap-4">
@@ -100,12 +85,12 @@ function Numbers({ d }: { d: Dashboard }) {
           Sales (cash collected)
         </h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Tile
+          <StatTile
             label="Today"
             value={formatTaka(d.deliveredToday.totalPaisa)}
             hint={`${d.deliveredToday.orders} delivered`}
           />
-          <Tile
+          <StatTile
             label="Last 7 days"
             value={formatTaka(d.deliveredLast7Days.totalPaisa)}
             hint={`${d.deliveredLast7Days.orders} delivered`}

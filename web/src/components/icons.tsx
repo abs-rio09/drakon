@@ -241,6 +241,16 @@ export function SlidersIcon(props: IconProps) {
   )
 }
 
+export function ChartIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <line x1="4" x2="4" y1="20" y2="12" />
+      <line x1="12" x2="12" y1="20" y2="4" />
+      <line x1="20" x2="20" y1="20" y2="9" />
+    </Icon>
+  )
+}
+
 export function BanIcon(props: IconProps) {
   return (
     <Icon {...props}>

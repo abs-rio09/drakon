@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { productStatusNames, statusNames } from '../../features/admin/format'
 import type { OrderStatus, ProductStatus } from '../../features/admin/types'
+import { inlineLink, tapArea } from '../ui/styles'
 
 // Small pieces shared by the admin order pages
 // (docs/design/screens/AdminOrders.dc.html and AdminOrder.dc.html).
@@ -43,6 +45,22 @@ export function AdminPanel({
       </div>
       {children}
     </section>
+  )
+}
+
+// One number in a raised box, on the dashboard and the reports.
+export function StatTile({ label, value, hint, to }: { label: string; value: string; hint?: string; to?: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl border border-line bg-surface-raised p-5">
+      <span className="text-label text-ink-muted">{label}</span>
+      <span className="text-heading-3 break-words text-ink-strong tabular-nums">{value}</span>
+      {hint && <span className="text-caption text-ink-subtle">{hint}</span>}
+      {to && (
+        <Link to={to} className={inlineLink + ' ' + tapArea + ' mt-1 self-start text-caption'}>
+          See them
+        </Link>
+      )}
+    </div>
   )
 }
 

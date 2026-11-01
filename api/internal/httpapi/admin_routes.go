@@ -17,6 +17,7 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"POST", "/api/admin/orders/{number}/status", s.handleAdminOrderStatus},
 		{"PUT", "/api/admin/orders/{number}/note", s.handleAdminOrderNote},
 		{"POST", "/api/admin/orders/{number}/returns", s.handleAdminReturn},
+		{"GET", "/api/admin/reports/summary", s.handleAdminReportSummary},
 		{"GET", "/api/admin/blocked-phones", s.handleBlockedPhones},
 		{"POST", "/api/admin/blocked-phones", s.handleBlockPhone},
 		{"POST", "/api/admin/blocked-phones/unblock", s.handleUnblockPhone},
