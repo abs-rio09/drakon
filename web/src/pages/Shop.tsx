@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ProductGrid } from '../components/product/ProductCard'
 import { ChipLink } from '../components/ui/Chip'
@@ -5,13 +6,13 @@ import { Loaded, ProductGridSkeleton } from '../components/ui/LoadState'
 import { useStagger } from '../components/ui/stagger'
 import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
-import { container, textLink } from '../components/ui/styles'
-import { getCategories, getProducts } from '../lib/api'
+import { button, container, textLink } from '../components/ui/styles'
+import { ApiError, getCategories, getProducts } from '../lib/api'
+import type { Product } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
 
-// The shop shows at most this many pieces per page. Far more than we sell
-// today; paging buttons come when the catalogue grows past it.
+// One load of the shop (the API's largest page). "Show more" adds the next.
 const PAGE_SIZE = 100
 
 // /shop shows everything on sale; /shop/:category shows one collection.
@@ -88,7 +89,8 @@ export default function Shop() {
 
             <h2 className="sr-only">Products</h2>
             {items.length > 0 ? (
-              <ProductGrid products={items} item={item} />
+              // key: another collection starts again from its first page
+              <MoreProducts key={categorySlug ?? 'all'} first={items} total={total} category={categorySlug} item={item} />
             ) : (
               <div className="flex flex-col items-center gap-4 py-16 text-center">
                 <p className="text-body-lg text-ink-muted">Nothing in this collection is on sale right now.</p>
@@ -101,5 +103,57 @@ export default function Shop() {
         )}
       </Loaded>
     </div>
+  )
+}
+
+// The first page, then every page "Show more" fetched.
+function MoreProducts({
+  first,
+  total,
+  category,
+  item,
+}: {
+  first: Product[]
+  total: number
+  category?: string
+  item: ReturnType<typeof useStagger>
+}) {
+  const [extra, setExtra] = useState<Product[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const shown = first.concat(extra)
+
+  async function showMore() {
+    setBusy(true)
+    setError('')
+    try {
+      const page = await getProducts({ category, limit: PAGE_SIZE, offset: shown.length })
+      setExtra((now) => now.concat(page.products))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <ProductGrid products={shown} item={item} />
+      {shown.length < total && (
+        <div className="flex flex-col items-center gap-3">
+          <p className="text-caption text-ink-subtle tabular-nums">
+            Showing {shown.length} of {total}
+          </p>
+          <button type="button" disabled={busy} onClick={showMore} className={button('secondary', 'md')}>
+            {busy ? 'Loading…' : 'Show more'}
+          </button>
+          {error && (
+            <p role="alert" className="text-label font-normal text-danger-text">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </>
   )
 }

@@ -18,10 +18,14 @@ Branch `day/features`, made from `night/phone-and-tests`. Local work only: nothi
 
 | Round | Task | Status |
 |---|---|---|
-| A | Fresh blueprint review. Only one gap left that needs no owner decision: the shop stops at 100 products. Add "Show more" | |
+| A | Fresh blueprint review. Only one gap left that needs no owner decision: the shop stops at 100 products. Add "Show more" | Done |
 | B | Go coverage measured: 81% of statements, with real database tests. Add tests only where a rule has none | |
 | C | Check 31 pages at 390 px: sideways scroll, labels, names, tap size, headings, duplicate ids | Done |
 | D | Stop the API and see what every page does | Done |
+| E | Hostile input against every public endpoint | |
+| F | Slow SQL (EXPLAIN on the main lists) and what fills the main download | |
+| G | Cleanup: repeated classes, leftovers | |
+| H | README, setup steps, api.md up to date | |
 
 Round C result: no sideways scroll, no unlabelled field, no missing alt text, no small tap target, no duplicate id. One real bug: the packing slip had no main heading (fixed). Two warnings from the check were false alarms and were left alone: the photo links on product cards are hidden from screen readers on purpose, and the switch in the product editor is named by `aria-labelledby`.
 
