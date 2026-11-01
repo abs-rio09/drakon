@@ -193,6 +193,28 @@ Until Cloudflare R2 uploads are built, a photo is a file in `web/public/img/` th
 - [ ] The real return, terms and privacy texts are on the policy pages.
 - [ ] One full test order on a phone from start to delivered.
 
+## Backups
+
+Neon's free plan keeps little history, so keep your own copy (blueprint part 11). Once a week, on your PC (needs Docker). Paste the address from the Neon dashboard after `read -s`, so it stays out of the shell history:
+
+```zsh
+cd ~/Desktop/projects/Drakon/drakon
+read -s 'BACKUP_DATABASE_URL?Database address: '; export BACKUP_DATABASE_URL
+scripts/backup.sh                    # saves into ~/drakon-backups (only you can read it)
+unset BACKUP_DATABASE_URL
+```
+
+The file holds customers' names, phones and addresses: never put it in this repo or in a shared folder.
+
+Restore into a new, empty local database and look at it first. Never restore over a live database without thinking twice:
+
+```zsh
+docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" drakon_restore'
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d drakon_restore --no-owner' < ~/drakon-backups/drakon-2026-11-08-2100.dump
+```
+
+Tried on a local database only (the counts of every main table matched after the restore), not yet on Neon.
+
 ## Build the API image on your PC (optional)
 
 Docker downloads the Go image (about 1 GB) the first time.

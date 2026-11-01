@@ -8,7 +8,11 @@ Branch `day/features`, made from `night/phone-and-tests`. Local work only: nothi
 - Track page: shows the courier and tracking code with a Copy button, the last day to return, and any refund. Delivered orders say "Paid on delivery".
 - Admin > Reports: sales, refunds, delivery charges, best sellers and day by day, for any period.
 - Dashboard: a "Running low" list.
-- First real browser check of an admin page (Reports), on a throwaway local database.
+- Admin > Delivery: add or turn off Area / Thana suggestions.
+- Order page: a printable packing slip. "Hide prices" on a gift leaves every amount off the paper.
+- Admin > Settings: change your password. Other browsers are logged out.
+- `scripts/backup.sh`: a database backup, restored and compared on a local database only.
+- Round 0 of the task list is finished.
 
 ### Blocked
 Nothing.
@@ -40,7 +44,7 @@ Already built and checked against the blueprint: catalogue, variants, photos, li
 | 8 | Admin page for the Area / Thana suggestions | Rule 5; api.md says there is none | Done |
 | 9 | Printable packing slip that respects "hide prices" on gifts | Part 8 step 4, gift option | Done |
 | 10 | Change the admin password inside the panel | Rule 8; only a terminal command today | Done |
-| 11 | Database backup script and how-to, tried only on the local database | Part 11 risk table | |
+| 11 | Database backup script and how-to, tried only on the local database | Part 11 risk table | Done |
 
 ### Not built, on purpose
 
