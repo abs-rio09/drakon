@@ -10,6 +10,7 @@ import AdminDelivery from './AdminDelivery'
 import AdminLogin from './AdminLogin'
 import AdminOrder from './AdminOrder'
 import AdminOrders from './AdminOrders'
+import AdminPackingSlip from './AdminPackingSlip'
 import AdminProductEdit from './AdminProductEdit'
 import AdminProducts from './AdminProducts'
 import AdminReports from './AdminReports'
@@ -25,6 +26,7 @@ export default function AdminApp() {
       <Routes>
         <Route path="login" element={<AdminLogin />} />
         <Route element={<RequireAdmin />}>
+          <Route path="orders/:number/slip" element={<AdminPackingSlip />} />
           <Route element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="orders" element={<AdminOrders />} />

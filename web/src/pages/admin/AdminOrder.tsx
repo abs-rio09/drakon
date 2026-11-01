@@ -62,6 +62,11 @@ function OrderView({ answer, onChange }: { answer: AdminOrderAnswer; onChange: C
         <span className="w-full text-label font-normal text-ink-subtle sm:w-auto">
           Placed {formatDateTime(o.placedAt)} · {o.paymentMethod === 'COD' ? 'Cash on Delivery' : o.paymentMethod}
         </span>
+        {(o.status === 'CONFIRMED' || o.status === 'SHIPPED') && (
+          <Link to={`/admin/orders/${o.orderNumber}/slip`} className={inlineLink + ' ' + tapArea + ' text-label font-normal sm:ml-auto'}>
+            Packing slip
+          </Link>
+        )}
       </div>
 
       <NextStep order={o} onChange={onChange} />

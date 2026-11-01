@@ -256,3 +256,23 @@ html:has(dialog.sheet[open]) {
     @apply outline-2 outline-offset-2 outline-focus;
   }
 }
+
+/* The packing slip on paper: the site stays dark on screen, but a printed
+   page is white with black text (no dark ink on the whole sheet). */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color-scheme: light;
+  }
+  .packing-slip {
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+  .packing-slip,
+  .packing-slip * {
+    color: #000 !important;
+    border-color: #999 !important;
+  }
+}
