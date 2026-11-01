@@ -51,16 +51,24 @@ export function ReturnsPolicy() {
         },
         {
           heading: 'Condition',
-          body: <p>Items must be unused, with tags on, and in their original packaging or sleeve.</p>,
+          body: (
+            <p>
+              If the item is damaged, wrong or the wrong size, return it as it is. For any other reason it must be unused,
+              with tags on and the seal unopened.
+            </p>
+          ),
+        },
+        {
+          heading: 'Delivery charge',
+          body: (
+            <p>
+              If the item is damaged, wrong or the wrong size, we pay the delivery charge. For any other reason, you pay it.
+            </p>
+          ),
         },
         {
           heading: 'Refunds',
-          body: (
-            <p>
-              Once we receive the item and check it, we refund you by bKash, Nagad or cash. [Who pays the delivery charge
-              when the return is not our fault.]
-            </p>
-          ),
+          body: <p>Once we receive the item and check it, we refund you by bKash, Nagad or cash.</p>,
         },
       ]}
     />

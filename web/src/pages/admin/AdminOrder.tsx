@@ -192,7 +192,7 @@ function CustomerPanel({ order, onChange }: { order: Order; onChange: ChangeHand
             {order.gift.receiverPhone && (
               <>
                 {' · '}
-                <a href={telHref(order.gift.receiverPhone)} className={inlineLink + ' tabular-nums'}>
+                <a href={telHref(order.gift.receiverPhone)} className={inlineLink + ' ' + tapArea + ' tabular-nums'}>
                   {formatPhone(order.gift.receiverPhone)}
                 </a>
               </>

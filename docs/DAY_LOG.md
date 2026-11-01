@@ -70,6 +70,17 @@ Already built and checked against the blueprint: catalogue, variants, photos, li
 | Coupons, reviews, wishlist, rewards, Create With Drakon, online payment, SMS, Staff role | Blueprint: after the MVP |
 | Contact details, the "email for order updates" line, purchase limit rules, double-order protection, Bengali digits, `_preview/` | Waiting for the owner (`docs/NIGHT_LOG.md`) |
 
+## Round A again (second pass, asked for by the owner)
+
+Fresh comparison of the blueprint with the code. Checked and fine: all 64 districts, cancel reason required, phone history on the order page, the Showcase has no cut-off.
+
+| # | Task | Why (blueprint) | Status |
+|---|---|---|---|
+| A1 | Tap to call on the admin order page and the call list | False alarm: it already exists through `telHref`; my search missed it. The small link on a gift receiver's phone had no large tap area | Gift link only |
+| A2 | Returns policy: replace the `[Who pays...]` placeholder; say which rule applies to which return | Rule 3 | To do |
+| A3 | Track: recent orders show their current status, and "Updated" when it changed | Rule 7: no email means the news is on the website | To do |
+| A4 | Stock book: see older rows; today it stops at 30 with no word about it | Part 5: the book of why stock changed | To do |
+
 ## Blocked
 
 Nothing yet.
