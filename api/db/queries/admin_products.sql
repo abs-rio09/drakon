@@ -69,7 +69,7 @@ LEFT JOIN orders o ON o.id = m.order_id
 LEFT JOIN admins a ON a.id = m.by_admin_id
 WHERE v.product_id = $1
 ORDER BY m.created_at DESC, m.id DESC
-LIMIT 30;
+LIMIT sqlc.arg('row_limit') OFFSET sqlc.arg('row_offset');
 
 -- name: GetCategoryIDBySlug :one
 SELECT id FROM categories WHERE slug = $1;

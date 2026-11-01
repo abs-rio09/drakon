@@ -27,6 +27,12 @@ No new migration, so nothing to run on Neon. The API (Render) and the website (W
 - Nothing was tried on the live Worker or Render.
 - A real phone. The 390 px checks used a browser at that width.
 
+### Round A, second pass (evening, asked for by the owner)
+- **Returns policy:** says who pays delivery and which condition applies, from rule 3, in place of a bracketed placeholder.
+- **Track:** recent orders show their current status, and "Updated" when it changed since the buyer last looked. New endpoint `POST /api/orders/statuses`.
+- **Stock book:** "Show older" reaches every row. New endpoint `GET /api/admin/products/{id}/stock-book`.
+- No new migration. Web tests 67. Rounds B to H were not repeated.
+
 ### Blocked
 Nothing.
 
@@ -79,7 +85,7 @@ Fresh comparison of the blueprint with the code. Checked and fine: all 64 distri
 | A1 | Tap to call on the admin order page and the call list | False alarm: it already exists through `telHref`; my search missed it. The small link on a gift receiver's phone had no large tap area | Gift link only |
 | A2 | Returns policy: replace the `[Who pays...]` placeholder; say which rule applies to which return | Rule 3 | Done |
 | A3 | Track: recent orders show their current status, and "Updated" when it changed | Rule 7: no email means the news is on the website | Done |
-| A4 | Stock book: see older rows. Correction: the panel does say "The last 30 changes", but older rows cannot be reached | Part 5: the book of why stock changed | To do |
+| A4 | Stock book: see older rows. Correction: the panel does say "The last 30 changes", but older rows cannot be reached | Part 5: the book of why stock changed | Done |
 
 ## Blocked
 
@@ -90,6 +96,8 @@ Nothing yet.
 1. **Email and notifications (rules 4 and 7).** Nothing tells a buyer about a status change unless they open Track. Sending needs your own domain and a Resend account, so it is not built. Should the `notifications` table and a sender with a place for SMS be built now, sending nothing until the domain exists, or wait? Recommended: wait.
 2. **Photos.** The admin adds a photo by typing a link. Real uploads need an R2 bucket. Create one when you are ready.
 3. **Packing slip for a gift with hidden prices.** The slip shows no amount at all, so it cannot tell the courier how much cash to collect. Is the amount always on the courier's own label? If not, the slip needs a part for the courier that is torn off before the parcel is closed.
+
+4. **Policy text.** The returns policy now follows rule 3, but it is still draft text. Terms and Privacy still show `[Full terms to be written.]` and `[Full privacy policy to be written.]` to buyers. Only you can write those.
 
 ## Log
 
@@ -105,7 +113,8 @@ Nothing yet.
 | 13:23 | Task 11: backup script and how-to | Done; backup and restore matched on a throwaway local database. Not run on Neon | 60b7990 |
 | 13:29 | Round A: Show more in the shop | Done, all checks pass; tried with 112 products in a browser (100, then 112, no repeats) | 8c409e1 |
 | 13:30 | Rounds B, E, F, G, H | Done, all checks pass (65 web tests). See the round results above | 84683b0 |
-
-Note: the throwaway database, test servers and browser files were removed at the end. The dev database still has its 4 orders. `.env` was not edited. `lib/catalog.ts` now imports `./money.ts` at run time so Node can test it; CLAUDE.md still says tests use only type imports between source files, so that line needs updating.
 | 20:23 | Round A again, A1, A2: gift phone tap area; returns policy says who pays delivery | Done, web checks pass. A1 was a false alarm | c34db62 |
 | 20:27 | Round A again, A3: `POST /api/orders/statuses`; recent orders on Track show status and "Updated" | Done, all checks pass (67 web tests). Tried at 390 px on a throwaway database: "Updated" shows, and goes after the order is opened and the page reloaded | see git log |
+| 20:30 | Round A again, A4: Show older in the stock book | Done, all checks pass. Tried at 390 px with 68 rows: 30, 60, 68, then the button goes | see git log |
+
+Note: the throwaway database, test servers and browser files were removed at the end. The dev database still has its 4 orders. `.env` was not edited. `lib/catalog.ts` now imports `./money.ts` at run time so Node can test it; CLAUDE.md still says tests use only type imports between source files, so that line needs updating.

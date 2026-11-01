@@ -653,8 +653,14 @@ LEFT JOIN orders o ON o.id = m.order_id
 LEFT JOIN admins a ON a.id = m.by_admin_id
 WHERE v.product_id = $1
 ORDER BY m.created_at DESC, m.id DESC
-LIMIT 30
+LIMIT $3 OFFSET $2
 `
+
+type ListProductMovementsParams struct {
+	ProductID int64
+	RowOffset int32
+	RowLimit  int32
+}
 
 type ListProductMovementsRow struct {
 	VariantID   int64
@@ -667,8 +673,8 @@ type ListProductMovementsRow struct {
 	AdminEmail  *string
 }
 
-func (q *Queries) ListProductMovements(ctx context.Context, productID int64) ([]ListProductMovementsRow, error) {
-	rows, err := q.db.Query(ctx, listProductMovements, productID)
+func (q *Queries) ListProductMovements(ctx context.Context, arg ListProductMovementsParams) ([]ListProductMovementsRow, error) {
+	rows, err := q.db.Query(ctx, listProductMovements, arg.ProductID, arg.RowOffset, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}

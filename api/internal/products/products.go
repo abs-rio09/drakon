@@ -185,20 +185,41 @@ func Load(ctx context.Context, q *db.Queries, id int64) (*Product, error) {
 			NewValue: e.NewValue, AdminEmail: e.AdminEmail, At: e.CreatedAt,
 		})
 	}
-	moves, err := q.ListProductMovements(ctx, id)
-	if err != nil {
+	if p.Movements, err = loadMovements(ctx, q, id, 0); err != nil {
 		return nil, err
-	}
-	for _, m := range moves {
-		p.Movements = append(p.Movements, Movement{
-			VariantID: m.VariantID, SKU: m.Sku, Change: m.Change, Reason: string(m.Reason), Note: m.Note,
-			OrderNumber: m.OrderNumber, AdminEmail: m.AdminEmail, At: m.CreatedAt,
-		})
 	}
 	if r.Status == db.ProductStatusDRAFT {
 		p.PublishProblems = publishProblems(p)
 	}
 	return p, nil
+}
+
+// MovementPage is how many stock book rows are read at a time.
+const MovementPage = 30
+
+func loadMovements(ctx context.Context, q *db.Queries, id int64, offset int32) ([]Movement, error) {
+	moves, err := q.ListProductMovements(ctx, db.ListProductMovementsParams{
+		ProductID: id, RowLimit: MovementPage, RowOffset: offset,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Movement, 0, len(moves))
+	for _, m := range moves {
+		out = append(out, Movement{
+			VariantID: m.VariantID, SKU: m.Sku, Change: m.Change, Reason: string(m.Reason), Note: m.Note,
+			OrderNumber: m.OrderNumber, AdminEmail: m.AdminEmail, At: m.CreatedAt,
+		})
+	}
+	return out, nil
+}
+
+// StockBook returns older rows of a product's stock book.
+func StockBook(ctx context.Context, q *db.Queries, id int64, offset int32) ([]Movement, error) {
+	if _, err := q.GetAdminProduct(ctx, id); err != nil {
+		return nil, notFoundAs(err, errNoProduct)
+	}
+	return loadMovements(ctx, q, id, offset)
 }
 
 // publishProblems: the rules Publish checks, in words for the edit page.

@@ -24,6 +24,7 @@ import type {
   LowStock,
   Report,
   SuggestionList,
+  StockMovement,
 } from './types'
 
 // Called when any admin request answers 401 (session ended), so the app
@@ -58,6 +59,8 @@ export const logout = () => adminPost<{ ok: boolean }>('/logout')
 
 export const getDashboard = () => adminFetch<Dashboard>('/dashboard')
 
+export const getStockBook = (id: number, offset: number) =>
+  adminFetch<{ movements: StockMovement[]; pageSize: number }>(`/products/${id}/stock-book?offset=${offset}`)
 export const getLowStock = () => adminFetch<LowStock>('/products/low-stock')
 
 export const getReport = (from: string, to: string) =>

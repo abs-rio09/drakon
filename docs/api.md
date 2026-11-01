@@ -393,6 +393,13 @@ curl -s -b $J "$A/products?status=ACTIVE&category=clothes"
 #   "maxPricePaisa":245000, …}], "counts":{"ACTIVE":7,"ARCHIVED":3,"DRAFT":0,"SOLD_OUT":0}}
 ```
 
+#### `GET /api/admin/products/{id}/stock-book?offset=`
+Older rows of the stock book, 30 at a time, newest first. The product itself holds the newest 30, so the first call uses `offset=30`. Fewer rows than `pageSize` means this was the last page. `offset` out of range: 400. Unknown product: 404.
+```zsh
+curl -s -b $J "$A/products/1/stock-book?offset=30"
+# {"movements":[{"variantId":1,"sku":"DF01-PAPER","change":-1,"reason":"ORDER", …}],"pageSize":30}
+```
+
 #### `GET /api/admin/products/low-stock`
 Options on sale with `low_stock_threshold` or fewer pieces, the emptiest first, at most 20. An empty option of a limited run is left out: it is never restocked.
 ```zsh

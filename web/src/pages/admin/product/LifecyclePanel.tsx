@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { AdminPanel, FormMessage } from '../../../components/admin/adminUi'
 import { Field, textareaClass } from '../../../components/ui/Field'
 import { button, ghostButton } from '../../../components/ui/styles'
-import { archiveProduct, reactivateProduct } from '../../../features/admin/adminApi'
-import type { AdminProduct, ProductEvent, ProductStatus } from '../../../features/admin/types'
+import { archiveProduct, getStockBook, reactivateProduct } from '../../../features/admin/adminApi'
+import type { AdminProduct, ProductEvent, ProductStatus, StockMovement } from '../../../features/admin/types'
 import { useAction } from '../../../features/admin/useAction'
 import { formatDateTime } from '../../../lib/dates'
 import { formatTaka } from '../../../lib/money'
@@ -167,14 +167,35 @@ export function HistoryPanel({ product }: { product: AdminProduct }) {
 
 const movementNames = { ORDER: 'Order', CANCEL: 'Cancelled order', RETURN: 'Return', RESTOCK: 'New stock', ADJUST: 'Correction' }
 
+// The product brings the newest rows. Older ones load on request, and are
+// dropped when the product changes, so the count from the top stays right.
+const firstPage = 30
+
 export function StockBookPanel({ product }: { product: AdminProduct }) {
+  const [older, setOlder] = useState<{ base: StockMovement[]; rows: StockMovement[]; more: boolean } | null>(null)
+  const { run, busy, error } = useAction()
+  const loaded = older?.base === product.movements ? older : null
+  const rows = loaded ? [...product.movements, ...loaded.rows] : product.movements
+  const more = loaded ? loaded.more : product.movements.length >= firstPage
+
+  async function loadOlder() {
+    const page = await run(() => getStockBook(product.id, rows.length))
+    if (page) {
+      setOlder({
+        base: product.movements,
+        rows: [...(loaded?.rows ?? []), ...page.movements],
+        more: page.movements.length === page.pageSize,
+      })
+    }
+  }
+
   return (
-    <AdminPanel id="book-h" title="Stock book" aside="The last 30 changes">
-      {product.movements.length === 0 ? (
+    <AdminPanel id="book-h" title="Stock book" aside={more ? `The last ${rows.length} changes` : undefined}>
+      {rows.length === 0 ? (
         <p className="text-label font-normal text-ink-subtle">No stock changes yet.</p>
       ) : (
         <ol className="flex flex-col gap-3">
-          {product.movements.map((m, i) => (
+          {rows.map((m, i) => (
             <li key={i} className="flex items-start justify-between gap-3">
               <span className="flex min-w-0 flex-col">
                 <span className="text-label font-normal text-ink">
@@ -191,6 +212,12 @@ export function StockBookPanel({ product }: { product: AdminProduct }) {
           ))}
         </ol>
       )}
+      {more && (
+        <button type="button" disabled={busy} onClick={loadOlder} className={button('secondary', 'sm') + ' mt-4'}>
+          {busy ? 'Loading…' : 'Show older'}
+        </button>
+      )}
+      {error && <p role="alert" className="mt-3 text-label font-normal text-danger-text">{error.message}</p>}
     </AdminPanel>
   )
 }

@@ -129,6 +129,25 @@ func (s *Server) handleAdminProduct(w http.ResponseWriter, r *http.Request, _ au
 	return s.writeProduct(w, r, http.StatusOK, id)
 }
 
+// GET /api/admin/products/{id}/stock-book?offset=: older stock book rows.
+// The product page already holds the newest products.MovementPage rows.
+func (s *Server) handleAdminStockBook(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
+	id, err := idParam(r, "id")
+	if err != nil {
+		return err
+	}
+	offset, err := intParam(r.URL.Query().Get("offset"), 0, 0, 1_000_000, "offset")
+	if err != nil {
+		return err
+	}
+	rows, err := products.StockBook(r.Context(), s.q, id, int32(offset))
+	if err != nil {
+		return asAPIError(err)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"movements": rows, "pageSize": products.MovementPage})
+	return nil
+}
+
 // PUT /api/admin/products/{id}: the whole product form.
 func (s *Server) handleAdminUpdateProduct(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
 	id, err := idParam(r, "id")

@@ -28,6 +28,7 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"POST", "/api/admin/products", s.handleAdminCreateProduct},
 		{"GET", "/api/admin/products/low-stock", s.handleAdminLowStock},
 		{"GET", "/api/admin/products/{id}", s.handleAdminProduct},
+		{"GET", "/api/admin/products/{id}/stock-book", s.handleAdminStockBook},
 		{"PUT", "/api/admin/products/{id}", s.handleAdminUpdateProduct},
 		{"POST", "/api/admin/products/{id}/publish", s.handleAdminPublish},
 		{"POST", "/api/admin/products/{id}/archive", s.handleAdminArchive},

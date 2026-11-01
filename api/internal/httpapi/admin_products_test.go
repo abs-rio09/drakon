@@ -600,3 +600,42 @@ func TestAdminLowStockList(t *testing.T) {
 		t.Fatalf("empty limited option: %v", list)
 	}
 }
+
+func TestStockBookOlderRows(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	vid := variantID(t, "BALL-5")
+	id := queryInt(t, "SELECT product_id FROM product_variants WHERE id = $1", vid)
+	for i := 1; i <= 35; i++ {
+		if status, body := stock(t, c, vid, 1, "RESTOCK", fmt.Sprintf("Box %d", i)); status != 200 {
+			t.Fatalf("stock %d: %d %v", i, status, body)
+		}
+	}
+	path := fmt.Sprintf("/api/admin/products/%d", id)
+
+	_, product := c.do("GET", path, nil)
+	first := product["product"].(map[string]any)["movements"].([]any)
+	if len(first) != 30 || first[0].(map[string]any)["note"] != "Box 35" {
+		t.Fatalf("first page: %d %v", len(first), first[0])
+	}
+
+	status, body := c.do("GET", path+"/stock-book?offset=30", nil)
+	older, _ := body["movements"].([]any)
+	if status != 200 || body["pageSize"] != float64(30) || len(older) < 5 {
+		t.Fatalf("older: %d %v", status, body)
+	}
+	if older[0].(map[string]any)["note"] != "Box 5" {
+		t.Fatalf("older starts at the wrong row: %v", older[0])
+	}
+
+	// Past the end: an empty list, not null.
+	if status, body := c.do("GET", path+"/stock-book?offset=9999", nil); status != 200 || len(body["movements"].([]any)) != 0 {
+		t.Fatalf("past the end: %d %v", status, body)
+	}
+	if status, _ := c.do("GET", path+"/stock-book?offset=-1", nil); status != http.StatusBadRequest {
+		t.Fatalf("bad offset: %d", status)
+	}
+	if status, _ := c.do("GET", "/api/admin/products/999999/stock-book", nil); status != http.StatusNotFound {
+		t.Fatalf("unknown product: %d", status)
+	}
+}
