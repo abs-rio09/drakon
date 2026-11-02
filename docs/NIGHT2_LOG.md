@@ -4,7 +4,7 @@ Branch `night2/features`, made from `day/features` (2197003). Local work only: n
 
 ## Summary so far
 
-Started 02:33 (times in the log are commit times). Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
+Started 02:33, stopped at 03:42 because the usage limit was reached (times in the log are commit times). Final checks green: gofmt, go vet, go test; npm build, lint, test (97). Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
 
 ### Done (all on `night2/features`, every check green)
 
@@ -15,6 +15,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **Phones:** an address typed with no spaces no longer makes the confirmation page scroll sideways (761 px on a 390 px screen); the same for names, notes and reasons everywhere they are shown.
 - **Checkout:** the boxes stop at the server's limits (name, area, address, email); free delivery says "Free", not "৳0".
 - **Home:** "4 pieces on sale now" counted only the featured drop while the shop has 7 on sale; now "4 pieces in this drop". An empty drop is left out instead of an empty grid.
+- **Delivery text:** Home, product page and cart said "৳60 inside Dhaka, ৳100 outside". If you add a zone in Admin > Delivery (rule 5, e.g. Chattogram city ৳80), "outside" would be wrong; it now becomes "৳60 to ৳100, by district". With today's two zones the text is unchanged (seen in a browser).
 - **Search:** "Nothing found" now links to everything on sale and to the sold-out archive.
 - **Privacy page:** now says the browser also keeps recent orders (number + secret key). Please read it: it is your policy text.
 - Copy button says "Copy by hand" when copying is refused; cart badge "99+" for huge carts; a message instead of a blank page without JavaScript.
@@ -26,7 +27,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - Reports show "−৳50", not "৳-50"; phone history reads "2 pending", not "2 pending call".
 
 **Safety, tests, docs**
-- New tests: a handler crash gives the JSON 500; a failed sweep is logged; turned-off / sold-out / archived products cannot be ordered; the home page loads when the hero product is gone; every admin list is `[]` on an empty database (launch day); admin email and password checks; slugs; cart quote helpers; order numbers; `apiFetch`; wording helpers; money. Web tests 67 -> 94.
+- New tests: a handler crash gives the JSON 500; a failed sweep is logged; turned-off / sold-out / archived products cannot be ordered; the home page loads when the hero product is gone; every admin list is `[]` on an empty database (launch day); admin email and password checks; slugs; cart quote helpers; order numbers; `apiFetch`; wording helpers; money. Web tests 67 -> 97.
 - `.gitignore` ignores `*.dump`, so a backup (personal data) cannot reach the public repo.
 - Cleanups: one shared shop loader; `SubmitEvent` instead of the deprecated `FormEvent`; lock-order sorts use `cmp.Compare`.
 - CLAUDE.md: rules for number wording, honest placeholders, wrapping typed text, and test imports.
@@ -245,3 +246,5 @@ Nothing yet.
 | 03:40 | Round 3 B: admin lists empty = [] test | Done, passes | 32449f8 |
 | 03:40 | Round 3 H: accurate drop line on Home; empty drop hidden | Done, web checks pass | 8807ec9 |
 | 03:40 | Round 3 F: bundle size check | Fine | none |
+| 03:42 | Delivery text stays true with extra zones | Done, all checks pass | 633a31c |
+| 03:42 | FINISH: usage limit reached; final checks green | Stopped | none |
