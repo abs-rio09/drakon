@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"cmp"
 	"context"
 	"crypto/subtle"
 	"errors"
@@ -219,7 +220,7 @@ func CancelLocked(ctx context.Context, q *db.Queries, orderID int64, allowed fun
 	}
 	// Variants in id order: the same lock order as checkout and returns, so
 	// two orders that share variants can never deadlock.
-	slices.SortFunc(items, func(a, b db.ListOrderItemsRow) int { return int(a.VariantID - b.VariantID) })
+	slices.SortFunc(items, func(a, b db.ListOrderItemsRow) int { return cmp.Compare(a.VariantID, b.VariantID) })
 	products := map[int64]bool{}
 	for _, it := range items {
 		if err := q.IncrementStock(ctx, db.IncrementStockParams{Qty: it.Qty, ID: it.VariantID}); err != nil {

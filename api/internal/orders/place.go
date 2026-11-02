@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -90,7 +91,7 @@ func Place(ctx context.Context, pool *pgxpool.Pool, in Checkout, now time.Time) 
 		// 3. Take the stock. Variants in id order, so two orders that share
 		//    variants always lock them in the same order (no deadlock).
 		items := slices.Clone(quote.Items)
-		slices.SortFunc(items, func(a, b Item) int { return int(a.VariantID - b.VariantID) })
+		slices.SortFunc(items, func(a, b Item) int { return cmp.Compare(a.VariantID, b.VariantID) })
 		for _, it := range items {
 			n, err := qtx.DecrementStock(ctx, db.DecrementStockParams{Qty: int32(it.Qty), ID: it.VariantID})
 			if err != nil {

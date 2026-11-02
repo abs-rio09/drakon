@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -217,7 +218,7 @@ func RecordReturn(ctx context.Context, pool *pgxpool.Pool, number string, in Ret
 		// Stock back, variants in id order (the same lock order as checkout).
 		items := slices.Clone(in.Items)
 		slices.SortFunc(items, func(a, b ReturnItem) int {
-			return int(bought[a.OrderItemID].VariantID - bought[b.OrderItemID].VariantID)
+			return cmp.Compare(bought[a.OrderItemID].VariantID, bought[b.OrderItemID].VariantID)
 		})
 		products := map[int64]bool{}
 		for _, it := range items {
