@@ -152,6 +152,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | `products/variants.go` stock change: lock order variant then product (as checkout and cancel), no restock of a sold-out limited run, never below 0, the last pieces taken make a limited run SOLD_OUT | Correct. No task |
 | G | Admin login lockout: the admin row is locked (`FOR UPDATE`), so tries at the same moment are all counted | Correct. No task |
 | E | Product address made from the name (`Slugify`) | Too long for a long name; empty for a Bangla name, both with a confusing error. Fixed, with tests |
+| - | Self-review of tonight's whole code diff (51 files, without tests and docs) | No mistakes found |
+| C | Mobile menu sheet: native `<dialog>` (focus stays inside, Esc closes, focus returns) | Correct. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -217,3 +219,4 @@ Nothing yet.
 | 03:19 | Checkpoint: every check green (94 web tests); stock change review | Clean | none |
 | 03:21 | Round 3 E: slug from long or Bangla names | Done, all Go tests pass | e91d814 |
 | 03:24 | Round 3 E: Bangla-only category name message | Done, Go tests pass | 9128f75 |
+| 03:24 | Self-review of the night's diff | Clean | none |
