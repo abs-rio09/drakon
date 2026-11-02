@@ -72,6 +72,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | E | Odd input on the local API, read-only: `limit`/`offset` out of range, 5,000-character search, NUL byte, long slug, wrong JSON types, unknown field `pricePaisa`, 5,000 cart lines, a 4 MB body, a huge variant id | Every one is a clear 400, 404, 413 or 422 in the standard error shape. No task |
 | G | Helpers inside page files | `Product.tsx` made plurals by adding "s" ("finishs"). Fixed with a tested helper |
 | G | Every "number + word" message in web and API | 11 places said "1 hours" / "1 days" / "1 minutes" when a setting is 1. Fixed |
+| C | Accessibility scan in the browser at 390 px on all 15 public pages (home, shop, category, product, search, sold out, cart, checkout, track, about, contact, 3 policies, 404): images without alt, buttons and links without a name, inputs without a label, duplicate ids, skipped heading levels, one h1, sideways scroll, page language | All 15 clean. No task. The admin pages were not scanned: a login needs the dev password, which lives in the secrets file I must not read |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -101,3 +102,4 @@ Nothing yet.
 | 03:13 | Round G: singular for 1 (web) | Done, web checks pass (91 tests) | 5d4a259 |
 | 03:14 | Round G: singular for 1 (API, `internal/words`) | Done, all Go tests pass | 404cf0c |
 | 03:16 | Round G: "one of 1 collections" on Home, admin category count | Done, web checks pass | 52cb2fd |
+| 03:18 | Round C: accessibility scan, 15 pages at 390 px | All clean | none |
