@@ -139,7 +139,8 @@ export function SiteHeader({ cartCount = 0, overPhoto = false }: SiteHeaderProps
                     (pops > 0 ? 'motion-safe:animate-pop' : '')
                   }
                 >
-                  {cartCount}
+                  {/* Keeps the badge on the icon; the label above says the full number. */}
+                  {cartCount > 99 ? '99+' : cartCount}
                 </span>
               )}
             </Link>
