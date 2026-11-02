@@ -142,7 +142,7 @@ export function OrderSummary(props: OrderSummaryProps) {
             <span className="text-caption text-ink-subtle">{zoneLabel}</span>
           </dt>
           <dd className="text-body text-ink-strong tabular-nums">
-            {deliveryPaisa !== undefined ? formatTaka(deliveryPaisa) : <span aria-label="not set yet">—</span>}
+            {deliveryPaisa === undefined ? <span aria-label="not set yet">—</span> : deliveryPaisa === 0 ? 'Free' : formatTaka(deliveryPaisa)}
           </dd>
         </div>
       </dl>
