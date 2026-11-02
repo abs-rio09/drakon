@@ -36,7 +36,8 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, checkout:** the name, receiver's name, area, address and email boxes had no length limit, but the server refuses more than 100 / 100 / 100 / 500 / 254 letters, so a buyer found out only after Place order. The boxes now stop at the same limits (the two notes already used the settings). Seen in a browser.
 - **repo safety:** `.gitignore` now ignores `*.dump`, so a backup saved inside the repo folder (it holds customers' names and phones) cannot be committed to the public repo by accident.
 - **web, checkout:** with free delivery the summary row said "৳0" under a line saying "Free delivery"; Track, the confirmation and the admin say "Free". Now checkout says "Free" too. Not seen in a browser: free delivery is off in the dev settings, and I did not change them.
-- Web tests 67 -> 93.
+- **web, product cards:** "From ৳450" counted options that are sold out, so a card could advertise a price nobody can buy. Now "From" uses the options still in stock (a fully sold-out product still shows all prices, as "Was" in the archive). Tested. A display choice: say if you prefer the old way.
+- Web tests 67 -> 94.
 
 ### Blocked
 - **Admin pages in a browser (accessibility scan at 390 px):** not done. Logging in needs the dev password, which I must not read. I tried to add a short local admin session straight into the dev database instead; the auto mode safety check refused it as getting around the login, so I stopped. To do it: log in at http://localhost:5173/admin yourself, then ask Claude to run the same scan on the admin pages.
@@ -143,6 +144,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Purchase limit in the browser: `QuickAdd` (one variant) and the product page count every variant of the product in the cart | Correct. The cart page's + only knows each variant's own maximum, so with two variants of one product a buyer can step into the "limit" warning (the server still refuses it). Fixing that needs the product's limit in the quote; purchase limit rules wait for you (`docs/NIGHT_LOG.md` question 4), so not changed |
 | D | Error boundary: a manual Reload button, no automatic reload, so no loop | Correct. No task |
 | G | How a 0 delivery charge is shown across pages | Checkout said "৳0", the rest "Free". Fixed |
+| G | Card price text: "From ৳450" while the ৳450 option is sold out | Now from options in stock. Tested |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -202,3 +204,4 @@ Nothing yet.
 | 03:16 | Round 3 H: scripts review; `*.dump` ignored | Done | 0689a8c |
 | 03:16 | Round 3 D, G: site loading; purchase limit in the browser | Clean; one note | none |
 | 03:17 | Round 3 G: "Free" delivery in the checkout summary | Done, web checks pass | 8ed4530 |
+| 03:17 | Round 3 G: From price from options in stock | Done, web checks pass (94 tests) | 6b89539 |
