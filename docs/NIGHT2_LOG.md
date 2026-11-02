@@ -26,6 +26,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, cleanup:** Shop, Home and the archive each built the "first 100 products" request under the same cache key `shop:all`; if one changed, the others would quietly get its data. Now one `getShopFirstPage` + `shopKey` in `lib/api.ts`, with a test.
 - **web, Privacy page:** it said only the cart is kept in the browser. The browser also keeps recent orders (order number + secret key, blueprint rule 7), and that key can open and cancel an unshipped order. The text now says so. Please read it: it is your policy page.
 - **web, admin product form (hard rule 3):** while the settings loaded, or if they failed, the form and the publish confirmation said "Purchase limit: 5 (the default)" from a 5 written in the code, whatever the real default was. Now the number shows only once it comes from Admin > Settings. A search for other written-in business numbers (web and Go) found none.
+- **web, admin return form (money):** the empty "Refund in Taka" box showed the pieces' value (e.g. "690") as grey placeholder text, but an empty box is saved as no refund. An admin could think ৳690 was filled in and record a return with no refund. The placeholder is now "0", and a small button "Fill in the pieces' value, ৳690" fills the box on purpose. The server rules are unchanged. Not seen in a browser (admin login).
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -111,6 +112,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Track page: the phone is sent as typed; the server normalises it the same way as the website (`NormalizePhone`), so "+880 1712-345678" finds the order | Correct. No task |
 | G | Hard rule 3 (no business numbers in the code): web and Go | One: the admin product form fell back to a limit of 5. Fixed. Not seen in a browser (admin login) |
 | G | Helper functions inside admin pages (order row notes, product price and variant text, status notes, phone history, history steps) and the header's current link | One wording slip: "2 pending call". Fixed |
+| G | Admin return form: the refund box | A placeholder that looked like a filled-in amount. Fixed |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -156,3 +158,4 @@ Nothing yet.
 | 03:07 | Round 3: Track phone, rate limiter memory | Clean | none |
 | 03:07 | Round 3 G: no written-in default purchase limit in the admin form | Done, web checks pass | 4300936 |
 | 03:08 | Round 3 G: admin phone history wording | Done, web checks pass | b1af59c |
+| 03:09 | Round 3 G: honest refund box in the return form | Done, web checks pass; not seen in a browser | efab82f |
