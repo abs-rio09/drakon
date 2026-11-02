@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { ApiError, apiFetch, getProduct, getProducts } from './api.ts'
+import { ApiError, apiFetch, getProduct, getProducts, getShopFirstPage, shopKey, shopPageSize } from './api.ts'
 
 const realFetch = globalThis.fetch
 afterEach(() => {
@@ -91,4 +91,17 @@ test('getProducts and getProduct build safe URLs', async () => {
     '/api/products?category=play+cards&q=a%26b%3Dc&limit=10&offset=0',
     '/api/products/..%2Fadmin%3Fx%3D1',
   ])
+})
+
+test('the shop page, home counts and archive share one first page (one key, one URL)', async () => {
+  const urls: string[] = []
+  globalThis.fetch = async (url) => {
+    urls.push(String(url))
+    return new Response('{"products":[],"total":0,"limit":100,"offset":0}')
+  }
+  assert.equal(shopKey(), 'shop:all')
+  assert.equal(shopKey('clothes'), 'shop:clothes')
+  await getShopFirstPage()
+  await getShopFirstPage('clothes')
+  assert.deepEqual(urls, [`/api/products?limit=${shopPageSize}`, `/api/products?category=clothes&limit=${shopPageSize}`])
 })

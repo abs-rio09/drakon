@@ -71,6 +71,14 @@ export function getProducts(params: { category?: string; q?: string; limit?: num
   return apiFetch<ProductPage>('/api/products' + (qs ? `?${qs}` : ''))
 }
 
+// The first page of products on sale, all or one collection. The shop
+// page, the home page's collection counts and the archive's "next run" links
+// share it through one cache key (shopKey), so it is loaded once. The shop
+// has under 100 pieces, so this page holds all of them.
+export const shopPageSize = 100
+export const shopKey = (category?: string) => `shop:${category ?? 'all'}`
+export const getShopFirstPage = (category?: string) => getProducts({ category, limit: shopPageSize })
+
 export const getFeatured = () => apiFetch<{ products: Product[]; hero: Product | null }>('/api/products/featured')
 
 export const getProduct = (slug: string) =>

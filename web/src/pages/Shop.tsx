@@ -7,21 +7,18 @@ import { useStagger } from '../components/ui/stagger'
 import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, textLink } from '../components/ui/styles'
-import { ApiError, getCategories, getProducts } from '../lib/api'
+import { ApiError, getCategories, getProducts, getShopFirstPage, shopKey, shopPageSize } from '../lib/api'
 import type { Product } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
 
 // One load of the shop (the API's largest page). "Show more" adds the next.
-const PAGE_SIZE = 100
 
 // /shop shows everything on sale; /shop/:category shows one collection.
 export default function Shop() {
   const { category: categorySlug } = useParams()
   const cats = useApi('categories', getCategories)
-  const products = useApi(`shop:${categorySlug ?? 'all'}`, () =>
-    getProducts({ category: categorySlug, limit: PAGE_SIZE }),
-  )
+  const products = useApi(shopKey(categorySlug), () => getShopFirstPage(categorySlug))
 
   const item = useStagger(products.status)
   const categories = cats.data ?? []
@@ -127,7 +124,7 @@ function MoreProducts({
     setBusy(true)
     setError('')
     try {
-      const page = await getProducts({ category, limit: PAGE_SIZE, offset: shown.length })
+      const page = await getProducts({ category, limit: shopPageSize, offset: shown.length })
       setExtra((now) => now.concat(page.products))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')

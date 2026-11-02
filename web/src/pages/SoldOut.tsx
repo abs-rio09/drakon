@@ -8,12 +8,10 @@ import { Loaded } from '../components/ui/LoadState'
 import { PageMeta } from '../components/ui/PageMeta'
 import { useStagger } from '../components/ui/stagger'
 import { button, container, textLink } from '../components/ui/styles'
-import { getCategories, getProducts, getSoldOut } from '../lib/api'
+import { getCategories, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
 import { metaLine, priceLabel } from '../lib/catalog'
 import type { Product } from '../lib/types'
 import { useApi } from '../lib/useApi'
-
-const loadShop = () => getProducts({ limit: 100 })
 
 // /sold-out — the archive of every limited run that sold out (SoldOut.dc.html).
 // Sold-out products are never deleted or hidden; they live here for good.
@@ -97,7 +95,7 @@ export default function SoldOut() {
 function LatestSoldOut({ product }: { product: Product }) {
   const cover = product.images[0]
   // The newer edition is linked only while it is on sale.
-  const shop = useApi('shop:all', loadShop)
+  const shop = useApi(shopKey(), () => getShopFirstPage())
   const successor = product.successorSlug
     ? shop.data?.products.find((p) => p.slug === product.successorSlug)
     : undefined

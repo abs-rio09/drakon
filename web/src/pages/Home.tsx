@@ -7,15 +7,12 @@ import { PageMeta } from '../components/ui/PageMeta'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { button, container, secondaryButton, textLink } from '../components/ui/styles'
 import { useSite } from '../features/site/SiteContext'
-import { getCategories, getFeatured, getProducts, getSoldOut } from '../lib/api'
+import { getCategories, getFeatured, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
 import { metaLine, priceLabel, stockFact } from '../lib/catalog'
 import { zoneCharge } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import { useApi } from '../lib/useApi'
 import { countOf } from '../lib/text'
-
-// Every product on sale, for the collection counts (the shop has under 100).
-const loadShop = () => getProducts({ limit: 100 })
 
 // Home page, laid out from docs/design/screens/Main.dc.html
 export default function Home() {
@@ -207,7 +204,7 @@ function BrandStory() {
 
 function Collections() {
   const cats = useApi('categories', getCategories)
-  const shop = useApi('shop:all', loadShop)
+  const shop = useApi(shopKey(), () => getShopFirstPage())
   const categories = cats.data ?? []
   // Pieces on sale per collection; undefined while the products load.
   const countIn = (slug: string) => shop.data?.products.filter((p) => p.categorySlug === slug).length
