@@ -113,6 +113,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Hard rule 3 (no business numbers in the code): web and Go | One: the admin product form fell back to a limit of 5. Fixed. Not seen in a browser (admin login) |
 | G | Helper functions inside admin pages (order row notes, product price and variant text, status notes, phone history, history steps) and the header's current link | One wording slip: "2 pending call". Fixed |
 | G | Admin return form: the refund box | A placeholder that looked like a filled-in amount. Fixed |
+| G | Every other money box with an example placeholder | Price and charge are required (an empty box cannot be saved), so safe. Zone "Free over" is optional (empty = never free) but showed a grey 3000. Now "Never free" |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -159,3 +160,4 @@ Nothing yet.
 | 03:07 | Round 3 G: no written-in default purchase limit in the admin form | Done, web checks pass | 4300936 |
 | 03:08 | Round 3 G: admin phone history wording | Done, web checks pass | b1af59c |
 | 03:09 | Round 3 G: honest refund box in the return form | Done, web checks pass; not seen in a browser | efab82f |
+| 03:09 | Round 3 G: "Free over" placeholder | Done, web checks pass; not seen in a browser | f5e2a6b |
