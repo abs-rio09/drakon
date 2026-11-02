@@ -148,6 +148,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Admin stock form (whole numbers above 0, the sign from Add / Take away, Add off for a limited run); the product page opens on the first option in stock | Correct. No task |
 | H | Every internal link in the web code points to a real route | Yes. No task |
 | G | `products/lifecycle.go` (rules 9, 10): publish locks the row, needs a draft, the confirmed prices must equal today's (extra, missing or changed = refused); archive and bring-back check the state and record a reason | Correct. No task |
+| G | `products/variants.go` stock change: lock order variant then product (as checkout and cancel), no restock of a sold-out limited run, never below 0, the last pieces taken make a limited run SOLD_OUT | Correct. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -210,3 +211,4 @@ Nothing yet.
 | 03:17 | Round 3 G: From price from options in stock | Done, web checks pass (94 tests) | 6b89539 |
 | 03:18 | Round 3 G, H: stock form, links | Clean | none |
 | 03:18 | Round 3 G: lifecycle review | Clean | none |
+| 03:19 | Checkpoint: every check green (94 web tests); stock change review | Clean | none |
