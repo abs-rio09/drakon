@@ -91,6 +91,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 |---|---|---|
 | A | Design screens (`docs/design/screens`) and component specs against the pages | Every screen is built except Account, Sign in, Sign up (owner: later). No task |
 | B | `POST /api/orders/statuses`: at most `MaxStatusLookups` orders per request, token only (a phone is ignored), unknown orders skipped quietly | Safe. No task |
+| C | All 15 public pages at 320 px (the smallest phones): sideways scroll, text cut off inside its box | No sideways scroll anywhere. The only "cut off" text is the screen-reader-only labels (`sr-only`), as intended. No task |
 | G | Checkout submit: a second tap is ignored, a 409 refreshes the quote, server field errors land on the fields, the cart is emptied and the page changes in one step | Correct. No task |
 
 ## Blocked
@@ -127,3 +128,4 @@ Nothing yet.
 | 03:00 | Round C: admin pages in a browser | Blocked (needs a login; see Blocked) | none |
 | 03:01 | Rounds B, D: admin URLs, page states | Clean | none |
 | 03:01 | Round 2: A, B, G checks | Clean | none |
+| 03:02 | Round 2 C: 15 pages at 320 px | Clean | none |
