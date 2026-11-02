@@ -85,6 +85,14 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | B | Admin API helper URLs (`features/admin/adminApi.ts`): ids are numbers, order numbers and query values are encoded | Safe. No task |
 | - | `go test -race ./...` | Clean |
 
+## Round 2 (fresh pass)
+
+| Round | What I checked | Result |
+|---|---|---|
+| A | Design screens (`docs/design/screens`) and component specs against the pages | Every screen is built except Account, Sign in, Sign up (owner: later). No task |
+| B | `POST /api/orders/statuses`: at most `MaxStatusLookups` orders per request, token only (a phone is ignored), unknown orders skipped quietly | Safe. No task |
+| G | Checkout submit: a second tap is ignored, a 409 refreshes the quote, server field errors land on the fields, the cart is emptied and the page changes in one step | Correct. No task |
+
 ## Blocked
 
 Nothing yet.
@@ -118,3 +126,4 @@ Nothing yet.
 | 03:00 | Round H: message proofread, SEO check | One comment fixed | e2aef74 |
 | 03:00 | Round C: admin pages in a browser | Blocked (needs a login; see Blocked) | none |
 | 03:01 | Rounds B, D: admin URLs, page states | Clean | none |
+| 03:01 | Round 2: A, B, G checks | Clean | none |
