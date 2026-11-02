@@ -66,7 +66,16 @@ func Slugify(name string) string {
 			dash = true
 		}
 	}
-	return strings.TrimRight(b.String(), "-")
+	slug := strings.TrimRight(b.String(), "-")
+	// A long name would make an address over the limit, and the admin would
+	// get an error for a box they left empty: cut at the last whole word.
+	if len(slug) > maxSlugRunes { // only a-z, 0-9 and "-": bytes = letters
+		slug = slug[:maxSlugRunes]
+		if i := strings.LastIndexByte(slug, '-'); i > 0 {
+			slug = slug[:i]
+		}
+	}
+	return slug
 }
 
 func runes(s string) int { return utf8.RuneCountInString(s) }
@@ -88,10 +97,14 @@ func (in *Input) clean() map[string]string {
 	case runes(in.Name) > maxNameRunes:
 		f["name"] = "The name is too long."
 	}
-	if in.Slug == "" {
+	typedSlug := in.Slug != ""
+	if !typedSlug {
 		in.Slug = Slugify(in.Name)
 	}
-	if !slugRe.MatchString(in.Slug) || runes(in.Slug) > maxSlugRunes {
+	if !typedSlug && in.Slug == "" && in.Name != "" {
+		// A name with no English letters or digits (only Bangla, say).
+		f["slug"] = "Type the web address in English letters, like dragon-card. The name has none to make it from."
+	} else if !slugRe.MatchString(in.Slug) || runes(in.Slug) > maxSlugRunes {
 		f["slug"] = "Use small letters, numbers and dashes only, like founders-deck-ii."
 	}
 	if in.CategorySlug == "" {
