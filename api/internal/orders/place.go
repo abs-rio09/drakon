@@ -230,7 +230,7 @@ func refusedCode(problem string) string {
 	}
 }
 
-// problemMessage names the item: "Metal key-ring (Dragon Flame Card): Out of stock."
+// problemMessage names the item: "Dragon Flame Card, Metal key-ring: Out of stock."
 func problemMessage(q Quote, p Problem) string {
 	for _, it := range q.Items {
 		if it.VariantID == p.VariantID {
