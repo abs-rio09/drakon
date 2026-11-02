@@ -30,6 +30,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, Copy button (order number):** when the browser refuses to copy, only screen readers were told; the button just stayed "Copy", so a buyer could paste something old. Now the button says "Copy by hand" for 2 seconds. Not seen in a browser: it needs a real order.
 - **web:** with JavaScript turned off the page was blank; now one sentence says the shop needs JavaScript.
 - **web, header:** the cart badge grew past the bag icon for big numbers ("150"); now "99+", while the screen-reader label still says the full count. Seen at 390 px.
+- **api:** test that the home page still loads (no hero) when the hero setting names a product that is gone or back to draft. That code path had never run in a test.
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -122,6 +123,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Admin publish flow (prices confirmed from the server, Publish off while unsaved or with problems) | Correct. No task |
 | D | The page shell (`web/index.html`): language, viewport, theme colour, fonts, description | All there; no `<noscript>`. Added |
 | C | Header cart badge with 150 pieces | Spilled past the icon. Now "99+" |
+| B | Last untested Go branch from the coverage scan (`isNotFound` in the featured handler) | Test added; passes |
+| C | Cart stepper buttons are 42 px tall inside a 44 px group (border included) | Matches the design's 44 px controls. Left as it is |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -173,3 +176,4 @@ Nothing yet.
 | 03:10 | Checkpoint: every check green (gofmt, vet, go test, npm build, lint, 93 tests); publish flow review | Clean | none |
 | 03:11 | Round 3 D: noscript message | Done, build passes | 28b56da |
 | 03:12 | Round 3 C: cart badge 99+ | Done, web checks pass, seen in a browser | 8b4c461 |
+| 03:12 | Round 3 B: featured with a missing hero | Done, Go tests pass | bf655a1 |
