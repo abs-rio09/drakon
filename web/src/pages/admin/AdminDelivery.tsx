@@ -118,7 +118,7 @@ function ZoneForm({ zone, onDone, onCancel }: { zone: AdminZone; onDone: (d: Del
           <input id={`z-charge-${zone.id}`} inputMode="decimal" value={charge} onChange={(e) => setCharge(e.target.value)} className={inputClass + ' tabular-nums'} />
         </Field>
         <Field id={`z-free-${zone.id}`} label="Free over (Taka)" optional error={f.freeOverPaisa} hint="Empty = never free here.">
-          <input id={`z-free-${zone.id}`} inputMode="decimal" value={freeOver} onChange={(e) => setFreeOver(e.target.value)} placeholder="3000" className={inputClass + ' tabular-nums'} />
+          <input id={`z-free-${zone.id}`} inputMode="decimal" value={freeOver} onChange={(e) => setFreeOver(e.target.value)} placeholder="Never free" className={inputClass + ' tabular-nums'} />
         </Field>
       </div>
       <label className="flex items-center gap-3 text-label font-normal text-ink">
