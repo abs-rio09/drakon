@@ -145,6 +145,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | D | Error boundary: a manual Reload button, no automatic reload, so no loop | Correct. No task |
 | G | How a 0 delivery charge is shown across pages | Checkout said "৳0", the rest "Free". Fixed |
 | G | Card price text: "From ৳450" while the ৳450 option is sold out | Now from options in stock. Tested |
+| G | Admin stock form (whole numbers above 0, the sign from Add / Take away, Add off for a limited run); the product page opens on the first option in stock | Correct. No task |
+| H | Every internal link in the web code points to a real route | Yes. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -205,3 +207,4 @@ Nothing yet.
 | 03:16 | Round 3 D, G: site loading; purchase limit in the browser | Clean; one note | none |
 | 03:17 | Round 3 G: "Free" delivery in the checkout summary | Done, web checks pass | 8ed4530 |
 | 03:17 | Round 3 G: From price from options in stock | Done, web checks pass (94 tests) | 6b89539 |
+| 03:18 | Round 3 G, H: stock form, links | Clean | none |
