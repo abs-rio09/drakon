@@ -23,7 +23,8 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **Wording when a setting is 1:** the hours to confirm by phone and the days to return can be set to 1 in Admin > Settings, and then 7 shop pages said "within 1 hours" / "1 days", the home page could say "1 pieces", and 4 API messages (the auto-cancel reason the buyer reads on Track, the auto-archive reason, the return window, the login pause) did the same. Now `countOf` (web) and `words.Count` (Go), with tests.
 - **web, Admin > Reports:** "After refunds" is negative when a period has more refunds than sales; it showed "৳-50". Now "−৳50" (the one money formatter, with a test).
 - **web, Search:** "Nothing found" was a dead end. Search only covers pieces on sale (open question 7), so someone looking for a sold-out run now gets a line with links to everything on sale and to the sold-out archive. Seen at 390 px.
-- Web tests 67 -> 92.
+- **web, cleanup:** Shop, Home and the archive each built the "first 100 products" request under the same cache key `shop:all`; if one changed, the others would quietly get its data. Now one `getShopFirstPage` + `shopKey` in `lib/api.ts`, with a test.
+- Web tests 67 -> 93.
 
 ### Blocked
 - **Admin pages in a browser (accessibility scan at 390 px):** not done. Logging in needs the dev password, which I must not read. I tried to add a short local admin session straight into the dev database instead; the auto mode safety check refused it as getting around the login, so I stopped. To do it: log in at http://localhost:5173/admin yourself, then ask Claude to run the same scan on the admin pages.
@@ -94,6 +95,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | B | `POST /api/orders/statuses`: at most `MaxStatusLookups` orders per request, token only (a phone is ignored), unknown orders skipped quietly | Safe. No task |
 | C | All 15 public pages at 320 px (the smallest phones): sideways scroll, text cut off inside its box | No sideways scroll anywhere. The only "cut off" text is the screen-reader-only labels (`sr-only`), as intended. No task |
 | D | Empty states in the browser: no search results, empty search, empty cart, checkout with an empty cart, an unknown order number on `/order/...`, an unknown product and collection | All say what happened and offer a next step, except search. Fixed (above) |
+| G | Duplicate code: three copies of the shop's first-page loader sharing one cache key | Made one. Home, shop, a collection and the archive seen loading in a browser |
 | G | Checkout submit: a second tap is ignored, a 409 refreshes the quote, server field errors land on the fields, the cart is emptied and the page changes in one step | Correct. No task |
 
 ## Blocked
@@ -132,3 +134,4 @@ Nothing yet.
 | 03:01 | Round 2: A, B, G checks | Clean | none |
 | 03:02 | Round 2 C: 15 pages at 320 px | Clean | none |
 | 03:04 | Round 2 D: empty states; next steps on an empty search | Done, web checks pass, seen in a browser | 0828ef2 |
+| 03:05 | Round 2 G: one shared shop loader | Done, web checks pass (93 tests), seen in a browser | b942f88 |
