@@ -20,7 +20,8 @@ Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements
 - **web:** the 17 form submit handlers use `SubmitEvent`; `FormEvent` is marked deprecated in the installed React types.
 - **web:** `apiFetch` tests: a cancelled request stays quiet, bodies go as JSON, empty and odd answers, product URLs are escaped.
 - **web, product page (small bug):** "12 left in all finishs" / "boxs": the variant kind was made plural by adding "s". Now `pluralKind` (finishes, boxes, batteries). Only seen with a kind like "Finish" (the example in `docs/api.md`) on a product with several options and no edition size; the sample catalogue does not show it.
-- Web tests 67 -> 90.
+- **Wording when a setting is 1:** the hours to confirm by phone and the days to return can be set to 1 in Admin > Settings, and then 7 shop pages said "within 1 hours" / "1 days", the home page could say "1 pieces", and 4 API messages (the auto-cancel reason the buyer reads on Track, the auto-archive reason, the return window, the login pause) did the same. Now `countOf` (web) and `words.Count` (Go), with tests.
+- Web tests 67 -> 91.
 
 ### Blocked
 Nothing.
@@ -68,6 +69,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Editor warnings: `FormEvent` deprecated in `@types/react` 19.3 ("doesn't actually exist", use `SubmitEvent`) | Replaced in 17 files, type check clean |
 | E | Odd input on the local API, read-only: `limit`/`offset` out of range, 5,000-character search, NUL byte, long slug, wrong JSON types, unknown field `pricePaisa`, 5,000 cart lines, a 4 MB body, a huge variant id | Every one is a clear 400, 404, 413 or 422 in the standard error shape. No task |
 | G | Helpers inside page files | `Product.tsx` made plurals by adding "s" ("finishs"). Fixed with a tested helper |
+| G | Every "number + word" message in web and API | 11 places said "1 hours" / "1 days" / "1 minutes" when a setting is 1. Fixed |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -94,3 +96,5 @@ Nothing yet.
 | 03:03 | Round E: odd-input probes on the local API (GET and quote only, nothing written) | Clean | none |
 | 03:05 | Round B: 5 more `apiFetch` tests | Done, web checks pass (89 tests) | 8c4ce87 |
 | 03:08 | Round G: `pluralKind` for the product stock line | Done, web checks pass (90 tests) | 7fc3bb5 |
+| 03:13 | Round G: singular for 1 (web) | Done, web checks pass (91 tests) | 5d4a259 |
+| 03:14 | Round G: singular for 1 (API, `internal/words`) | Done, all Go tests pass | 404cf0c |
