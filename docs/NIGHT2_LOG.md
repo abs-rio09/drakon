@@ -78,6 +78,9 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | H | Static site headers (`web/public/_headers`): do the `/admin` rules reach the single-page fallback? The Cloudflare docs do not say | `scripts/smoke.sh` already checks `/admin` for noindex and no-store on the live site. No task |
 | G | Time zones: reports group by Bangladesh day (`AT TIME ZONE 'Asia/Dhaka'`), the web shows every time in `Asia/Dhaka` | Correct. No task |
 | G | Money text for a negative amount | "৳-50". Fixed |
+| H | Proofread every user-facing API message (about 150) | Clear and consistent. One out-of-date code comment fixed |
+| - | Extra linters (`staticcheck`, stricter `oxlint` groups) | Not run: the auto mode safety check refused to download or run outside tools. Only the project's own checks were used |
+| H | Search engines: unknown product, unknown category and the 404 page are `noindex`; search, cart, checkout and track are `noindex` | Correct. No task |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -110,3 +113,4 @@ Nothing yet.
 | 02:57 | Round C: accessibility scan, 15 pages at 390 px | All clean | none |
 | 02:58 | Rounds B, H: type drift between web and API; admin headers | Clean | none |
 | 02:59 | Round G: negative money text; time zone check | Done, web checks pass (92 tests) | a680d04 |
+| 03:00 | Round H: message proofread, SEO check | One comment fixed | e2aef74 |
