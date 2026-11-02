@@ -35,6 +35,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **docs:** CLAUDE.md now says how to write a number with its word (`countOf`, `words.Count`) and that an optional box's placeholder must show what empty means, so these bugs do not come back.
 - **web, checkout:** the name, receiver's name, area, address and email boxes had no length limit, but the server refuses more than 100 / 100 / 100 / 500 / 254 letters, so a buyer found out only after Place order. The boxes now stop at the same limits (the two notes already used the settings). Seen in a browser.
 - **repo safety:** `.gitignore` now ignores `*.dump`, so a backup saved inside the repo folder (it holds customers' names and phones) cannot be committed to the public repo by accident.
+- **web, checkout:** with free delivery the summary row said "৳0" under a line saying "Free delivery"; Track, the confirmation and the admin say "Free". Now checkout says "Free" too. Not seen in a browser: free delivery is off in the dev settings, and I did not change them.
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -140,6 +141,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | H | `scripts/smoke.sh` and `scripts/backup.sh` | Both careful. One safety net added: `*.dump` in `.gitignore` |
 | D | `SiteProvider`: no page shows before the settings and delivery charges arrive; slow-start line; error with Try again | Correct. No task |
 | G | Purchase limit in the browser: `QuickAdd` (one variant) and the product page count every variant of the product in the cart | Correct. The cart page's + only knows each variant's own maximum, so with two variants of one product a buyer can step into the "limit" warning (the server still refuses it). Fixing that needs the product's limit in the quote; purchase limit rules wait for you (`docs/NIGHT_LOG.md` question 4), so not changed |
+| D | Error boundary: a manual Reload button, no automatic reload, so no loop | Correct. No task |
+| G | How a 0 delivery charge is shown across pages | Checkout said "৳0", the rest "Free". Fixed |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -198,3 +201,4 @@ Nothing yet.
 | 03:16 | Round 3 E: other forms' limits | Clean | none |
 | 03:16 | Round 3 H: scripts review; `*.dump` ignored | Done | 0689a8c |
 | 03:16 | Round 3 D, G: site loading; purchase limit in the browser | Clean; one note | none |
+| 03:17 | Round 3 G: "Free" delivery in the checkout summary | Done, web checks pass | 8ed4530 |
