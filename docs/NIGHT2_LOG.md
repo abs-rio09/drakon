@@ -24,6 +24,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, Admin > Reports:** "After refunds" is negative when a period has more refunds than sales; it showed "৳-50". Now "−৳50" (the one money formatter, with a test).
 - **web, Search:** "Nothing found" was a dead end. Search only covers pieces on sale (open question 7), so someone looking for a sold-out run now gets a line with links to everything on sale and to the sold-out archive. Seen at 390 px.
 - **web, cleanup:** Shop, Home and the archive each built the "first 100 products" request under the same cache key `shop:all`; if one changed, the others would quietly get its data. Now one `getShopFirstPage` + `shopKey` in `lib/api.ts`, with a test.
+- **web, Privacy page:** it said only the cart is kept in the browser. The browser also keeps recent orders (order number + secret key, blueprint rule 7), and that key can open and cancel an unshipped order. The text now says so. Please read it: it is your policy page.
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -98,6 +99,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Duplicate code: three copies of the shop's first-page loader sharing one cache key | Made one. Home, shop, a collection and the archive seen loading in a browser |
 | F | API answer sizes the shop downloads: all products on sale 9 KB (7 products), featured 7 KB, delivery areas 14 KB, the rest under 2 KB. Go does not gzip; Cloudflare compresses at the edge | Fine at this size. No task |
 | G | One-off "1 item / 2 items" helpers in 10 places | All already correct; changing them would be churn. Left as they are |
+| H | Privacy page against what the code stores in the browser | Recent orders were missing. Fixed |
 | G | Checkout submit: a second tap is ignored, a 409 refreshes the quote, server field errors land on the fields, the cart is emptied and the page changes in one step | Correct. No task |
 
 ## Blocked
@@ -138,3 +140,4 @@ Nothing yet.
 | 03:04 | Round 2 D: empty states; next steps on an empty search | Done, web checks pass, seen in a browser | 0828ef2 |
 | 03:05 | Round 2 G: one shared shop loader | Done, web checks pass (93 tests), seen in a browser | b942f88 |
 | 03:06 | Round 2 F, G checks | Clean | none |
+| 03:06 | Round 2 H: privacy text matches browser storage | Done, web checks pass | 8bbb5e4 |
