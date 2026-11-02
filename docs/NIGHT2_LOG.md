@@ -19,7 +19,8 @@ Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements
 - **web, Track page:** an order number typed as `7k3q9p`, `DRK7K3Q9P` or with a long dash now works (it becomes `DRK-7K3Q9P`). A number with 0, O, 1 or I (never used in order numbers) gets its own hint instead of "not found". Seen working in a browser at 390 px.
 - **web:** the 17 form submit handlers use `SubmitEvent`; `FormEvent` is marked deprecated in the installed React types.
 - **web:** `apiFetch` tests: a cancelled request stays quiet, bodies go as JSON, empty and odd answers, product URLs are escaped.
-- Web tests 67 -> 89.
+- **web, product page (small bug):** "12 left in all finishs" / "boxs": the variant kind was made plural by adding "s". Now `pluralKind` (finishes, boxes, batteries). Only seen with a kind like "Finish" (the example in `docs/api.md`) on a product with several options and no edition size; the sample catalogue does not show it.
+- Web tests 67 -> 90.
 
 ### Blocked
 Nothing.
@@ -66,6 +67,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | E | Track page order number check: it allowed 0, O, 1 and I, which the server never makes, so such a typo got a slow "not found" | Fixed (above) |
 | G | Editor warnings: `FormEvent` deprecated in `@types/react` 19.3 ("doesn't actually exist", use `SubmitEvent`) | Replaced in 17 files, type check clean |
 | E | Odd input on the local API, read-only: `limit`/`offset` out of range, 5,000-character search, NUL byte, long slug, wrong JSON types, unknown field `pricePaisa`, 5,000 cart lines, a 4 MB body, a huge variant id | Every one is a clear 400, 404, 413 or 422 in the standard error shape. No task |
+| G | Helpers inside page files | `Product.tsx` made plurals by adding "s" ("finishs"). Fixed with a tested helper |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -91,3 +93,4 @@ Nothing yet.
 | 03:00 | Round G: `FormEvent` -> `SubmitEvent` | Done, web checks pass | 03a72e0 |
 | 03:03 | Round E: odd-input probes on the local API (GET and quote only, nothing written) | Clean | none |
 | 03:05 | Round B: 5 more `apiFetch` tests | Done, web checks pass (89 tests) | 8c4ce87 |
+| 03:08 | Round G: `pluralKind` for the product stock line | Done, web checks pass (90 tests) | 7fc3bb5 |
