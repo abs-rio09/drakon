@@ -103,6 +103,13 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | H | Every `make ...` target, `npm run ...` script and `scripts/...` file named in the docs, README and CLAUDE.md exists | Yes. No task |
 | G | Checkout submit: a second tap is ignored, a 409 refreshes the quote, server field errors land on the fields, the cart is emptied and the page changes in one step | Correct. No task |
 
+## Round 3
+
+| Round | What I checked | Result |
+|---|---|---|
+| G | Track page: the phone is sent as typed; the server normalises it the same way as the website (`NormalizePhone`), so "+880 1712-345678" finds the order | Correct. No task |
+| F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
+
 ## Blocked
 
 Nothing yet.
@@ -143,3 +150,4 @@ Nothing yet.
 | 03:06 | Round 2 F, G checks | Clean | none |
 | 03:06 | Round 2 H: privacy text matches browser storage | Done, web checks pass | 8bbb5e4 |
 | 03:06 | Round 2 H: documented commands exist | Clean | none |
+| 03:07 | Round 3: Track phone, rate limiter memory | Clean | none |
