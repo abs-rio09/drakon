@@ -1,0 +1,50 @@
+# Night 2 log 2026-11-03
+
+Branch `night2/features`, made from `day/features` (2197003). Local work only: nothing pushed, nothing deployed, Neon, Render and Cloudflare not touched. Times are Dhaka time.
+
+## Summary so far
+
+Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
+
+### Done
+(nothing yet)
+
+### Blocked
+Nothing.
+
+### Questions for Abu Bakkar Siddik
+The open questions in `docs/NIGHT_LOG.md` (6) and `docs/DAY_LOG.md` (4) are still open and are not touched tonight.
+
+## Notes on the instructions
+
+- **Vitest:** the instructions say "Vitest in web/". The project decided on Node's own test runner with no new package (open question 23, CLAUDE.md), so web tests stay on `node --test`, as on the last two runs.
+- **Not touched (waiting for the owner):** Contact page details, the "email for order updates" line, purchase limit rules, double-order protection, Bengali digits in phone numbers, `web/src/components/_preview/`.
+- **Untracked files kept out of commits:** `web/src/components/_preview/` and the new `.claude/settings.json` + `.claude/hooks/guard.sh` (the safety hook set up this evening, not committed yet by the owner's choice).
+
+## Blueprint compared with the code
+
+Every page in the sitemap (part 6) and every endpoint in part 9 exists, plus the extras from the last runs. Settings drive the business numbers. What is not built is either "later" in the blueprint (accounts, audit log, email, R2 upload, share preview) or waiting for the owner. So tonight is mostly about closing test gaps and a fresh look for half-built details.
+
+Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make create-owner`), `recoverPanics` 50% (the panic path is never tested), `jobs.runAndLog` 57% (the error path). Web: `splitItems` (which cart lines can still be bought) has no test, because it sits in a file that imports React.
+
+## Task list (highest value first)
+
+| # | Task | Why | Status |
+|---|---|---|---|
+| 1 | api: test that a handler panic answers the standard 500 JSON error, and the server keeps serving | A crash must never show a raw page or stop the shop | |
+| 2 | web: move `splitItems` into a pure file and test it | It decides which cart lines can still be ordered (stock, rule 6) | |
+| 3 | api: tests for `auth.CheckEmail` | The real Owner account is made with it | |
+| 4 | api: test the sweep when one step fails (logged, next steps still run) | Rule 4 auto-cancel must keep running | |
+| 5 | web: tests for `describedBy` and `productPhotoName` | Small helpers used by every form and photo | |
+| 6 | docs: CLAUDE.md line on test imports is out of date (day log note) | `lib/catalog.ts` imports `./money.ts` at run time | |
+| 7 | Fresh Round A review: each customer and admin page against blueprint parts 7 and 8, small half-built details | | |
+
+## Blocked
+
+Nothing yet.
+
+## Log
+
+| Time | Task | Result | Commit |
+|---|---|---|---|
+| 02:33 | Step 0: branch, logs read, checks green, task list | Done | see git log |
