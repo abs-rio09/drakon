@@ -40,6 +40,8 @@ Open decisions: `docs/open-questions.md` — **do not build anything marked 🟡
 - Dummy product photos (original art, OK to use in dev): `docs/design/screens/img/` — copy needed ones into `web/public/img/`.
 - Colors: midnight `#0a0f1b` page, bone `#f6f3ee` text, steel `#b3b8c4` secondary, ember `#ed751a` **only** for the logo and the one main action per screen.
 - Fonts: Outfit + Noto Sans Bengali (needed for the ৳ sign). 4/8 px spacing grid. Subtle animation only.
+- Text with a number: settings can be 1, so never write `${n} hours`. Web: `countOf(n, 'hour')` / `pluralKind(kind)` (`web/src/lib/text.ts`); Go: `words.Count(n, "hour")` (`api/internal/words`). Money text only through `formatTaka` (web) / `money.Taka` (Go).
+- An optional input's placeholder must not look like a value already filled in (an empty refund box once showed a grey "690" but saved no refund): show what empty means ("0", "Never free").
 
 ## Folder layout on Abu Bakkar Siddik's PC
 - Repo: `~/Desktop/projects/Drakon/drakon` (this folder).
