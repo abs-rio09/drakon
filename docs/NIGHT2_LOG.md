@@ -29,6 +29,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, admin return form (money):** the empty "Refund in Taka" box showed the pieces' value (e.g. "690") as grey placeholder text, but an empty box is saved as no refund. An admin could think ৳690 was filled in and record a return with no refund. The placeholder is now "0", and a small button "Fill in the pieces' value, ৳690" fills the box on purpose. The same for the delivery zone's optional "Free over" box (empty = never free, but it showed a grey 3000): now "Never free". The server rules are unchanged. Not seen in a browser (admin login).
 - **web, Copy button (order number):** when the browser refuses to copy, only screen readers were told; the button just stayed "Copy", so a buyer could paste something old. Now the button says "Copy by hand" for 2 seconds. Not seen in a browser: it needs a real order.
 - **web:** with JavaScript turned off the page was blank; now one sentence says the shop needs JavaScript.
+- **web, header:** the cart badge grew past the bag icon for big numbers ("150"); now "99+", while the screen-reader label still says the full count. Seen at 390 px.
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -120,6 +121,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | D | A remembered order that no longer exists (only after a database reset, so dev only) opens with "...with this number and phone number", though no phone was typed | Left as it is: it cannot happen on the live database. Noted only |
 | G | Admin publish flow (prices confirmed from the server, Publish off while unsaved or with problems) | Correct. No task |
 | D | The page shell (`web/index.html`): language, viewport, theme colour, fonts, description | All there; no `<noscript>`. Added |
+| C | Header cart badge with 150 pieces | Spilled past the icon. Now "99+" |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -170,3 +172,4 @@ Nothing yet.
 | 03:10 | Round 3 D: visible copy failure | Done, web checks pass; not seen in a browser | 0321220 |
 | 03:10 | Checkpoint: every check green (gofmt, vet, go test, npm build, lint, 93 tests); publish flow review | Clean | none |
 | 03:11 | Round 3 D: noscript message | Done, build passes | 28b56da |
+| 03:12 | Round 3 C: cart badge 99+ | Done, web checks pass, seen in a browser | 8b4c461 |
