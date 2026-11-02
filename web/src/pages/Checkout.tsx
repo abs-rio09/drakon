@@ -7,7 +7,8 @@ import { Field, FieldError, inputClass, textareaClass } from '../components/ui/F
 import { LoadError, Loading } from '../components/ui/LoadState'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, panel, primaryButton } from '../components/ui/styles'
-import { splitItems, useCartQuote } from '../features/cart/cartItems'
+import { useCartQuote } from '../features/cart/cartItems'
+import { splitItems } from '../features/cart/quoteLines'
 import { useCart } from '../features/cart/useCart'
 import {
   areaAfterDistrictChange,

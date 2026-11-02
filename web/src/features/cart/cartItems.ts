@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, postQuote } from '../../lib/api'
-import type { Quote, QuoteItem } from '../../lib/types'
+import type { Quote } from '../../lib/types'
+import { quoteFixes } from './quoteLines'
 import { useCart } from './useCart'
 
 export type CartQuoteState = (
@@ -37,12 +38,9 @@ export function useCartQuote(deliveryAreaId?: number): CartQuoteState {
     const controller = new AbortController()
     postQuote({ items: lines, deliveryAreaId }, controller.signal).then(
       (quote) => {
-        const unknown = quote.problems.filter((p) => p.code === 'UNKNOWN_VARIANT').map((p) => p.variantId)
-        if (unknown.length > 0) removeMany(unknown)
-        // More in the cart than one buyer may have (stock or limit went down): lower it.
-        for (const item of quote.items) {
-          if (item.maxQty > 0 && item.qty > item.maxQty) setQty(item.variantId, item.maxQty)
-        }
+        const fixes = quoteFixes(quote)
+        if (fixes.remove.length > 0) removeMany(fixes.remove)
+        for (const { variantId, qty } of fixes.lower) setQty(variantId, qty)
         setResult({ key, quote })
       },
       (error: Error) => {
@@ -68,17 +66,4 @@ export function useCartQuote(deliveryAreaId?: number): CartQuoteState {
     // Still loading: keep showing the previous quote (if any) so the page does not jump.
     return { status: 'loading', quote: result.quote, refresh }
   }, [lines.length, key, result])
-}
-
-// Items that can be ordered (shown as cart rows) and the ones that cannot
-// (sold out runs, out of stock), from a quote.
-export function splitItems(quote: Quote): { items: QuoteItem[]; unavailable: QuoteItem[] } {
-  const items: QuoteItem[] = []
-  const unavailable: QuoteItem[] = []
-  for (const item of quote.items) {
-    const code = item.problem?.code
-    if (code === 'UNAVAILABLE' || code === 'OUT_OF_STOCK') unavailable.push(item)
-    else items.push(item)
-  }
-  return { items, unavailable }
 }
