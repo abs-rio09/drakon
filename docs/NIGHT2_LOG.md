@@ -110,6 +110,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 |---|---|---|
 | G | Track page: the phone is sent as typed; the server normalises it the same way as the website (`NormalizePhone`), so "+880 1712-345678" finds the order | Correct. No task |
 | G | Hard rule 3 (no business numbers in the code): web and Go | One: the admin product form fell back to a limit of 5. Fixed. Not seen in a browser (admin login) |
+| G | Helper functions inside admin pages (order row notes, product price and variant text, status notes, phone history, history steps) and the header's current link | One wording slip: "2 pending call". Fixed |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -154,3 +155,4 @@ Nothing yet.
 | 03:06 | Round 2 H: documented commands exist | Clean | none |
 | 03:07 | Round 3: Track phone, rate limiter memory | Clean | none |
 | 03:07 | Round 3 G: no written-in default purchase limit in the admin form | Done, web checks pass | 4300936 |
+| 03:08 | Round 3 G: admin phone history wording | Done, web checks pass | b1af59c |
