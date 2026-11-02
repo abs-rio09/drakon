@@ -24,7 +24,7 @@ import {
 } from '../lib/catalog'
 import { zoneCharge } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
-import { shortDescription } from '../lib/text'
+import { pluralKind, shortDescription } from '../lib/text'
 import type { Product as ProductType, PublicSettings, Variant } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
@@ -363,7 +363,7 @@ function totalStockLabel(product: ProductType, settings: PublicSettings): string
   if (product.editionSize || product.variants.length === 1) return stockFact(product, settings)
   const left = totalStock(product)
   if (left === 0) return stockFact(product, settings)
-  return `${left} left in all ${product.variantKind.toLowerCase()}s`
+  return `${left} left in all ${pluralKind(product.variantKind)}`
 }
 
 function variantNote(product: ProductType, variant: Variant, settings: PublicSettings): string {
