@@ -21,7 +21,8 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web:** `apiFetch` tests: a cancelled request stays quiet, bodies go as JSON, empty and odd answers, product URLs are escaped.
 - **web, product page (small bug):** "12 left in all finishs" / "boxs": the variant kind was made plural by adding "s". Now `pluralKind` (finishes, boxes, batteries). Only seen with a kind like "Finish" (the example in `docs/api.md`) on a product with several options and no edition size; the sample catalogue does not show it.
 - **Wording when a setting is 1:** the hours to confirm by phone and the days to return can be set to 1 in Admin > Settings, and then 7 shop pages said "within 1 hours" / "1 days", the home page could say "1 pieces", and 4 API messages (the auto-cancel reason the buyer reads on Track, the auto-archive reason, the return window, the login pause) did the same. Now `countOf` (web) and `words.Count` (Go), with tests.
-- Web tests 67 -> 91.
+- **web, Admin > Reports:** "After refunds" is negative when a period has more refunds than sales; it showed "৳-50". Now "−৳50" (the one money formatter, with a test).
+- Web tests 67 -> 92.
 
 ### Blocked
 Nothing.
@@ -75,6 +76,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | C | Accessibility scan in the browser at 390 px on all 15 public pages (home, shop, category, product, search, sold out, cart, checkout, track, about, contact, 3 policies, 404): images without alt, buttons and links without a name, inputs without a label, duplicate ids, skipped heading levels, one h1, sideways scroll, page language | All 15 clean. No task. The admin pages were not scanned: a login needs the dev password, which lives in the secrets file I must not read |
 | B | Do the TypeScript types (`lib/types.ts`, `features/admin/types.ts`) match the JSON names Go sends? A typo there would be a silent `undefined` | Every matched struct agrees; public settings checked by hand. No task |
 | H | Static site headers (`web/public/_headers`): do the `/admin` rules reach the single-page fallback? The Cloudflare docs do not say | `scripts/smoke.sh` already checks `/admin` for noindex and no-store on the live site. No task |
+| G | Time zones: reports group by Bangladesh day (`AT TIME ZONE 'Asia/Dhaka'`), the web shows every time in `Asia/Dhaka` | Correct. No task |
+| G | Money text for a negative amount | "৳-50". Fixed |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -106,3 +109,4 @@ Nothing yet.
 | 02:55 | Round G: "one of 1 collections" on Home, admin category count | Done, web checks pass | 52cb2fd |
 | 02:57 | Round C: accessibility scan, 15 pages at 390 px | All clean | none |
 | 02:58 | Rounds B, H: type drift between web and API; admin headers | Clean | none |
+| 02:59 | Round G: negative money text; time zone check | Done, web checks pass (92 tests) | a680d04 |
