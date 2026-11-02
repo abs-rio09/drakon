@@ -31,7 +31,7 @@ export function LifecyclePanel({ product, onChange }: Props) {
                   {s.label}
                   {now ? ' · now' : ''}
                 </span>
-                <span className="text-caption text-ink-subtle">{s.note}</span>
+                <span className="text-caption text-ink-subtle wrap-anywhere">{s.note}</span>
               </span>
             </li>
           )

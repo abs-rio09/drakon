@@ -42,7 +42,7 @@ function Slip({ slip }: { slip: PackingSlip }) {
         </h1>
       </header>
 
-      <section aria-label="Deliver to" className="flex flex-col gap-1">
+      <section aria-label="Deliver to" className="flex flex-col gap-1 wrap-anywhere">
         <h2 className="text-label text-ink-muted">Deliver to</h2>
         <p className="text-body-lg text-ink-strong">{slip.shipTo.name}</p>
         <p className="text-body text-ink-strong tabular-nums">{formatPhone(slip.shipTo.phone)}</p>
@@ -86,7 +86,7 @@ function Slip({ slip }: { slip: PackingSlip }) {
       {slip.giftNote !== '' && (
         <section aria-label="Gift note" className="flex flex-col gap-1 border-t border-line pt-4">
           <h2 className="text-label text-ink-muted">A note for you</h2>
-          <p className="text-body whitespace-pre-line text-ink-strong">{slip.giftNote}</p>
+          <p className="text-body whitespace-pre-line text-ink-strong wrap-anywhere">{slip.giftNote}</p>
         </section>
       )}
     </article>

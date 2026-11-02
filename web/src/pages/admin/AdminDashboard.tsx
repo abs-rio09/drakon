@@ -47,7 +47,7 @@ function CallList({ rows, hours }: { rows: CallListRow[]; hours: number }) {
                     </Link>
                     <span className={'text-caption ' + (left.urgent ? 'text-accent-text' : 'text-ink-subtle')}>{left.text}</span>
                   </span>
-                  <span className="text-label font-normal text-ink-muted">
+                  <span className="text-label font-normal text-ink-muted wrap-anywhere">
                     {o.name} · {o.district} · {formatTaka(o.totalPaisa)}
                   </span>
                 </div>

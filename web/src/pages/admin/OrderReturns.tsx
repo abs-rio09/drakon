@@ -65,7 +65,7 @@ function ReturnCard({ r }: { r: OrderReturn }) {
           {formatDateTime(r.at)} · {r.adminEmail}
         </span>
       </div>
-      <p className="text-label font-normal text-ink">{r.note}</p>
+      <p className="text-label font-normal text-ink wrap-anywhere">{r.note}</p>
       <ul className="text-caption text-ink-muted">
         {r.items.map((it) => (
           <li key={it.orderItemId}>

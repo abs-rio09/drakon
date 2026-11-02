@@ -227,7 +227,7 @@ function OrdersTable({ orders }: { orders: AdminOrderRow[] }) {
                   <div className="text-caption text-ink-subtle">{items(o.itemCount)}</div>
                 </td>
                 <td className="px-4 py-4 align-top">
-                  <div className="text-ink">{o.name}</div>
+                  <div className="text-ink wrap-anywhere">{o.name}</div>
                   <div className="text-caption text-ink-subtle tabular-nums">{formatPhone(o.phone)}</div>
                 </td>
                 <td className="px-4 py-4 align-top">

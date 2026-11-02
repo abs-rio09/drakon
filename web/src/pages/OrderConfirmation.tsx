@@ -76,7 +76,7 @@ function Confirmation({ order, deliverTo, justPlaced = false }: ConfirmationProp
         <h1 className="text-heading-2 text-ink-strong sm:text-heading-1">
           {justPlaced ? 'Thank you. Your order is placed.' : `Order ${order.orderNumber}`}
         </h1>
-        <p className="text-body-lg text-ink-muted">
+        <p className="text-body-lg text-ink-muted wrap-anywhere">
           {justPlaced
             ? 'We will call you to confirm it before anything ships.'
             : statusLabel[order.status] + (cancelled && order.cancelReason ? `. ${order.cancelReason}` : '.')}
@@ -152,7 +152,7 @@ function Confirmation({ order, deliverTo, justPlaced = false }: ConfirmationProp
           {deliverTo && (
             <div className="flex flex-col gap-1">
               <dt className="text-label text-ink-muted">Deliver to</dt>
-              <dd className="text-body text-ink">
+              <dd className="text-body text-ink wrap-anywhere">
                 {deliverTo.name}
                 <br />
                 {deliverTo.address}

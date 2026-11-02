@@ -248,7 +248,7 @@ function OrderResult({
           </p>
         )}
         {order.status === 'CANCELLED' && order.cancelReason && (
-          <p className="text-caption text-ink-muted">{order.cancelReason}</p>
+          <p className="text-caption text-ink-muted wrap-anywhere">{order.cancelReason}</p>
         )}
       </div>
 

@@ -162,7 +162,7 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="grid gap-1 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-4">
       <dt className="text-label text-ink-subtle">{term}</dt>
-      <dd className="text-body break-words text-ink">{children}</dd>
+      <dd className="text-body text-ink wrap-anywhere">{children}</dd>
     </div>
   )
 }
@@ -198,7 +198,7 @@ function CustomerPanel({ order, onChange }: { order: Order; onChange: ChangeHand
                 </a>
               </>
             )}
-            {order.gift.note && <span className="block text-ink-muted">“{order.gift.note}”</span>}
+            {order.gift.note && <span className="block text-ink-muted wrap-anywhere">“{order.gift.note}”</span>}
             {order.gift.hidePrices && <span className="block text-caption text-ink-subtle">Hide the prices in the parcel</span>}
           </Row>
         )}

@@ -61,7 +61,7 @@ function PhoneList({ phones, onChange }: { phones: BlockedPhone[]; onChange: (p:
                   {p.blockedBy ? ` · ${p.blockedBy}` : ''}
                 </span>
               </div>
-              <p className="text-label font-normal text-ink-muted">{p.reason || 'No reason written'}</p>
+              <p className="text-label font-normal text-ink-muted wrap-anywhere">{p.reason || 'No reason written'}</p>
               {asking === p.phone ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-label font-normal text-ink">Allow orders from this number again?</span>

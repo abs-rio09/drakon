@@ -71,7 +71,7 @@ export function OrderTimeline({ order }: { order: OrderView }) {
               <span className={'text-body ' + (last ? 'font-medium text-ink-strong' : 'text-ink')}>
                 {statusLabel[step.status]}
               </span>
-              {step.note && <span className="text-caption text-ink-muted">{step.note}</span>}
+              {step.note && <span className="text-caption text-ink-muted wrap-anywhere">{step.note}</span>}
             </span>
             <time dateTime={step.at} className="shrink-0 text-caption text-ink-subtle tabular-nums">
               {formatDateTime(step.at)}
