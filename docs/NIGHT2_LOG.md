@@ -161,6 +161,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | C | Admin form fields (from the source): each has an id tied to its label, or sits inside a `<label>` | Yes. No task |
 | E | Admin order search with a formatted phone ("+880 1712-345678"): cleaned before matching | Correct. No task |
 | C | A long typed string with no spaces on a phone | Sideways scroll (761 px on a 390 px screen). Fixed where typed text is shown; a site-wide rule was measured and rejected |
+| C | Bengali text has `lang="bn"` (Home, About); keyboard focus ring on every `:focus-visible`; the only `outline-none` is `<main>` (skip link target) | Correct. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -230,3 +231,4 @@ Nothing yet.
 | 03:32 | Race run; images; admin labels | Clean | none |
 | 03:32 | Full test order in a browser | Not done (see Blocked) | none |
 | 03:35 | Round 3 C: wrap long typed text | Done, web checks pass, proven in a browser | 8d7df09 |
+| 03:36 | Round 3 C: lang and focus | Clean | none |
