@@ -25,6 +25,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, Search:** "Nothing found" was a dead end. Search only covers pieces on sale (open question 7), so someone looking for a sold-out run now gets a line with links to everything on sale and to the sold-out archive. Seen at 390 px.
 - **web, cleanup:** Shop, Home and the archive each built the "first 100 products" request under the same cache key `shop:all`; if one changed, the others would quietly get its data. Now one `getShopFirstPage` + `shopKey` in `lib/api.ts`, with a test.
 - **web, Privacy page:** it said only the cart is kept in the browser. The browser also keeps recent orders (order number + secret key, blueprint rule 7), and that key can open and cancel an unshipped order. The text now says so. Please read it: it is your policy page.
+- **web, admin product form (hard rule 3):** while the settings loaded, or if they failed, the form and the publish confirmation said "Purchase limit: 5 (the default)" from a 5 written in the code, whatever the real default was. Now the number shows only once it comes from Admin > Settings. A search for other written-in business numbers (web and Go) found none.
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -108,6 +109,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | Round | What I checked | Result |
 |---|---|---|
 | G | Track page: the phone is sent as typed; the server normalises it the same way as the website (`NormalizePhone`), so "+880 1712-345678" finds the order | Correct. No task |
+| G | Hard rule 3 (no business numbers in the code): web and Go | One: the admin product form fell back to a limit of 5. Fixed. Not seen in a browser (admin login) |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -151,3 +153,4 @@ Nothing yet.
 | 03:06 | Round 2 H: privacy text matches browser storage | Done, web checks pass | 8bbb5e4 |
 | 03:06 | Round 2 H: documented commands exist | Clean | none |
 | 03:07 | Round 3: Track phone, rate limiter memory | Clean | none |
+| 03:07 | Round 3 G: no written-in default purchase limit in the admin form | Done, web checks pass | 4300936 |
