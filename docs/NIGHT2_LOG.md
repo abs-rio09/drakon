@@ -7,7 +7,11 @@ Branch `night2/features`, made from `day/features` (2197003). Local work only: n
 Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
 
 ### Done
-(nothing yet)
+- **api:** a crash inside a handler is proven to give the normal JSON error (500), with the details only in the log.
+- **web:** the cart's "which lines can still be ordered" and "lower to the maximum" logic is in a pure file with 6 tests.
+- **api:** tests for the admin email and new password checks (`make create-owner`, Admin > Settings).
+- **api:** a failed background sweep (auto-cancel, rule 4) is proven to be logged as an error; a quiet sweep logs nothing.
+- Web tests 67 -> 73.
 
 ### Blocked
 Nothing.
@@ -31,10 +35,10 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 
 | # | Task | Why | Status |
 |---|---|---|---|
-| 1 | api: test that a handler panic answers the standard 500 JSON error, and the server keeps serving | A crash must never show a raw page or stop the shop | |
-| 2 | web: move `splitItems` into a pure file and test it | It decides which cart lines can still be ordered (stock, rule 6) | |
-| 3 | api: tests for `auth.CheckEmail` | The real Owner account is made with it | |
-| 4 | api: test the sweep when one step fails (logged, next steps still run) | Rule 4 auto-cancel must keep running | |
+| 1 | api: test that a handler panic answers the standard 500 JSON error, and the server keeps serving | A crash must never show a raw page or stop the shop | Done |
+| 2 | web: move `splitItems` into a pure file and test it | It decides which cart lines can still be ordered (stock, rule 6) | Done |
+| 3 | api: tests for `auth.CheckEmail` | The real Owner account is made with it | Done |
+| 4 | api: test the sweep when one step fails (logged, next steps still run) | Rule 4 auto-cancel must keep running | Done |
 | 5 | web: tests for `describedBy` and `productPhotoName` | Small helpers used by every form and photo | |
 | 6 | docs: CLAUDE.md line on test imports is out of date (day log note) | `lib/catalog.ts` imports `./money.ts` at run time | |
 | 7 | Fresh Round A review: each customer and admin page against blueprint parts 7 and 8, small half-built details | | |
@@ -48,3 +52,7 @@ Nothing yet.
 | Time | Task | Result | Commit |
 |---|---|---|---|
 | 02:33 | Step 0: branch, logs read, checks green, task list | Done | see git log |
+| 02:34 | 1: handler panic answers the JSON 500 | Done, Go checks pass | e4a28d8 |
+| 02:35 | 2: `splitItems` and `quoteFixes` in `features/cart/quoteLines.ts`, 6 tests | Done, web checks pass (73 tests) | 055cc32 |
+| 02:36 | 3: tests for `CheckEmail`, `NormalizeEmail`, `CheckNewPassword` | Done | d31bf0f |
+| 02:37 | 4: sweep failure is logged; a quiet sweep logs nothing | Done | 0cb1279 |
