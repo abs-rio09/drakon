@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { ApiError, apiFetch } from './api.ts'
+import { ApiError, apiFetch, getProduct, getProducts } from './api.ts'
 
 const realFetch = globalThis.fetch
 afterEach(() => {
@@ -42,4 +42,53 @@ test('no connection becomes NETWORK', async () => {
     throw new TypeError('Failed to fetch')
   }
   await assert.rejects(apiFetch('/api/products'), (err: ApiError) => err.code === 'NETWORK')
+})
+
+test('a cancelled request stays an AbortError (the cart re-prices often; no error is shown for it)', async () => {
+  globalThis.fetch = async () => {
+    throw new DOMException('The operation was aborted.', 'AbortError')
+  }
+  await assert.rejects(apiFetch('/api/checkout/quote'), (err: unknown) => err instanceof DOMException && err.name === 'AbortError')
+})
+
+test('a body is sent as JSON with its Content-Type; a GET sends neither', async () => {
+  const seen: { url: string; init?: RequestInit }[] = []
+  globalThis.fetch = async (url, init) => {
+    seen.push({ url: String(url), init })
+    return new Response('{}')
+  }
+  await apiFetch('/api/checkout/quote', { method: 'POST', body: { items: [{ variantId: 1, qty: 2 }] } })
+  await apiFetch('/api/health')
+  assert.equal(seen[0].init?.method, 'POST')
+  assert.deepEqual(seen[0].init?.headers, { 'Content-Type': 'application/json' })
+  assert.equal(seen[0].init?.body, '{"items":[{"variantId":1,"qty":2}]}')
+  assert.equal(seen[1].init?.method, 'GET')
+  assert.equal(seen[1].init?.headers, undefined)
+  assert.equal(seen[1].init?.body, undefined)
+})
+
+test('an error body without a message becomes UNAVAILABLE, keeping the status', async () => {
+  answer('{"error":{"code":"X"}}', 500)
+  await assert.rejects(apiFetch('/api/products'), (err: ApiError) => err.code === 'UNAVAILABLE' && err.status === 500)
+})
+
+test('an empty 200 answer is null data, not an error', async () => {
+  answer('')
+  assert.equal(await apiFetch('/api/admin/logout'), null)
+})
+
+test('getProducts and getProduct build safe URLs', async () => {
+  const urls: string[] = []
+  globalThis.fetch = async (url) => {
+    urls.push(String(url))
+    return new Response('{"products":[],"product":{},"related":[]}')
+  }
+  await getProducts()
+  await getProducts({ category: 'play cards', q: 'a&b=c', limit: 10, offset: 0 })
+  await getProduct('../admin?x=1')
+  assert.deepEqual(urls, [
+    '/api/products',
+    '/api/products?category=play+cards&q=a%26b%3Dc&limit=10&offset=0',
+    '/api/products/..%2Fadmin%3Fx%3D1',
+  ])
 })
