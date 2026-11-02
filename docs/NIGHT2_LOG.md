@@ -15,6 +15,7 @@ Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements
 - **docs:** CLAUDE.md test-import rule now matches the code.
 - **api:** the sorts that set the stock lock order use `cmp.Compare` (no overflow possible).
 - **Review:** blueprint parts 7 and 8, money and stock code, validation and docs re-checked: nothing missing. `go test -race` clean.
+- **api:** test that a turned-off option, a sold-out run and an archived run cannot be ordered (nothing written, stock unchanged).
 - Web tests 67 -> 78.
 
 ### Blocked
@@ -58,6 +59,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | H | Every route is in `docs/api.md` | Yes (admin paths use the `$A` shorthand) |
 | F | Indexes for every query on the order path (phone, status + date, order items, payments, history, stock book) | All there; the day run measured them with 20,000 orders. No task |
 | C, D | Browser at 390 px on the dev database (no order placed): a saved cart with 5 of a limit-2 option, an option at 0 stock, and an unknown id | Cart lowered 5 to 2, dropped the unknown id, listed the empty option as sold out; checkout shows the same; no sideways scroll, no console warnings. This checks task 2 in a real browser |
+| B | Race between the admin turning an option off and a buyer ordering it | Already safe: the stock update itself requires `is_active`; an archive only follows a sell-out. Added the missing refusal test |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -78,3 +80,4 @@ Nothing yet.
 | 02:47 | 7: fresh Round A review | No gaps found | none |
 | 02:50 | Rounds B, E, G, H checks; `go test -race` | Clean; one cleanup | 7f9f723 |
 | 02:52 | Browser check of task 2 (cart and checkout, 390 px); Round F indexes | Passed | none |
+| 02:55 | Round B: refusal test for turned-off / sold-out / archived | Done, passes | 2495e96 |
