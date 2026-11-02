@@ -26,7 +26,7 @@ export function CopyButton({ text, label = 'Copy', what = 'Order number' }: { te
     <>
       <button type="button" onClick={copy} className={button('secondary', 'sm')}>
         {copied === true && <CheckIcon size={16} />}
-        {copied === true ? 'Copied' : label}
+        {copied === true ? 'Copied' : copied === 'failed' ? 'Copy by hand' : label}
       </button>
       <span role="status" className="sr-only">
         {copied === true ? `${what} copied` : copied === 'failed' ? 'Could not copy. Select the text to copy it.' : ''}
