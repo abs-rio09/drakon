@@ -1,10 +1,10 @@
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { SearchIcon } from '../components/icons'
 import { ProductGrid } from '../components/product/ProductCard'
 import { Loaded, ProductGridSkeleton } from '../components/ui/LoadState'
 import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
-import { container } from '../components/ui/styles'
+import { container, inlineLink } from '../components/ui/styles'
 import { getProducts } from '../lib/api'
 import type { ProductPage } from '../lib/api'
 import { searchPageSize, searchSummary } from '../lib/search'
@@ -58,9 +58,24 @@ export default function Search() {
         <Loaded state={search} loading={<ProductGridSkeleton />}>
           {({ products: results, total }) => (
             <>
-              <p className="text-body text-ink-muted" aria-live="polite">
-                {searchSummary(query, results.length, total)}
-              </p>
+              <div className="flex flex-col gap-2">
+                <p className="text-body text-ink-muted" aria-live="polite">
+                  {searchSummary(query, results.length, total)}
+                </p>
+                {total === 0 && (
+                  <p className="text-body text-ink-muted">
+                    Search covers pieces on sale now. Try a shorter word,{' '}
+                    <Link to="/shop" className={inlineLink}>
+                      browse everything on sale
+                    </Link>
+                    , or look in the{' '}
+                    <Link to="/sold-out" className={inlineLink}>
+                      sold-out archive
+                    </Link>
+                    .
+                  </p>
+                )}
+              </div>
               {results.length > 0 && (
                 <section aria-labelledby="results-title">
                   <h2 id="results-title" className="sr-only">
