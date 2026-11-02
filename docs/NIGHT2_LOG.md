@@ -147,6 +147,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Card price text: "From ৳450" while the ৳450 option is sold out | Now from options in stock. Tested |
 | G | Admin stock form (whole numbers above 0, the sign from Add / Take away, Add off for a limited run); the product page opens on the first option in stock | Correct. No task |
 | H | Every internal link in the web code points to a real route | Yes. No task |
+| G | `products/lifecycle.go` (rules 9, 10): publish locks the row, needs a draft, the confirmed prices must equal today's (extra, missing or changed = refused); archive and bring-back check the state and record a reason | Correct. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -208,3 +209,4 @@ Nothing yet.
 | 03:17 | Round 3 G: "Free" delivery in the checkout summary | Done, web checks pass | 8ed4530 |
 | 03:17 | Round 3 G: From price from options in stock | Done, web checks pass (94 tests) | 6b89539 |
 | 03:18 | Round 3 G, H: stock form, links | Clean | none |
+| 03:18 | Round 3 G: lifecycle review | Clean | none |
