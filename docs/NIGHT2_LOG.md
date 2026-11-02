@@ -39,6 +39,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, product cards:** "From ৳450" counted options that are sold out, so a card could advertise a price nobody can buy. Now "From" uses the options still in stock (a fully sold-out product still shows all prices, as "Was" in the archive). Tested. A display choice: say if you prefer the old way.
 - **api, new product (admin):** with the web address left empty it is made from the name. A long name (names may have 120 letters) made an address over the 80-letter limit, and the admin got an error on the empty address box. Now the address is cut at the last whole word. A name in Bangla only made an empty address with the same confusing error; now it says to type the address in English letters. First tests for the `products` package. The same clear message for a new category with a Bangla-only name.
 - **web, long typed text (phones):** an address typed with commas and no spaces ("House#12,Road#5,BlockC,...") made the confirmation page 761 px wide on a 390 px phone (sideways scroll). The admin order page's `break-words` does not help on a phone either. Now the places that show typed text (address, names, notes, cancel and block reasons, the packing slip) use `wrap-anywhere`. Proven in a browser: 761 -> 375 px. Not set on the whole page: measured, that would move the layout of 7 pages.
+- **web, Track (reduced motion):** the page scrolled smoothly to the answer even when the phone asks for less motion; now it jumps. Seen in a browser with reduced motion emulated.
 - Web tests 67 -> 94.
 
 ### Blocked
@@ -163,6 +164,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | C | A long typed string with no spaces on a phone | Sideways scroll (761 px on a 390 px screen). Fixed where typed text is shown; a site-wide rule was measured and rejected |
 | C | Bengali text has `lang="bn"` (Home, About); keyboard focus ring on every `:focus-visible`; the only `outline-none` is `<main>` (skip link target) | Correct. No task |
 | C | Colour contrast from the tokens (WCAG): every text colour on every background is at least 5.39:1 (AA needs 4.5); control edges 3.36:1 or more (needs 3); dark text on orange 6.53:1 | Passes. No task |
+| C | Reduced motion: CSS animations use `motion-safe:` and the view transitions have a reduced block; one JavaScript smooth scroll (Track) ignored it | Fixed |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -234,3 +236,4 @@ Nothing yet.
 | 03:35 | Round 3 C: wrap long typed text | Done, web checks pass, proven in a browser | 8d7df09 |
 | 03:36 | Round 3 C: lang and focus | Clean | none |
 | 03:36 | Round 3 C: colour contrast | Passes | none |
+| 03:37 | Round 3 C: reduced-motion scroll on Track | Done, web checks pass, seen in a browser | 15e1d89 |
