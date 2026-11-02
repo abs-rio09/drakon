@@ -27,6 +27,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, Privacy page:** it said only the cart is kept in the browser. The browser also keeps recent orders (order number + secret key, blueprint rule 7), and that key can open and cancel an unshipped order. The text now says so. Please read it: it is your policy page.
 - **web, admin product form (hard rule 3):** while the settings loaded, or if they failed, the form and the publish confirmation said "Purchase limit: 5 (the default)" from a 5 written in the code, whatever the real default was. Now the number shows only once it comes from Admin > Settings. A search for other written-in business numbers (web and Go) found none.
 - **web, admin return form (money):** the empty "Refund in Taka" box showed the pieces' value (e.g. "690") as grey placeholder text, but an empty box is saved as no refund. An admin could think ৳690 was filled in and record a return with no refund. The placeholder is now "0", and a small button "Fill in the pieces' value, ৳690" fills the box on purpose. The same for the delivery zone's optional "Free over" box (empty = never free, but it showed a grey 3000): now "Never free". The server rules are unchanged. Not seen in a browser (admin login).
+- **web, Copy button (order number):** when the browser refuses to copy, only screen readers were told; the button just stayed "Copy", so a buyer could paste something old. Now the button says "Copy by hand" for 2 seconds. Not seen in a browser: it needs a real order.
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -114,6 +115,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Helper functions inside admin pages (order row notes, product price and variant text, status notes, phone history, history steps) and the header's current link | One wording slip: "2 pending call". Fixed |
 | G | Admin return form: the refund box | A placeholder that looked like a filled-in amount. Fixed |
 | G | Every other money box with an example placeholder | Price and charge are required (an empty box cannot be saved), so safe. Zone "Free over" is optional (empty = never free) but showed a grey 3000. Now "Never free" |
+| D | Copy button when the clipboard is refused | Only screen readers heard about it. Fixed |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -161,3 +163,4 @@ Nothing yet.
 | 03:08 | Round 3 G: admin phone history wording | Done, web checks pass | b1af59c |
 | 03:09 | Round 3 G: honest refund box in the return form | Done, web checks pass; not seen in a browser | efab82f |
 | 03:09 | Round 3 G: "Free over" placeholder | Done, web checks pass; not seen in a browser | f5e2a6b |
+| 03:10 | Round 3 D: visible copy failure | Done, web checks pass; not seen in a browser | 0321220 |
