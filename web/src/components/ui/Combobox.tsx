@@ -31,6 +31,8 @@ type ComboboxProps = {
   freeText?: boolean
   disabled?: boolean
   required?: boolean
+  // Longest text allowed (free text mode), the same as the server's limit.
+  maxLength?: number
   'aria-invalid'?: boolean
   'aria-describedby'?: string
 }
@@ -48,6 +50,7 @@ export function Combobox({
   freeText = false,
   disabled,
   required,
+  maxLength,
   ...aria
 }: ComboboxProps) {
   // Choose mode: what the buyer typed, or null while they are not typing
@@ -159,6 +162,7 @@ export function Combobox({
         placeholder={placeholder}
         disabled={disabled}
         required={required}
+        maxLength={maxLength}
         autoComplete="off"
         autoCapitalize="words"
         spellCheck={false}

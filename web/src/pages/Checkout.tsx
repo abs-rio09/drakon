@@ -62,6 +62,11 @@ const FIELD_ORDER: FieldName[] = [
 
 const fieldId = (name: FieldName) => `co-${name}`
 
+// The server's longest values (api/internal/orders/validate.go), so the box
+// stops there instead of the order being refused after Place order. The two
+// notes get their limits from the settings instead.
+const maxLengths: Partial<Record<FieldName, number>> = { name: 100, giftName: 100, email: 254, area: 100, address: 500 }
+
 // The fields that hold text (not the true/false checkboxes).
 type TextFieldName = { [K in FieldName]: CheckoutForm[K] extends string ? K : never }[FieldName]
 
@@ -211,6 +216,7 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
       },
       'aria-invalid': error ? true : undefined,
       'aria-describedby': describedBy(fieldId(name), hint, error),
+      maxLength: maxLengths[name],
     }
   }
 
@@ -496,6 +502,7 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
                 options={areaSuggestions(delivery, form).map((n) => ({ value: n, label: n }))}
                 onChange={(text) => update('area', text)}
                 onBlur={() => touch('area')}
+                maxLength={maxLengths.area}
                 freeText
                 disabled={!district}
                 placeholder="e.g. Mirpur 10"
