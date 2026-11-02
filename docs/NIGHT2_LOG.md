@@ -38,6 +38,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, checkout:** with free delivery the summary row said "৳0" under a line saying "Free delivery"; Track, the confirmation and the admin say "Free". Now checkout says "Free" too. Not seen in a browser: free delivery is off in the dev settings, and I did not change them.
 - **web, product cards:** "From ৳450" counted options that are sold out, so a card could advertise a price nobody can buy. Now "From" uses the options still in stock (a fully sold-out product still shows all prices, as "Was" in the archive). Tested. A display choice: say if you prefer the old way.
 - **api, new product (admin):** with the web address left empty it is made from the name. A long name (names may have 120 letters) made an address over the 80-letter limit, and the admin got an error on the empty address box. Now the address is cut at the last whole word. A name in Bangla only made an empty address with the same confusing error; now it says to type the address in English letters. First tests for the `products` package. The same clear message for a new category with a Bangla-only name.
+- **web, long typed text (phones):** an address typed with commas and no spaces ("House#12,Road#5,BlockC,...") made the confirmation page 761 px wide on a 390 px phone (sideways scroll). The admin order page's `break-words` does not help on a phone either. Now the places that show typed text (address, names, notes, cancel and block reasons, the packing slip) use `wrap-anywhere`. Proven in a browser: 761 -> 375 px. Not set on the whole page: measured, that would move the layout of 7 pages.
 - Web tests 67 -> 94.
 
 ### Blocked
@@ -159,6 +160,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | F | Images: shop images have width and height (no jump while loading); admin thumbnails have fixed CSS sizes | Fine. No task |
 | C | Admin form fields (from the source): each has an id tied to its label, or sits inside a `<label>` | Yes. No task |
 | E | Admin order search with a formatted phone ("+880 1712-345678"): cleaned before matching | Correct. No task |
+| C | A long typed string with no spaces on a phone | Sideways scroll (761 px on a 390 px screen). Fixed where typed text is shown; a site-wide rule was measured and rejected |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -227,3 +229,4 @@ Nothing yet.
 | 03:24 | Self-review of the night's diff | Clean | none |
 | 03:32 | Race run; images; admin labels | Clean | none |
 | 03:32 | Full test order in a browser | Not done (see Blocked) | none |
+| 03:35 | Round 3 C: wrap long typed text | Done, web checks pass, proven in a browser | 8d7df09 |
