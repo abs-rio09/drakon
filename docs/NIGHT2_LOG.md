@@ -18,7 +18,8 @@ Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements
 - **api:** test that a turned-off option, a sold-out run and an archived run cannot be ordered (nothing written, stock unchanged).
 - **web, Track page:** an order number typed as `7k3q9p`, `DRK7K3Q9P` or with a long dash now works (it becomes `DRK-7K3Q9P`). A number with 0, O, 1 or I (never used in order numbers) gets its own hint instead of "not found". Seen working in a browser at 390 px.
 - **web:** the 17 form submit handlers use `SubmitEvent`; `FormEvent` is marked deprecated in the installed React types.
-- Web tests 67 -> 84.
+- **web:** `apiFetch` tests: a cancelled request stays quiet, bodies go as JSON, empty and odd answers, product URLs are escaped.
+- Web tests 67 -> 89.
 
 ### Blocked
 Nothing.
@@ -89,3 +90,4 @@ Nothing yet.
 | 02:58 | Round E: order number help on Track (`features/orders/orderNumber.ts`, 6 tests) | Done, web checks pass (84 tests), seen in a browser | 5548290 |
 | 03:00 | Round G: `FormEvent` -> `SubmitEvent` | Done, web checks pass | 03a72e0 |
 | 03:03 | Round E: odd-input probes on the local API (GET and quote only, nothing written) | Clean | none |
+| 03:05 | Round B: 5 more `apiFetch` tests | Done, web checks pass (89 tests) | 8c4ce87 |
