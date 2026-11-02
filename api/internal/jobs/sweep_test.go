@@ -1,14 +1,18 @@
 package jobs
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/abs-rio09/drakon/api/internal/orders"
 	"github.com/abs-rio09/drakon/api/internal/testdb"
@@ -321,5 +325,50 @@ func TestSweepRemovesDeadAdminSessions(t *testing.T) {
 	}
 	if got := queryString(t, "SELECT convert_from(id_hash, 'UTF8') FROM admin_sessions"); got != "alive" {
 		t.Fatalf("left = %q", got)
+	}
+}
+
+// runAndLog is what the 10-minute loop calls. A failed sweep is logged as an
+// error (so it shows in the Render log) and does not panic. When the server
+// is shutting down (ctx cancelled), a failure is expected and stays quiet.
+func TestRunAndLogReportsAFailure(t *testing.T) {
+	broken, err := pgxpool.NewWithConfig(context.Background(), testDB.Pool.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken.Close() // every query on it now fails
+
+	var logs bytes.Buffer
+	s := NewSweeper(broken, slog.New(slog.NewTextHandler(&logs, nil)))
+	s.runAndLog(context.Background())
+	if !strings.Contains(logs.String(), "level=ERROR") || !strings.Contains(logs.String(), "sweep failed") {
+		t.Fatalf("want an error line, got: %q", logs.String())
+	}
+
+	logs.Reset()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s.runAndLog(ctx)
+	if logs.Len() != 0 {
+		t.Errorf("shutting down should log nothing, got: %q", logs.String())
+	}
+}
+
+// A sweep that changed something says what, in one info line.
+func TestRunAndLogSaysWhatChanged(t *testing.T) {
+	s := setup(t)
+	placeOrder(t, "01712345602", "BALL-5", 1, now.Add(-49*time.Hour))
+	var logs bytes.Buffer
+	s.log = slog.New(slog.NewTextHandler(&logs, nil))
+	s.runAndLog(context.Background())
+	if !strings.Contains(logs.String(), "auto_cancelled=1") {
+		t.Errorf("want auto_cancelled=1 in the log, got: %q", logs.String())
+	}
+
+	// Nothing left to do: no line at all, so the log stays quiet every 10 minutes.
+	logs.Reset()
+	s.runAndLog(context.Background())
+	if logs.Len() != 0 {
+		t.Errorf("an empty sweep should log nothing, got: %q", logs.String())
 	}
 }
