@@ -17,6 +17,7 @@ Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements
 - **Review:** blueprint parts 7 and 8, money and stock code, validation and docs re-checked: nothing missing. `go test -race` clean.
 - **api:** test that a turned-off option, a sold-out run and an archived run cannot be ordered (nothing written, stock unchanged).
 - **web, Track page:** an order number typed as `7k3q9p`, `DRK7K3Q9P` or with a long dash now works (it becomes `DRK-7K3Q9P`). A number with 0, O, 1 or I (never used in order numbers) gets its own hint instead of "not found". Seen working in a browser at 390 px.
+- **web:** the 17 form submit handlers use `SubmitEvent`; `FormEvent` is marked deprecated in the installed React types.
 - Web tests 67 -> 84.
 
 ### Blocked
@@ -62,6 +63,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | C, D | Browser at 390 px on the dev database (no order placed): a saved cart with 5 of a limit-2 option, an option at 0 stock, and an unknown id | Cart lowered 5 to 2, dropped the unknown id, listed the empty option as sold out; checkout shows the same; no sideways scroll, no console warnings. This checks task 2 in a real browser |
 | B | Race between the admin turning an option off and a buyer ordering it | Already safe: the stock update itself requires `is_active`; an archive only follows a sell-out. Added the missing refusal test |
 | E | Track page order number check: it allowed 0, O, 1 and I, which the server never makes, so such a typo got a slow "not found" | Fixed (above) |
+| G | Editor warnings: `FormEvent` deprecated in `@types/react` 19.3 ("doesn't actually exist", use `SubmitEvent`) | Replaced in 17 files, type check clean |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -84,3 +86,4 @@ Nothing yet.
 | 02:52 | Browser check of task 2 (cart and checkout, 390 px); Round F indexes | Passed | none |
 | 02:55 | Round B: refusal test for turned-off / sold-out / archived | Done, passes | 2495e96 |
 | 02:58 | Round E: order number help on Track (`features/orders/orderNumber.ts`, 6 tests) | Done, web checks pass (84 tests), seen in a browser | 5548290 |
+| 03:00 | Round G: `FormEvent` -> `SubmitEvent` | Done, web checks pass | 03a72e0 |
