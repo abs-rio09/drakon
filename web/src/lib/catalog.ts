@@ -24,9 +24,12 @@ export function metaLine(product: Product): string {
   return `${product.kind}, limited run`
 }
 
-// "৳2,450", or "From ৳450" when variants have different prices.
+// "৳2,450", or "From ৳450" when variants have different prices. Only the
+// variants a buyer can still get count, so a sold-out cheap option does not
+// set the "From" price. With nothing in stock (the archive's "Was ৳…") all count.
 export function priceLabel(product: Product): string {
-  const prices = product.variants.map((v) => v.pricePaisa)
+  const buyable = product.variants.filter((v) => v.stock > 0)
+  const prices = (buyable.length > 0 ? buyable : product.variants).map((v) => v.pricePaisa)
   if (prices.length === 0) return ''
   const min = Math.min(...prices)
   const max = Math.max(...prices)

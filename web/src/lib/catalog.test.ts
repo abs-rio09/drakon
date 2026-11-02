@@ -20,6 +20,15 @@ test('the price label shows From only when prices differ', () => {
   assert.equal(priceLabel(product({ variants: [variant(1, 200000), variant(2, 150000)] })), 'From ৳1,500')
 })
 
+test('the From price comes from options still in stock', () => {
+  // The ৳450 option sold out: the cheapest a buyer can get is ৳590.
+  assert.equal(priceLabel(product({ variants: [variant(0, 45000), variant(3, 59000), variant(9, 69000)] })), 'From ৳590')
+  // Only one option left: its price alone, no "From".
+  assert.equal(priceLabel(product({ variants: [variant(0, 45000), variant(2, 69000)] })), '৳690')
+  // Everything sold out (the archive shows "Was"): all options count again.
+  assert.equal(priceLabel(product({ variants: [variant(0, 45000), variant(0, 69000)] })), 'From ৳450')
+})
+
 test('the stock fact follows limited and restock rules', () => {
   const none = [variant(0)]
   assert.equal(stockFact(product({ variants: none }), settings), 'Out of stock')
