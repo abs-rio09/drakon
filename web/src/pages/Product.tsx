@@ -416,7 +416,7 @@ function Promises({ product, settings }: { product: ProductType; settings: Publi
       title: `Returns within ${countOf(settings.returnDays, 'day')}`,
       text: (
         <>
-          Unused, in its original packaging.{' '}
+          For any reason. Unused with tags on, unless it arrived damaged or wrong.{' '}
           <Link to="/policies/returns" className={textLink + ' text-ink-muted'}>
             Return policy
           </Link>
