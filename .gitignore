@@ -24,3 +24,7 @@ dist/
 # logs
 *.log
 npm-debug.log*
+
+# database backups (scripts/backup.sh): customers' personal data, never in git
+*.dump
+*.dump.partial
