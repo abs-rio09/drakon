@@ -27,6 +27,8 @@ Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements
 Nothing.
 
 ### Questions for Abu Bakkar Siddik
+1. **Return days = 0.** Admin > Settings allows `return_days` from 0 to 30. At 0 the returns policy, Contact and the product page would promise "returns within 0 days of delivery", and the admin could never record a return. Should 0 mean "no returns" (and the pages say so), or should the lowest value be 1? Recommended: lowest value 1, because blueprint rule 3 says returns are always taken. Not changed tonight.
+
 The open questions in `docs/NIGHT_LOG.md` (6) and `docs/DAY_LOG.md` (4) are still open and are not touched tonight.
 
 ## Notes on the instructions
@@ -98,3 +100,4 @@ Nothing yet.
 | 03:08 | Round G: `pluralKind` for the product stock line | Done, web checks pass (90 tests) | 7fc3bb5 |
 | 03:13 | Round G: singular for 1 (web) | Done, web checks pass (91 tests) | 5d4a259 |
 | 03:14 | Round G: singular for 1 (API, `internal/words`) | Done, all Go tests pass | 404cf0c |
+| 03:16 | Round G: "one of 1 collections" on Home, admin category count | Done, web checks pass | 52cb2fd |
