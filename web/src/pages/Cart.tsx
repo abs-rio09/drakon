@@ -9,7 +9,7 @@ import { useCartQuote } from '../features/cart/cartItems'
 import { splitItems } from '../features/cart/quoteLines'
 import { useCart } from '../features/cart/useCart'
 import { useSite } from '../features/site/SiteContext'
-import { zoneCharge } from '../lib/delivery'
+import { deliveryText, deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import type { QuoteItem } from '../lib/types'
 import { loadCheckout } from './loadCheckout'
@@ -30,8 +30,7 @@ export default function Cart() {
   const countLabel = count === 1 ? '1 item' : `${count} items`
   // The server's subtotal (prices from the database), never added up here.
   const subtotal = quote?.subtotalPaisa ?? 0
-  const inside = zoneCharge(delivery, 'INSIDE_DHAKA')
-  const outside = zoneCharge(delivery, 'OUTSIDE_DHAKA')
+  const words = deliveryWords(delivery)
 
   return (
     <div className={container + ' flex flex-col gap-10 pt-14 pb-32'}>
@@ -91,11 +90,7 @@ export default function Cart() {
               <div className="flex justify-between gap-4">
                 <dt className="flex flex-col">
                   <span className="text-body text-ink-muted">Delivery</span>
-                  {inside !== undefined && outside !== undefined && (
-                    <span className="text-caption text-ink-subtle tabular-nums">
-                      {formatTaka(inside)} inside Dhaka, {formatTaka(outside)} outside
-                    </span>
-                  )}
+                  {words && <span className="text-caption text-ink-subtle tabular-nums">{deliveryText(words)}</span>}
                 </dt>
                 <dd className="text-body whitespace-nowrap text-ink-muted">Set at checkout</dd>
               </div>

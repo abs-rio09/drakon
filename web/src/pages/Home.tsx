@@ -9,7 +9,7 @@ import { button, container, secondaryButton, textLink } from '../components/ui/s
 import { useSite } from '../features/site/SiteContext'
 import { getCategories, getFeatured, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
 import { metaLine, priceLabel, stockFact } from '../lib/catalog'
-import { zoneCharge } from '../lib/delivery'
+import { deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import { useApi } from '../lib/useApi'
 import { countOf } from '../lib/text'
@@ -114,12 +114,20 @@ function Hero() {
 
 function Facts() {
   const { delivery } = useSite()
-  const inside = zoneCharge(delivery, 'INSIDE_DHAKA')
-  const outside = zoneCharge(delivery, 'OUTSIDE_DHAKA')
+  // The two standard zones get a tile each; with more zones, one honest range.
+  const words = deliveryWords(delivery)
+  const deliveryFacts =
+    words?.kind === 'standard'
+      ? [
+          { title: `${formatTaka(words.insidePaisa)} inside Dhaka`, text: 'Delivery charge' },
+          { title: `${formatTaka(words.outsidePaisa)} outside Dhaka`, text: 'Delivery charge' },
+        ]
+      : words
+        ? [{ title: words.minPaisa === words.maxPaisa ? formatTaka(words.minPaisa) : `${formatTaka(words.minPaisa)}–${formatTaka(words.maxPaisa)}`, text: 'Delivery charge, by district' }]
+        : []
   const facts = [
     { title: 'Cash on Delivery', text: 'Pay the courier when it arrives' },
-    ...(inside !== undefined ? [{ title: `${formatTaka(inside)} inside Dhaka`, text: 'Delivery charge' }] : []),
-    ...(outside !== undefined ? [{ title: `${formatTaka(outside)} outside Dhaka`, text: 'Delivery charge' }] : []),
+    ...deliveryFacts,
     { title: 'No account needed', text: 'Order and track as a guest' },
   ]
   return (

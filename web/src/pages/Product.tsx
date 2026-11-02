@@ -22,7 +22,7 @@ import {
   totalStock,
   variantName,
 } from '../lib/catalog'
-import { zoneCharge } from '../lib/delivery'
+import { deliveryText, deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import { countOf, pluralKind, shortDescription } from '../lib/text'
 import type { Product as ProductType, PublicSettings, Variant } from '../lib/types'
@@ -394,12 +394,8 @@ function ArchivedNote() {
 // The promises under the buy box: facts, as a hairline list without a box.
 function Promises({ product, settings }: { product: ProductType; settings: PublicSettings }) {
   const { delivery } = useSite()
-  const inside = zoneCharge(delivery, 'INSIDE_DHAKA')
-  const outside = zoneCharge(delivery, 'OUTSIDE_DHAKA')
-  const deliveryTitle =
-    inside !== undefined && outside !== undefined
-      ? `Delivery ${formatTaka(inside)} inside Dhaka, ${formatTaka(outside)} outside`
-      : 'Delivery across Bangladesh'
+  const words = deliveryWords(delivery)
+  const deliveryTitle = words ? `Delivery ${deliveryText(words)}` : 'Delivery across Bangladesh'
   const items = [
     {
       icon: <CashIcon size={18} />,
