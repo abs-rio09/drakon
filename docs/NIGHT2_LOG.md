@@ -116,6 +116,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Admin return form: the refund box | A placeholder that looked like a filled-in amount. Fixed |
 | G | Every other money box with an example placeholder | Price and charge are required (an empty box cannot be saved), so safe. Zone "Free over" is optional (empty = never free) but showed a grey 3000. Now "Never free" |
 | D | Copy button when the clipboard is refused | Only screen readers heard about it. Fixed |
+| D | A remembered order that no longer exists (only after a database reset, so dev only) opens with "...with this number and phone number", though no phone was typed | Left as it is: it cannot happen on the live database. Noted only |
+| G | Admin publish flow (prices confirmed from the server, Publish off while unsaved or with problems) | Correct. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -164,3 +166,4 @@ Nothing yet.
 | 03:09 | Round 3 G: honest refund box in the return form | Done, web checks pass; not seen in a browser | efab82f |
 | 03:09 | Round 3 G: "Free over" placeholder | Done, web checks pass; not seen in a browser | f5e2a6b |
 | 03:10 | Round 3 D: visible copy failure | Done, web checks pass; not seen in a browser | 0321220 |
+| 03:10 | Checkpoint: every check green (gofmt, vet, go test, npm build, lint, 93 tests); publish flow review | Clean | none |
