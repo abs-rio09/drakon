@@ -4,7 +4,7 @@ Branch `night2/features`, made from `day/features` (2197003). Local work only: n
 
 ## Summary so far
 
-Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
+Started 02:33 (times in the log are commit times). Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
 
 ### Done
 - **api:** a crash inside a handler is proven to give the normal JSON error (500), with the details only in the log.
@@ -83,23 +83,23 @@ Nothing yet.
 
 | Time | Task | Result | Commit |
 |---|---|---|---|
-| 02:33 | Step 0: branch, logs read, checks green, task list | Done | see git log |
-| 02:34 | 1: handler panic answers the JSON 500 | Done, Go checks pass | e4a28d8 |
-| 02:35 | 2: `splitItems` and `quoteFixes` in `features/cart/quoteLines.ts`, 6 tests | Done, web checks pass (73 tests) | 055cc32 |
+| 02:35 | Step 0: branch, logs read, checks green, task list | Done | see git log |
+| 02:35 | 1: handler panic answers the JSON 500 | Done, Go checks pass | e4a28d8 |
+| 02:36 | 2: `splitItems` and `quoteFixes` in `features/cart/quoteLines.ts`, 6 tests | Done, web checks pass (73 tests) | 055cc32 |
 | 02:36 | 3: tests for `CheckEmail`, `NormalizeEmail`, `CheckNewPassword` | Done | d31bf0f |
 | 02:37 | 4: sweep failure is logged; a quiet sweep logs nothing | Done | 0cb1279 |
-| 02:39 | 5: tests for `describedBy` and `productPhotoName` | Done, web checks pass (78 tests) | 988efbc |
-| 02:40 | 6: CLAUDE.md test-import line | Done | f1a2851 |
+| 02:37 | 5: tests for `describedBy` and `productPhotoName` | Done, web checks pass (78 tests) | 988efbc |
+| 02:37 | 6: CLAUDE.md test-import line | Done | f1a2851 |
 | 02:47 | 7: fresh Round A review | No gaps found | none |
-| 02:50 | Rounds B, E, G, H checks; `go test -race` | Clean; one cleanup | 7f9f723 |
-| 02:52 | Browser check of task 2 (cart and checkout, 390 px); Round F indexes | Passed | none |
-| 02:55 | Round B: refusal test for turned-off / sold-out / archived | Done, passes | 2495e96 |
-| 02:58 | Round E: order number help on Track (`features/orders/orderNumber.ts`, 6 tests) | Done, web checks pass (84 tests), seen in a browser | 5548290 |
-| 03:00 | Round G: `FormEvent` -> `SubmitEvent` | Done, web checks pass | 03a72e0 |
-| 03:03 | Round E: odd-input probes on the local API (GET and quote only, nothing written) | Clean | none |
-| 03:05 | Round B: 5 more `apiFetch` tests | Done, web checks pass (89 tests) | 8c4ce87 |
-| 03:08 | Round G: `pluralKind` for the product stock line | Done, web checks pass (90 tests) | 7fc3bb5 |
-| 03:13 | Round G: singular for 1 (web) | Done, web checks pass (91 tests) | 5d4a259 |
-| 03:14 | Round G: singular for 1 (API, `internal/words`) | Done, all Go tests pass | 404cf0c |
-| 03:16 | Round G: "one of 1 collections" on Home, admin category count | Done, web checks pass | 52cb2fd |
-| 03:18 | Round C: accessibility scan, 15 pages at 390 px | All clean | none |
+| 02:46 | Rounds B, E, G, H checks; `go test -race` | Clean; one cleanup | 7f9f723 |
+| 02:48 | Browser check of task 2 (cart and checkout, 390 px); Round F indexes | Passed | none |
+| 02:49 | Round B: refusal test for turned-off / sold-out / archived | Done, passes | 2495e96 |
+| 02:50 | Round E: order number help on Track (`features/orders/orderNumber.ts`, 6 tests) | Done, web checks pass (84 tests), seen in a browser | 5548290 |
+| 02:51 | Round G: `FormEvent` -> `SubmitEvent` | Done, web checks pass | 03a72e0 |
+| 02:52 | Round E: odd-input probes on the local API (GET and quote only, nothing written) | Clean | none |
+| 02:52 | Round B: 5 more `apiFetch` tests | Done, web checks pass (89 tests) | 8c4ce87 |
+| 02:53 | Round G: `pluralKind` for the product stock line | Done, web checks pass (90 tests) | 7fc3bb5 |
+| 02:55 | Round G: singular for 1 (web) | Done, web checks pass (91 tests) | 5d4a259 |
+| 02:55 | Round G: singular for 1 (API, `internal/words`) | Done, all Go tests pass | 404cf0c |
+| 02:55 | Round G: "one of 1 collections" on Home, admin category count | Done, web checks pass | 52cb2fd |
+| 02:57 | Round C: accessibility scan, 15 pages at 390 px | All clean | none |
