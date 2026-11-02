@@ -14,6 +14,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **Product page:** the returns line now matches rule 3 ("For any reason. Unused with tags on, unless it arrived damaged or wrong."). "From ৳…" uses options still in stock.
 - **Phones:** an address typed with no spaces no longer makes the confirmation page scroll sideways (761 px on a 390 px screen); the same for names, notes and reasons everywhere they are shown.
 - **Checkout:** the boxes stop at the server's limits (name, area, address, email); free delivery says "Free", not "৳0".
+- **Home:** "4 pieces on sale now" counted only the featured drop while the shop has 7 on sale; now "4 pieces in this drop". An empty drop is left out instead of an empty grid.
 - **Search:** "Nothing found" now links to everything on sale and to the sold-out archive.
 - **Privacy page:** now says the browser also keeps recent orders (number + secret key). Please read it: it is your policy text.
 - Copy button says "Copy by hand" when copying is refused; cart badge "99+" for huge carts; a message instead of a blank page without JavaScript.
@@ -241,3 +242,4 @@ Nothing yet.
 | 03:38 | Regression scan, 16 pages at 390 and 320 px | All clean | none |
 | 03:39 | Round 3 B, G: empty answers; admin forms | Clean | none |
 | 03:40 | Round 3 B: admin lists empty = [] test | Done, passes | 32449f8 |
+| 03:40 | Round 3 H: accurate drop line on Home; empty drop hidden | Done, web checks pass | 8807ec9 |
