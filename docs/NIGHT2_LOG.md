@@ -134,6 +134,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | H | Admin page text (from the source, as the pages cannot be opened) | Clean |
 | B | Cloudflare Worker (`web/worker/index.ts`): strips visitor-sent proxy headers, keeps cookies, does not follow redirects, answers the API error shape when Render is down | Correct. No task |
 | E | Checkout limits in the browser against the server (`validate.go`) | Minimums agree; the maximums were missing in the browser. Added |
+| E | Other forms against server limits: Track cancel reason, admin note, block reason, tracking code, admin cancel reason | All already have the server's limits |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -189,3 +190,4 @@ Nothing yet.
 | 03:14 | Round 3 H: proofread; product return line | Done, web checks pass, text seen in a browser | 6d90566 |
 | 03:14 | Round 3 H: CLAUDE.md notes; admin text; Worker review | Done | 463a6f4 |
 | 03:15 | Round 3 E: checkout maxLength = server limits | Done, web checks pass, seen in a browser | 599002d |
+| 03:16 | Round 3 E: other forms' limits | Clean | none |
