@@ -81,10 +81,14 @@ func (s *Server) checkCategory(in *categoryRequest, creating bool) map[string]st
 	}
 	if creating {
 		in.Slug = strings.ToLower(strings.TrimSpace(in.Slug))
-		if in.Slug == "" {
+		typed := in.Slug != ""
+		if !typed {
 			in.Slug = products.Slugify(in.Name)
 		}
-		if !categorySlugRe.MatchString(in.Slug) || len(in.Slug) > 60 {
+		if !typed && in.Slug == "" && in.Name != "" {
+			// A name with no English letters or digits (only Bangla, say).
+			f["slug"] = "Type the web address in English letters, like sports-toys. The name has none to make it from."
+		} else if !categorySlugRe.MatchString(in.Slug) || len(in.Slug) > 60 {
 			f["slug"] = "Use small letters, numbers and dashes, like sports-toys."
 		}
 	}

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -14,6 +15,19 @@ func categorySlugs(t *testing.T, s *Server) []string {
 		out = append(out, c.(map[string]any)["slug"].(string))
 	}
 	return out
+}
+
+// A Bangla-only name cannot make the web address, and the message says what
+// to do; with a typed address it is fine.
+func TestAdminCategoryBanglaName(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	if status, body := c.do("POST", "/api/admin/categories", map[string]any{"name": "খেলনা"}); status != 422 || !strings.Contains(fieldError(body, "slug"), "English letters") {
+		t.Fatalf("bangla name: %d %v", status, body)
+	}
+	if status, body := c.do("POST", "/api/admin/categories", map[string]any{"name": "খেলনা", "slug": "khelna"}); status != 200 {
+		t.Fatalf("bangla name with a typed address: %d %v", status, body)
+	}
 }
 
 func TestAdminCategories(t *testing.T) {
