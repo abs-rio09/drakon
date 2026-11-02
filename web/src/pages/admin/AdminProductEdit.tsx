@@ -41,7 +41,8 @@ export default function AdminProductEdit() {
   const { id } = useParams()
   const categories = useApi('admin:categories', getAdminCategories)
   const settings = useApi('admin:public-settings', getPublicSettings)
-  const defaultLimit = settings.data?.defaultPurchaseLimit ?? 5
+  // From Admin > Settings; undefined while it loads (never a number written in the code, rule 3).
+  const defaultLimit = settings.data?.defaultPurchaseLimit
 
   return (
     <Loaded state={categories}>
@@ -74,7 +75,7 @@ function Breadcrumb({ name }: { name: string }) {
 
 // A new product: only the form. It is saved as a DRAFT; photos, variants
 // and stock come next on the edit page.
-function NewProduct({ categories, defaultLimit }: { categories: AdminCategory[]; defaultLimit: number }) {
+function NewProduct({ categories, defaultLimit }: { categories: AdminCategory[]; defaultLimit?: number }) {
   const [form, setForm] = useState<ProductInput>({ ...emptyForm, categorySlug: categories.find((c) => c.isActive)?.slug ?? '' })
   const { run, busy, error } = useAction()
   const navigate = useNavigate()
@@ -117,14 +118,14 @@ function NewProduct({ categories, defaultLimit }: { categories: AdminCategory[];
   )
 }
 
-function EditLoader({ id, categories, defaultLimit }: { id: number; categories: AdminCategory[]; defaultLimit: number }) {
+function EditLoader({ id, categories, defaultLimit }: { id: number; categories: AdminCategory[]; defaultLimit?: number }) {
   const loaded = useApi(`admin:product:${id}`, () => getAdminProduct(id))
   return (
     <Loaded state={loaded}>{(p) => <EditProduct initial={p} categories={categories} defaultLimit={defaultLimit} />}</Loaded>
   )
 }
 
-function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProduct; categories: AdminCategory[]; defaultLimit: number }) {
+function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProduct; categories: AdminCategory[]; defaultLimit?: number }) {
   const [product, setProduct] = useState(initial)
   const [form, setForm] = useState<ProductInput>(formOf(initial))
   const [saved, setSaved] = useState(false)
@@ -230,7 +231,7 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
               </ul>
               <ul className="flex flex-col gap-1 text-label font-normal text-ink-muted">
                 <li>Limited edition: {product.isLimited ? 'yes, never restocked once sold out' : 'no, restockable'}</li>
-                <li>Purchase limit: {product.purchaseLimit ?? `${defaultLimit} (the default)`} per customer</li>
+                <li>Purchase limit: {product.purchaseLimit ?? (defaultLimit === undefined ? 'the default' : `${defaultLimit} (the default)`)} per customer</li>
               </ul>
             </>
           )}

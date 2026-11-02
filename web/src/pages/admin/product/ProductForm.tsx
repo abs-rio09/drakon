@@ -12,7 +12,7 @@ type FormProps = {
   errors: Record<string, string>
   // A published product: the address, "limited" and the edition size are locked.
   locked: boolean
-  defaultLimit: number
+  defaultLimit?: number // from settings; undefined while it loads
 }
 
 // Empty box = null (the field is not used).
@@ -136,7 +136,7 @@ export function RulesPanel({ form, setForm, errors, locked, defaultLimit }: Form
       <Field id="e-edition" label="Edition size" optional error={errors.editionSize} hint={lockHint(locked, 'How many pieces the run has, like 100. Empty = not shown.')}>
         <input id="e-edition" type="number" min={1} inputMode="numeric" disabled={locked} value={form.editionSize ?? ''} onChange={(e) => set({ editionSize: numberOrNull(e.target.value) })} className={inputClass + ' disabled:opacity-60'} />
       </Field>
-      <Field id="e-limit" label="Purchase limit per customer" optional error={errors.purchaseLimit} hint={`Empty = the default, ${defaultLimit}. Guests are counted by phone number.`}>
+      <Field id="e-limit" label="Purchase limit per customer" optional error={errors.purchaseLimit} hint={`Empty = the default${defaultLimit === undefined ? '' : `, ${defaultLimit}`}. Guests are counted by phone number.`}>
         <input id="e-limit" type="number" min={1} max={50} inputMode="numeric" value={form.purchaseLimit ?? ''} onChange={(e) => set({ purchaseLimit: numberOrNull(e.target.value) })} className={inputClass} />
       </Field>
     </AdminPanel>
