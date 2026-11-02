@@ -37,6 +37,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **repo safety:** `.gitignore` now ignores `*.dump`, so a backup saved inside the repo folder (it holds customers' names and phones) cannot be committed to the public repo by accident.
 - **web, checkout:** with free delivery the summary row said "৳0" under a line saying "Free delivery"; Track, the confirmation and the admin say "Free". Now checkout says "Free" too. Not seen in a browser: free delivery is off in the dev settings, and I did not change them.
 - **web, product cards:** "From ৳450" counted options that are sold out, so a card could advertise a price nobody can buy. Now "From" uses the options still in stock (a fully sold-out product still shows all prices, as "Was" in the archive). Tested. A display choice: say if you prefer the old way.
+- **api, new product (admin):** with the web address left empty it is made from the name. A long name (names may have 120 letters) made an address over the 80-letter limit, and the admin got an error on the empty address box. Now the address is cut at the last whole word. A name in Bangla only made an empty address with the same confusing error; now it says to type the address in English letters. First tests for the `products` package.
 - Web tests 67 -> 94.
 
 ### Blocked
@@ -149,6 +150,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | H | Every internal link in the web code points to a real route | Yes. No task |
 | G | `products/lifecycle.go` (rules 9, 10): publish locks the row, needs a draft, the confirmed prices must equal today's (extra, missing or changed = refused); archive and bring-back check the state and record a reason | Correct. No task |
 | G | `products/variants.go` stock change: lock order variant then product (as checkout and cancel), no restock of a sold-out limited run, never below 0, the last pieces taken make a limited run SOLD_OUT | Correct. No task |
+| G | Admin login lockout: the admin row is locked (`FOR UPDATE`), so tries at the same moment are all counted | Correct. No task |
+| E | Product address made from the name (`Slugify`) | Too long for a long name; empty for a Bangla name, both with a confusing error. Fixed, with tests |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -212,3 +215,4 @@ Nothing yet.
 | 03:18 | Round 3 G, H: stock form, links | Clean | none |
 | 03:18 | Round 3 G: lifecycle review | Clean | none |
 | 03:19 | Checkpoint: every check green (94 web tests); stock change review | Clean | none |
+| 03:21 | Round 3 E: slug from long or Bangla names | Done, all Go tests pass | e91d814 |
