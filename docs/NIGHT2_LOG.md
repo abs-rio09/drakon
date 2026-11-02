@@ -73,6 +73,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | G | Helpers inside page files | `Product.tsx` made plurals by adding "s" ("finishs"). Fixed with a tested helper |
 | G | Every "number + word" message in web and API | 11 places said "1 hours" / "1 days" / "1 minutes" when a setting is 1. Fixed |
 | C | Accessibility scan in the browser at 390 px on all 15 public pages (home, shop, category, product, search, sold out, cart, checkout, track, about, contact, 3 policies, 404): images without alt, buttons and links without a name, inputs without a label, duplicate ids, skipped heading levels, one h1, sideways scroll, page language | All 15 clean. No task. The admin pages were not scanned: a login needs the dev password, which lives in the secrets file I must not read |
+| B | Do the TypeScript types (`lib/types.ts`, `features/admin/types.ts`) match the JSON names Go sends? A typo there would be a silent `undefined` | Every matched struct agrees; public settings checked by hand. No task |
+| H | Static site headers (`web/public/_headers`): do the `/admin` rules reach the single-page fallback? The Cloudflare docs do not say | `scripts/smoke.sh` already checks `/admin` for noindex and no-store on the live site. No task |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -103,3 +105,4 @@ Nothing yet.
 | 02:55 | Round G: singular for 1 (API, `internal/words`) | Done, all Go tests pass | 404cf0c |
 | 02:55 | Round G: "one of 1 collections" on Home, admin category count | Done, web checks pass | 52cb2fd |
 | 02:57 | Round C: accessibility scan, 15 pages at 390 px | All clean | none |
+| 02:58 | Rounds B, H: type drift between web and API; admin headers | Clean | none |
