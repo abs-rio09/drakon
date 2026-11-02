@@ -8,6 +8,7 @@ import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, ghostButton, inlineLink, panel } from '../components/ui/styles'
 import { isBdMobile } from '../features/checkout/validation'
+import { normalizeOrderNumber, orderNumberProblem } from '../features/orders/orderNumber'
 import { findRecentOrder, isNews, loadRecentOrders, markOrderSeen } from '../features/orders/recentOrders'
 import { ApiError, cancelOrder, orderStatuses, trackOrder, type OrderLookup } from '../lib/api'
 import { formatDateTime } from '../lib/dates'
@@ -19,17 +20,12 @@ import { clearApiCache } from '../lib/useApi'
 // with (POST /api/orders/track), see its timeline, and cancel it while it
 // has not shipped. Orders placed in this browser can be opened in one tap.
 
-// Order numbers look like DRK-7K3Q9P (blueprint, part 5).
-function isOrderNumber(input: string): boolean {
-  return /^DRK-[A-Z0-9]{6}$/.test(input.trim().toUpperCase())
-}
-
 type Errors = { order?: string; phone?: string }
 
 function validate(order: string, phone: string): Errors {
   const errors: Errors = {}
-  if (order.trim() === '') errors.order = 'Enter your order number from the confirmation page.'
-  else if (!isOrderNumber(order)) errors.order = 'Order numbers look like DRK-7K3Q9P. Check the number and try again.'
+  const orderProblem = orderNumberProblem(order)
+  if (orderProblem) errors.order = orderProblem
   if (phone.trim() === '') errors.phone = 'Enter the phone number you ordered with.'
   else if (!isBdMobile(phone)) errors.phone = 'Enter an 11-digit mobile number that starts with 01, like 01712345678.'
   return errors
@@ -115,7 +111,7 @@ export default function Track() {
     setSubmitted(true)
     if (errors.order) document.getElementById('t-order')?.focus()
     else if (errors.phone) document.getElementById('t-phone')?.focus()
-    else lookUp({ orderNumber: order.trim().toUpperCase(), phone })
+    else lookUp({ orderNumber: normalizeOrderNumber(order), phone })
   }
 
   return (
