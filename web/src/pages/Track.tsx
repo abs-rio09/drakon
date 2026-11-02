@@ -102,7 +102,9 @@ export default function Track() {
   // Move the screen to the answer when it arrives.
   useEffect(() => {
     if (result.status === 'found' || result.status === 'error') {
-      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      // Smooth only when the visitor allows motion (drakon-motion: reduced = instant).
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      resultRef.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'nearest' })
     }
   }, [result.status])
 
