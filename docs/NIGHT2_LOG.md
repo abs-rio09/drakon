@@ -162,6 +162,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | E | Admin order search with a formatted phone ("+880 1712-345678"): cleaned before matching | Correct. No task |
 | C | A long typed string with no spaces on a phone | Sideways scroll (761 px on a 390 px screen). Fixed where typed text is shown; a site-wide rule was measured and rejected |
 | C | Bengali text has `lang="bn"` (Home, About); keyboard focus ring on every `:focus-visible`; the only `outline-none` is `<main>` (skip link target) | Correct. No task |
+| C | Colour contrast from the tokens (WCAG): every text colour on every background is at least 5.39:1 (AA needs 4.5); control edges 3.36:1 or more (needs 3); dark text on orange 6.53:1 | Passes. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -232,3 +233,4 @@ Nothing yet.
 | 03:32 | Full test order in a browser | Not done (see Blocked) | none |
 | 03:35 | Round 3 C: wrap long typed text | Done, web checks pass, proven in a browser | 8d7df09 |
 | 03:36 | Round 3 C: lang and focus | Clean | none |
+| 03:36 | Round 3 C: colour contrast | Passes | none |
