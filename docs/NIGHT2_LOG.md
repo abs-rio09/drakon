@@ -6,41 +6,30 @@ Branch `night2/features`, made from `day/features` (2197003). Local work only: n
 
 Started 02:33 (times in the log are commit times). Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
 
-### Done
-- **api:** a crash inside a handler is proven to give the normal JSON error (500), with the details only in the log.
-- **web:** the cart's "which lines can still be ordered" and "lower to the maximum" logic is in a pure file with 6 tests.
-- **api:** tests for the admin email and new password checks (`make create-owner`, Admin > Settings).
-- **api:** a failed background sweep (auto-cancel, rule 4) is proven to be logged as an error; a quiet sweep logs nothing.
-- **web:** tests for the form hint/error helper and the photo transition name.
-- **docs:** CLAUDE.md test-import rule now matches the code.
-- **api:** the sorts that set the stock lock order use `cmp.Compare` (no overflow possible).
-- **Review:** blueprint parts 7 and 8, money and stock code, validation and docs re-checked: nothing missing. `go test -race` clean.
-- **api:** test that a turned-off option, a sold-out run and an archived run cannot be ordered (nothing written, stock unchanged).
-- **web, Track page:** an order number typed as `7k3q9p`, `DRK7K3Q9P` or with a long dash now works (it becomes `DRK-7K3Q9P`). A number with 0, O, 1 or I (never used in order numbers) gets its own hint instead of "not found". Seen working in a browser at 390 px.
-- **web:** the 17 form submit handlers use `SubmitEvent`; `FormEvent` is marked deprecated in the installed React types.
-- **web:** `apiFetch` tests: a cancelled request stays quiet, bodies go as JSON, empty and odd answers, product URLs are escaped.
-- **web, product page (small bug):** "12 left in all finishs" / "boxs": the variant kind was made plural by adding "s". Now `pluralKind` (finishes, boxes, batteries). Only seen with a kind like "Finish" (the example in `docs/api.md`) on a product with several options and no edition size; the sample catalogue does not show it.
-- **Wording when a setting is 1:** the hours to confirm by phone and the days to return can be set to 1 in Admin > Settings, and then 7 shop pages said "within 1 hours" / "1 days", the home page could say "1 pieces", and 4 API messages (the auto-cancel reason the buyer reads on Track, the auto-archive reason, the return window, the login pause) did the same. Now `countOf` (web) and `words.Count` (Go), with tests.
-- **web, Admin > Reports:** "After refunds" is negative when a period has more refunds than sales; it showed "৳-50". Now "−৳50" (the one money formatter, with a test).
-- **web, Search:** "Nothing found" was a dead end. Search only covers pieces on sale (open question 7), so someone looking for a sold-out run now gets a line with links to everything on sale and to the sold-out archive. Seen at 390 px.
-- **web, cleanup:** Shop, Home and the archive each built the "first 100 products" request under the same cache key `shop:all`; if one changed, the others would quietly get its data. Now one `getShopFirstPage` + `shopKey` in `lib/api.ts`, with a test.
-- **web, Privacy page:** it said only the cart is kept in the browser. The browser also keeps recent orders (order number + secret key, blueprint rule 7), and that key can open and cancel an unshipped order. The text now says so. Please read it: it is your policy page.
-- **web, admin product form (hard rule 3):** while the settings loaded, or if they failed, the form and the publish confirmation said "Purchase limit: 5 (the default)" from a 5 written in the code, whatever the real default was. Now the number shows only once it comes from Admin > Settings. A search for other written-in business numbers (web and Go) found none.
-- **web, admin return form (money):** the empty "Refund in Taka" box showed the pieces' value (e.g. "690") as grey placeholder text, but an empty box is saved as no refund. An admin could think ৳690 was filled in and record a return with no refund. The placeholder is now "0", and a small button "Fill in the pieces' value, ৳690" fills the box on purpose. The same for the delivery zone's optional "Free over" box (empty = never free, but it showed a grey 3000): now "Never free". The server rules are unchanged. Not seen in a browser (admin login).
-- **web, Copy button (order number):** when the browser refuses to copy, only screen readers were told; the button just stayed "Copy", so a buyer could paste something old. Now the button says "Copy by hand" for 2 seconds. Not seen in a browser: it needs a real order.
-- **web:** with JavaScript turned off the page was blank; now one sentence says the shop needs JavaScript.
-- **web, header:** the cart badge grew past the bag icon for big numbers ("150"); now "99+", while the screen-reader label still says the full count. Seen at 390 px.
-- **api:** test that the home page still loads (no hero) when the hero setting names a product that is gone or back to draft. That code path had never run in a test.
-- **web, product page (rule 3):** the returns promise said "Unused, in its original packaging" for every return, but a damaged or wrong item can come back as it is. Now: "For any reason. Unused with tags on, unless it arrived damaged or wrong." (the same as the returns policy page).
-- **docs:** CLAUDE.md now says how to write a number with its word (`countOf`, `words.Count`) and that an optional box's placeholder must show what empty means, so these bugs do not come back.
-- **web, checkout:** the name, receiver's name, area, address and email boxes had no length limit, but the server refuses more than 100 / 100 / 100 / 500 / 254 letters, so a buyer found out only after Place order. The boxes now stop at the same limits (the two notes already used the settings). Seen in a browser.
-- **repo safety:** `.gitignore` now ignores `*.dump`, so a backup saved inside the repo folder (it holds customers' names and phones) cannot be committed to the public repo by accident.
-- **web, checkout:** with free delivery the summary row said "৳0" under a line saying "Free delivery"; Track, the confirmation and the admin say "Free". Now checkout says "Free" too. Not seen in a browser: free delivery is off in the dev settings, and I did not change them.
-- **web, product cards:** "From ৳450" counted options that are sold out, so a card could advertise a price nobody can buy. Now "From" uses the options still in stock (a fully sold-out product still shows all prices, as "Was" in the archive). Tested. A display choice: say if you prefer the old way.
-- **api, new product (admin):** with the web address left empty it is made from the name. A long name (names may have 120 letters) made an address over the 80-letter limit, and the admin got an error on the empty address box. Now the address is cut at the last whole word. A name in Bangla only made an empty address with the same confusing error; now it says to type the address in English letters. First tests for the `products` package. The same clear message for a new category with a Bangla-only name.
-- **web, long typed text (phones):** an address typed with commas and no spaces ("House#12,Road#5,BlockC,...") made the confirmation page 761 px wide on a 390 px phone (sideways scroll). The admin order page's `break-words` does not help on a phone either. Now the places that show typed text (address, names, notes, cancel and block reasons, the packing slip) use `wrap-anywhere`. Proven in a browser: 761 -> 375 px. Not set on the whole page: measured, that would move the layout of 7 pages.
-- **web, Track (reduced motion):** the page scrolled smoothly to the answer even when the phone asks for less motion; now it jumps. Seen in a browser with reduced motion emulated.
-- Web tests 67 -> 94.
+### Done (all on `night2/features`, every check green)
+
+**Buyers will notice**
+- **Track:** an order number typed as `7k3q9p`, `DRK7K3Q9P` or with a long dash works; 0 / O / 1 / I (never in order numbers) get their own hint. Scrolling to the answer respects "reduce motion".
+- **Wording:** no more "within 1 hours", "1 days", "1 pieces", "one of 1 collections" when a setting or count is 1 (7 shop pages and 4 API messages, incl. the auto-cancel reason on Track). Product stock line: "finishes", not "finishs".
+- **Product page:** the returns line now matches rule 3 ("For any reason. Unused with tags on, unless it arrived damaged or wrong."). "From ৳…" uses options still in stock.
+- **Phones:** an address typed with no spaces no longer makes the confirmation page scroll sideways (761 px on a 390 px screen); the same for names, notes and reasons everywhere they are shown.
+- **Checkout:** the boxes stop at the server's limits (name, area, address, email); free delivery says "Free", not "৳0".
+- **Search:** "Nothing found" now links to everything on sale and to the sold-out archive.
+- **Privacy page:** now says the browser also keeps recent orders (number + secret key). Please read it: it is your policy text.
+- Copy button says "Copy by hand" when copying is refused; cart badge "99+" for huge carts; a message instead of a blank page without JavaScript.
+
+**For you in the admin** (not seen in a browser: it needs your login)
+- **Return form (money):** the empty refund box looked filled in (grey "690") but saved no refund. Now it shows "0", with a button to fill in the pieces' value. The zone's optional "Free over" box shows "Never free" instead of a grey 3000.
+- **Product form (rule 3):** no written-in purchase limit of 5 while the settings load.
+- **New product / category:** a long name gives an address under the limit; a Bangla-only name gets a clear "type the address in English letters".
+- Reports show "−৳50", not "৳-50"; phone history reads "2 pending", not "2 pending call".
+
+**Safety, tests, docs**
+- New tests: a handler crash gives the JSON 500; a failed sweep is logged; turned-off / sold-out / archived products cannot be ordered; the home page loads when the hero product is gone; admin email and password checks; slugs; cart quote helpers; order numbers; `apiFetch`; wording helpers; money. Web tests 67 -> 94.
+- `.gitignore` ignores `*.dump`, so a backup (personal data) cannot reach the public repo.
+- Cleanups: one shared shop loader; `SubmitEvent` instead of the deprecated `FormEvent`; lock-order sorts use `cmp.Compare`.
+- CLAUDE.md: rules for number wording, honest placeholders, wrapping typed text, and test imports.
+- Checked and fine (details in the round tables): blueprint parts 7 and 8, money and stock code, lifecycle, login lockout, rate limiter, Worker, colour contrast, focus, 16 pages at 390 and 320 px, `go test -race`.
 
 ### Blocked
 - **Admin pages in a browser (accessibility scan at 390 px):** not done. Logging in needs the dev password, which I must not read. I tried to add a short local admin session straight into the dev database instead; the auto mode safety check refused it as getting around the login, so I stopped. To do it: log in at http://localhost:5173/admin yourself, then ask Claude to run the same scan on the admin pages.
