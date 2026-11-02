@@ -64,6 +64,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | B | Race between the admin turning an option off and a buyer ordering it | Already safe: the stock update itself requires `is_active`; an archive only follows a sell-out. Added the missing refusal test |
 | E | Track page order number check: it allowed 0, O, 1 and I, which the server never makes, so such a typo got a slow "not found" | Fixed (above) |
 | G | Editor warnings: `FormEvent` deprecated in `@types/react` 19.3 ("doesn't actually exist", use `SubmitEvent`) | Replaced in 17 files, type check clean |
+| E | Odd input on the local API, read-only: `limit`/`offset` out of range, 5,000-character search, NUL byte, long slug, wrong JSON types, unknown field `pricePaisa`, 5,000 cart lines, a 4 MB body, a huge variant id | Every one is a clear 400, 404, 413 or 422 in the standard error shape. No task |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -87,3 +88,4 @@ Nothing yet.
 | 02:55 | Round B: refusal test for turned-off / sold-out / archived | Done, passes | 2495e96 |
 | 02:58 | Round E: order number help on Track (`features/orders/orderNumber.ts`, 6 tests) | Done, web checks pass (84 tests), seen in a browser | 5548290 |
 | 03:00 | Round G: `FormEvent` -> `SubmitEvent` | Done, web checks pass | 03a72e0 |
+| 03:03 | Round E: odd-input probes on the local API (GET and quote only, nothing written) | Clean | none |
