@@ -12,3 +12,9 @@ test('formatTaka: whole taka, paisa with 2 digits, Bangladeshi grouping', () => 
   assert.equal(formatTaka(100000000), '৳10,00,000')
   assert.equal(formatTaka(123456789), '৳12,34,567.89')
 })
+
+test('formatTaka: a negative amount has the minus before the taka sign', () => {
+  assert.equal(formatTaka(-5000), '−৳50')
+  assert.equal(formatTaka(-210050), '−৳2,100.50')
+  assert.equal(formatTaka(0), '৳0')
+})
