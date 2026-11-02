@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { AlertIcon, ClockIcon, PhoneIcon } from '../../../components/icons'
 import { FieldError, inputClass, textareaClass } from '../../../components/ui/Field'
 import { button, ghostButton } from '../../../components/ui/styles'
@@ -146,7 +146,7 @@ function ShipForm({ order, send, sending, error, cancelButton }: SendProps & { c
   const courierName = courier === 'Other' ? otherCourier.trim() : courier
   const ready = courierName !== '' && tracking.trim() !== ''
 
-  function onSubmit(e: FormEvent) {
+  function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     if (ready) send({ to: 'SHIPPED', courierName, trackingCode: tracking.trim() })
   }
@@ -240,7 +240,7 @@ function DeliverStep({ order, send, sending, error, cancelButton }: SendProps & 
 
 function CancelForm({ order, send, sending, error, onBack }: SendProps & { onBack: () => void }) {
   const [reason, setReason] = useState('')
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     if (await send({ to: 'CANCELLED', reason: reason.trim() })) onBack()
   }

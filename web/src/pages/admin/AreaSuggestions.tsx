@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { AdminPanel, FormMessage } from '../../components/admin/adminUi'
 import { Field, inputClass } from '../../components/ui/Field'
 import { Loaded } from '../../components/ui/LoadState'
@@ -88,7 +88,7 @@ function AddName({ district, areas, onChange }: { district: string; areas: Admin
   const [areaId, setAreaId] = useState('')
   const { run, busy, error } = useAction()
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     const list = await run(() => addSuggestion({ district, cityAreaId: areaId === '' ? null : Number(areaId), name }))
     if (list) {

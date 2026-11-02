@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { CopyButton } from '../components/order/CopyButton'
 import { OrderSummaryList, OrderTimeline } from '../components/order/OrderDetails'
@@ -106,7 +106,7 @@ export default function Track() {
     }
   }, [result.status])
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  function onSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     setSubmitted(true)
     if (errors.order) document.getElementById('t-order')?.focus()

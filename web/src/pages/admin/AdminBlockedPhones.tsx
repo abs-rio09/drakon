@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
 import { AdminPanel } from '../../components/admin/adminUi'
 import { AlertIcon } from '../../components/icons'
@@ -97,7 +97,7 @@ function BlockForm({ onChange }: { onChange: (p: BlockedPhone[]) => void }) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     setSending(true)
     setError(null)

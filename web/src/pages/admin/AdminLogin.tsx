@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { LogoContent } from '../../components/Logo'
 import { AlertIcon } from '../../components/icons'
@@ -24,7 +24,7 @@ export default function AdminLogin() {
 
   if (admin) return <Navigate to={from} replace />
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     if (!email.trim() || !password) {
       setError('Enter your email and password.')

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
 import { AdminPanel, FormMessage } from '../../components/admin/adminUi'
 import { PlusIcon, SearchIcon } from '../../components/icons'
@@ -100,7 +100,7 @@ function ZoneForm({ zone, onDone, onCancel }: { zone: AdminZone; onDone: (d: Del
   const freeOverPaisa = freeOver.trim() === '' ? null : parseTaka(freeOver)
   const valid = chargePaisa !== null && (freeOver.trim() === '' || freeOverPaisa !== null)
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     if (!valid) return
     const d = await run(() => updateZone(zone.id, { name, chargePaisa: chargePaisa ?? 0, freeOverPaisa, isActive: active }))
@@ -170,7 +170,7 @@ function NewZone({ onChange }: { onChange: (d: Delivery) => void }) {
   const { run, busy, error } = useAction()
   const chargePaisa = charge.trim() === '0' ? 0 : parseTaka(charge)
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     if (chargePaisa === null) return
     const d = await run(() => createZone({ code, name, chargePaisa, freeOverPaisa: null }))
@@ -296,7 +296,7 @@ function AreaForm({
   const { run, busy, error } = useAction()
   const key = area?.id ?? `new-${district}`
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     const d = await run(() =>
       area ? updateArea(area.id, { label, hint, zoneId, isActive: active }) : createArea({ district: district ?? '', label, hint, zoneId }),

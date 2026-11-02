@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
 import { AdminPanel, FormMessage } from '../../components/admin/adminUi'
 import { PlusIcon } from '../../components/icons'
@@ -96,7 +96,7 @@ function EditCategory({ category, onDone, onCancel }: { category: AdminCategory;
   const [active, setActive] = useState(category.isActive)
   const { run, busy, error } = useAction()
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     const c = await run(() => updateCategory(category.id, { name, image, isActive: active }))
     if (c) onDone(c)
@@ -143,7 +143,7 @@ function NewCategory({ onChange }: { onChange: (c: AdminCategory[]) => void }) {
   const [image, setImage] = useState('')
   const { run, busy, error } = useAction()
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     const c = await run(() => createCategory({ name, slug, image, isActive: true }))
     if (c) {

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { AdminPanel, FormMessage } from '../../../components/admin/adminUi'
 import { PlusIcon } from '../../../components/icons'
 import { Field, inputClass } from '../../../components/ui/Field'
@@ -111,7 +111,7 @@ function ImageForm({ product, image, onDone, onCancel }: { product: AdminProduct
   const { run, busy, error } = useAction()
   const key = image?.id ?? 'new'
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     const body = { url, thumbUrl, alt, shortName }
     const p = await run(() => (image ? updateImage(image.id, body) : addImage(product.id, body)))

@@ -1,4 +1,4 @@
-import { startTransition, useState, type FormEvent } from 'react'
+import { startTransition, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { CashIcon } from '../components/icons'
 import { Combobox } from '../components/ui/Combobox'
@@ -217,7 +217,7 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
   const area = selectedArea(delivery, form)
   const canOrder = problems.length === 0 && quoteIsCurrent && !placing
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
     if (placing) return // a second tap while the first order is being sent
     setSubmitted(true)

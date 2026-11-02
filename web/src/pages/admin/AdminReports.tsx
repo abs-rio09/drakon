@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
 import { AdminPanel, FormMessage, StatTile } from '../../components/admin/adminUi'
@@ -50,7 +50,7 @@ function Period({
   const [last, setLast] = useState(to)
   const wrongWay = first !== '' && last !== '' && first > last
 
-  function onSubmit(e: FormEvent) {
+  function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     if (first !== '' && last !== '' && !wrongWay) onChoose(first, last)
   }

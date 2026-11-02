@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { AdminPanel, FormMessage } from '../../../components/admin/adminUi'
 import { Field, textareaClass } from '../../../components/ui/Field'
 import { button, ghostButton } from '../../../components/ui/styles'
@@ -87,7 +87,7 @@ function BringBack({ product, onChange }: Props) {
   const [reason, setReason] = useState('')
   const { run, busy, error } = useAction()
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     const p = await run(() => reactivateProduct(product.id, reason))
     if (p) onChange(p)

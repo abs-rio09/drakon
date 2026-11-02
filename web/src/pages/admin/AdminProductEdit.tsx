@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { FormMessage, LimitedTag, ProductStatusBadge } from '../../components/admin/adminUi'
 import { Loaded } from '../../components/ui/LoadState'
@@ -79,7 +79,7 @@ function NewProduct({ categories, defaultLimit }: { categories: AdminCategory[];
   const { run, busy, error } = useAction()
   const navigate = useNavigate()
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     const p = await run(() => createProduct(cleanForm(form)))
     if (p) {

@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { AdminPanel, StatusBadge } from '../../components/admin/adminUi'
 import { BanIcon } from '../../components/icons'
@@ -235,7 +235,7 @@ function BlockPhone({ order, onChange }: { order: Order; onChange: ChangeHandler
     )
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     setSending(true)
     setError(null)
@@ -318,7 +318,7 @@ function NotePanel({ order, onChange }: { order: Order; onChange: ChangeHandler 
   const [error, setError] = useState<ApiError | null>(null)
   const dirty = note.trim() !== order.adminNote
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     setSending(true)
     setError(null)

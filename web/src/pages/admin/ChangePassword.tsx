@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { AdminPanel, FormMessage } from '../../components/admin/adminUi'
 import { Field, inputClass } from '../../components/ui/Field'
 import { button } from '../../components/ui/styles'
@@ -15,7 +15,7 @@ export function ChangePassword() {
   const [saved, setSaved] = useState(false)
   const { run, busy, error } = useAction()
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     setSaved(false)
     const different = next !== again

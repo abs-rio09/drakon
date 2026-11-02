@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { AdminPanel, FormMessage } from '../../components/admin/adminUi'
 import { Field, inputClass, textareaClass } from '../../components/ui/Field'
 import { button, ghostButton } from '../../components/ui/styles'
@@ -105,7 +105,7 @@ function ReturnForm({ answer, onDone, onCancel }: { answer: AdminOrderAnswer; on
     setPayer(r === 'COMPANY_FAULT' ? 'COMPANY' : 'CUSTOMER') // the return policy
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     if (!valid || refundPaisa === null) return
     const a = await run(() =>

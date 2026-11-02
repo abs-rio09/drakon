@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
 import { StatusBadge } from '../../components/admin/adminUi'
@@ -64,7 +64,7 @@ export default function AdminOrders() {
     setParams(p)
   }
 
-  function onSearch(e: FormEvent) {
+  function onSearch(e: SubmitEvent) {
     e.preventDefault()
     update({ q: search.trim() })
   }
