@@ -218,7 +218,7 @@ function Collections() {
           id="col-title"
           title="Shop by collection"
           intro={
-            cats.status === 'ready'
+            cats.status === 'ready' && categories.length > 1
               ? `Every piece belongs to one of ${categories.length} collections.`
               : 'Every piece belongs to one collection.'
           }

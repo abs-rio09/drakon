@@ -8,6 +8,7 @@ import { button, ghostButton } from '../../components/ui/styles'
 import { createCategory, getAdminCategories, reorderCategories, updateCategory } from '../../features/admin/adminApi'
 import type { AdminCategory } from '../../features/admin/types'
 import { useAction } from '../../features/admin/useAction'
+import { countOf } from '../../lib/text'
 import { clearApiCache, useApi } from '../../lib/useApi'
 
 // /admin/categories: create, rename, reorder, turn on/off. Never deleted.
@@ -44,7 +45,7 @@ function CategoryList({ categories, onChange }: { categories: AdminCategory[]; o
   }
 
   return (
-    <AdminPanel id="cats-h" title={`${categories.length} categories`}>
+    <AdminPanel id="cats-h" title={countOf(categories.length, 'category', 'categories')}>
       <ol className="flex flex-col divide-y divide-line">
         {categories.map((c, i) => (
           <li key={c.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
@@ -118,7 +119,7 @@ function EditCategory({ category, onDone, onCancel }: { category: AdminCategory;
           Shown in the shop
           {!active && category.productCount > 0 && (
             <span className="block text-caption text-ink-subtle">
-              Turned off, it leaves the menu and the collection tiles. Its {category.productCount} products stay as they are.
+              Turned off, it leaves the menu and the collection tiles. {category.productCount === 1 ? 'Its one product stays' : `Its ${category.productCount} products stay`} as they are.
             </span>
           )}
         </span>
