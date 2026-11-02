@@ -138,6 +138,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | E | Other forms against server limits: Track cancel reason, admin note, block reason, tracking code, admin cancel reason | All already have the server's limits |
 | E | Admin product form limits against `products/edit.go`, `variants.go`, `images.go` | All the same |
 | H | `scripts/smoke.sh` and `scripts/backup.sh` | Both careful. One safety net added: `*.dump` in `.gitignore` |
+| D | `SiteProvider`: no page shows before the settings and delivery charges arrive; slow-start line; error with Try again | Correct. No task |
+| G | Purchase limit in the browser: `QuickAdd` (one variant) and the product page count every variant of the product in the cart | Correct. The cart page's + only knows each variant's own maximum, so with two variants of one product a buyer can step into the "limit" warning (the server still refuses it). Fixing that needs the product's limit in the quote; purchase limit rules wait for you (`docs/NIGHT_LOG.md` question 4), so not changed |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -195,3 +197,4 @@ Nothing yet.
 | 03:15 | Round 3 E: checkout maxLength = server limits | Done, web checks pass, seen in a browser | 599002d |
 | 03:16 | Round 3 E: other forms' limits | Clean | none |
 | 03:16 | Round 3 H: scripts review; `*.dump` ignored | Done | 0689a8c |
+| 03:16 | Round 3 D, G: site loading; purchase limit in the browser | Clean; one note | none |
