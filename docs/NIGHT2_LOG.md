@@ -11,7 +11,9 @@ Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements
 - **web:** the cart's "which lines can still be ordered" and "lower to the maximum" logic is in a pure file with 6 tests.
 - **api:** tests for the admin email and new password checks (`make create-owner`, Admin > Settings).
 - **api:** a failed background sweep (auto-cancel, rule 4) is proven to be logged as an error; a quiet sweep logs nothing.
-- Web tests 67 -> 73.
+- **web:** tests for the form hint/error helper and the photo transition name.
+- **docs:** CLAUDE.md test-import rule now matches the code.
+- Web tests 67 -> 78.
 
 ### Blocked
 Nothing.
@@ -39,8 +41,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | 2 | web: move `splitItems` into a pure file and test it | It decides which cart lines can still be ordered (stock, rule 6) | Done |
 | 3 | api: tests for `auth.CheckEmail` | The real Owner account is made with it | Done |
 | 4 | api: test the sweep when one step fails (logged, next steps still run) | Rule 4 auto-cancel must keep running | Done |
-| 5 | web: tests for `describedBy` and `productPhotoName` | Small helpers used by every form and photo | |
-| 6 | docs: CLAUDE.md line on test imports is out of date (day log note) | `lib/catalog.ts` imports `./money.ts` at run time | |
+| 5 | web: tests for `describedBy` and `productPhotoName` | Small helpers used by every form and photo | Done |
+| 6 | docs: CLAUDE.md line on test imports is out of date (day log note) | `lib/catalog.ts` imports `./money.ts` at run time | Done |
 | 7 | Fresh Round A review: each customer and admin page against blueprint parts 7 and 8, small half-built details | | |
 
 ## Blocked
@@ -56,3 +58,5 @@ Nothing yet.
 | 02:35 | 2: `splitItems` and `quoteFixes` in `features/cart/quoteLines.ts`, 6 tests | Done, web checks pass (73 tests) | 055cc32 |
 | 02:36 | 3: tests for `CheckEmail`, `NormalizeEmail`, `CheckNewPassword` | Done | d31bf0f |
 | 02:37 | 4: sweep failure is logged; a quiet sweep logs nothing | Done | 0cb1279 |
+| 02:39 | 5: tests for `describedBy` and `productPhotoName` | Done, web checks pass (78 tests) | 988efbc |
+| 02:40 | 6: CLAUDE.md test-import line | Done | f1a2851 |
