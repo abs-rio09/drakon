@@ -165,6 +165,26 @@ func TestFeaturedAndHero(t *testing.T) {
 	}
 }
 
+// The hero setting is checked when the admin saves it, but the value lives
+// in the database: if it ever names a product the shop cannot show (removed
+// or back to DRAFT), the home page must still load, with no hero.
+func TestFeaturedWithAHeroThatIsGone(t *testing.T) {
+	for _, setup := range []string{
+		`UPDATE settings SET value = '"no-such-product"' WHERE key = 'home_hero_product_slug'`,
+		`UPDATE products SET status = 'DRAFT' WHERE slug = 'dragon-flame-playcard-set'`,
+	} {
+		s := newTestServer(t, true)
+		exec(t, setup)
+		status, body := do(t, s, http.MethodGet, "/api/products/featured", nil)
+		if status != 200 || body["hero"] != nil {
+			t.Fatalf("%s: got %d, hero %v; want 200 and no hero", setup, status, body["hero"])
+		}
+		if len(list(body, "products")) == 0 {
+			t.Errorf("%s: the featured products should still be there", setup)
+		}
+	}
+}
+
 func TestSoldOutArchive(t *testing.T) {
 	s := newTestServer(t, true)
 	status, body := do(t, s, http.MethodGet, "/api/sold-out", nil)
