@@ -13,6 +13,7 @@ import { zoneCharge } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import type { QuoteItem } from '../lib/types'
 import { loadCheckout } from './loadCheckout'
+import { countOf } from '../lib/text'
 
 // /cart — laid out from docs/design/screens/Cart.dc.html
 export default function Cart() {
@@ -113,7 +114,7 @@ export default function Cart() {
               </li>
               <li className="flex items-start gap-3">
                 <TruckIcon size={16} className="mt-0.5 shrink-0" />
-                We call you within {settings.codConfirmHours} hours to confirm before we ship.
+                We call you within {countOf(settings.codConfirmHours, 'hour')} to confirm before we ship.
               </li>
             </ul>
           </aside>

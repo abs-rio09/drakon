@@ -24,7 +24,7 @@ import {
 } from '../lib/catalog'
 import { zoneCharge } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
-import { pluralKind, shortDescription } from '../lib/text'
+import { countOf, pluralKind, shortDescription } from '../lib/text'
 import type { Product as ProductType, PublicSettings, Variant } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
@@ -413,7 +413,7 @@ function Promises({ product, settings }: { product: ProductType; settings: Publi
     },
     {
       icon: <ReturnIcon size={18} />,
-      title: `Returns within ${settings.returnDays} days`,
+      title: `Returns within ${countOf(settings.returnDays, 'day')}`,
       text: (
         <>
           Unused, in its original packaging.{' '}

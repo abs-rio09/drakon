@@ -3,6 +3,7 @@ import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { container, primaryButton } from '../components/ui/styles'
 import { useSite } from '../features/site/SiteContext'
+import { countOf } from '../lib/text'
 
 // /about — the brand story, from docs/brand-vision.md.
 const PEOPLE = ['Night workers', 'Dream chasers', 'Gamers', 'Coders', 'Creative minds', 'Silent hardworking people']
@@ -64,7 +65,7 @@ export default function About() {
             },
             {
               title: 'Easy to buy',
-              text: `Cash on Delivery across Bangladesh. We call you within ${settings.codConfirmHours} hours to confirm before we ship.`,
+              text: `Cash on Delivery across Bangladesh. We call you within ${countOf(settings.codConfirmHours, 'hour')} to confirm before we ship.`,
             },
           ].map((item) => (
             <div key={item.title} className="flex flex-col gap-3 border-t border-line pt-6">

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { pluralKind, shortDescription } from './text.ts'
+import { countOf, pluralKind, shortDescription } from './text.ts'
 
 test('shortDescription: one line, at most 160 letters, cut at a word', () => {
   assert.equal(shortDescription('  A  deck\nof cards. '), 'A deck of cards.')
@@ -26,4 +26,12 @@ test('pluralKind: the plural of a variant kind in lower case', () => {
     ['', 'options'],
   ]
   for (const [kind, want] of cases) assert.equal(pluralKind(kind), want, kind)
+})
+
+test('countOf: singular only for exactly 1', () => {
+  assert.equal(countOf(1, 'hour'), '1 hour')
+  assert.equal(countOf(48, 'hour'), '48 hours')
+  assert.equal(countOf(0, 'day'), '0 days')
+  assert.equal(countOf(1, 'piece'), '1 piece')
+  assert.equal(countOf(2, 'box', 'boxes'), '2 boxes')
 })

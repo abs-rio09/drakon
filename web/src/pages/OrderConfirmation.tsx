@@ -11,6 +11,7 @@ import { statusLabel } from '../lib/orderStatus'
 import type { OrderView } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import type { JustPlacedState } from './Checkout'
+import { countOf } from '../lib/text'
 
 // /order/:number — the confirmation after ordering (Confirmation.dc.html).
 // Right after checkout the order comes with the navigation. Later visits
@@ -105,7 +106,7 @@ function Confirmation({ order, deliverTo, justPlaced = false }: ConfirmationProp
           </h2>
           <ol className="flex flex-col border-t border-line">
             <NextStep n={1} title="We call to confirm" done={order.status !== 'PENDING'}>
-              Within {order.codConfirmHours} hours{deliverTo ? `, on ${deliverTo.phone}` : ''}. If we cannot reach you, the
+              Within {countOf(order.codConfirmHours, 'hour')}{deliverTo ? `, on ${deliverTo.phone}` : ''}. If we cannot reach you, the
               order is cancelled automatically.
             </NextStep>
             <NextStep n={2} title="We pack and ship it" done={order.status === 'SHIPPED' || order.status === 'DELIVERED'}>

@@ -12,6 +12,7 @@ import { metaLine, priceLabel, stockFact } from '../lib/catalog'
 import { zoneCharge } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import { useApi } from '../lib/useApi'
+import { countOf } from '../lib/text'
 
 // Every product on sale, for the collection counts (the shop has under 100).
 const loadShop = () => getProducts({ limit: 100 })
@@ -149,7 +150,7 @@ function CurrentDrop() {
           title="The current drop"
           intro={
             featured.status === 'ready'
-              ? `${products.length} pieces on sale now. Limited runs never come back once they sell out.`
+              ? `${countOf(products.length, 'piece')} on sale now. Limited runs never come back once they sell out.`
               : 'Limited runs never come back once they sell out.'
           }
           action={

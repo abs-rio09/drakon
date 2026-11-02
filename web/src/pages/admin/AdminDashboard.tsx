@@ -9,6 +9,7 @@ import { formatPhone, telHref, timeLeft } from '../../features/admin/format'
 import type { CallListRow, Dashboard, LowStock } from '../../features/admin/types'
 import { formatTaka } from '../../lib/money'
 import { useApi } from '../../lib/useApi'
+import { countOf } from '../../lib/text'
 
 // /admin: today's call list first (the daily work), then the numbers.
 export default function AdminDashboard() {
@@ -30,7 +31,7 @@ export default function AdminDashboard() {
 
 function CallList({ rows, hours }: { rows: CallListRow[]; hours: number }) {
   return (
-    <AdminPanel id="calls-h" title="To call today" aside={`Unconfirmed orders cancel after ${hours} hours`}>
+    <AdminPanel id="calls-h" title="To call today" aside={`Unconfirmed orders cancel after ${countOf(hours, 'hour')}`}>
       {rows.length === 0 ? (
         <p className="text-body text-ink-muted">Nobody is waiting for a call. Well done.</p>
       ) : (

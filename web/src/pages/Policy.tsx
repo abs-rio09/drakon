@@ -4,6 +4,7 @@ import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { container, inlineLink } from '../components/ui/styles'
 import { useSite } from '../features/site/SiteContext'
+import { countOf } from '../lib/text'
 
 // Return / Terms / Privacy. The text is a PLACEHOLDER until Abu Bakkar Siddik
 // writes the real policies; the numbers come from settings, not from here.
@@ -35,7 +36,7 @@ export function ReturnsPolicy() {
   return (
     <PolicyPage
       title="Returns and refunds"
-      intro={`You can return any order within ${days} days of delivery, for any reason.`}
+      intro={`You can return any order within ${countOf(days, 'day')} of delivery, for any reason.`}
       sections={[
         {
           heading: 'How to return',
@@ -44,7 +45,7 @@ export function ReturnsPolicy() {
               <Link to="/contact" className={inlineLink}>
                 Contact us
               </Link>{' '}
-              within {days} days of delivery with your order number and the phone number you ordered with. We arrange the
+              within {countOf(days, 'day')} of delivery with your order number and the phone number you ordered with. We arrange the
               pickup or tell you where to send it.
             </p>
           ),
@@ -88,7 +89,7 @@ export function TermsPolicy() {
             <>
               <p>All orders are Cash on Delivery. You pay the courier in cash when the parcel arrives.</p>
               <p>
-                We call you within {hours} hours to confirm your order. Orders we cannot confirm in that time are cancelled
+                We call you within {countOf(hours, 'hour')} to confirm your order. Orders we cannot confirm in that time are cancelled
                 automatically.
               </p>
             </>

@@ -16,3 +16,10 @@ export function pluralKind(kind: string): string {
   if (/[^aeiou]y$/.test(w)) return w.slice(0, -1) + 'ies'
   return w + 's'
 }
+
+// A number with its word, singular for exactly 1: countOf(1, 'hour') is
+// "1 hour", countOf(48, 'hour') is "48 hours". The admin can set the hours
+// and days in Admin > Settings down to 1.
+export function countOf(n: number, singular: string, plural = singular + 's'): string {
+  return `${n} ${n === 1 ? singular : plural}`
+}

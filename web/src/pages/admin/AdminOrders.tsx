@@ -12,6 +12,7 @@ import type { AdminOrderRow, OrderStatus } from '../../features/admin/types'
 import { formatDateTime } from '../../lib/dates'
 import { formatTaka } from '../../lib/money'
 import { useApi } from '../../lib/useApi'
+import { countOf } from '../../lib/text'
 
 const pageSize = 50
 
@@ -74,7 +75,7 @@ export default function AdminOrders() {
     <>
       <AdminPageHeader
         title="Orders"
-        intro={`Call every new order to confirm it.${hours ? ` Unconfirmed orders cancel after ${hours} hours.` : ''}`}
+        intro={`Call every new order to confirm it.${hours ? ` Unconfirmed orders cancel after ${countOf(hours, 'hour')}.` : ''}`}
         actions={
           <form role="search" onSubmit={onSearch} className="relative w-full sm:w-80">
             <label htmlFor="o-search" className="sr-only">

@@ -6,6 +6,7 @@ import { PageMeta } from '../components/ui/PageMeta'
 import { container, inlineLink, textLink } from '../components/ui/styles'
 import { contact } from '../mocks/contact'
 import { useSite } from '../features/site/SiteContext'
+import { countOf } from '../lib/text'
 
 // /contact — how to reach Drakon. The details are placeholders in
 // src/mocks/contact.ts until Abu Bakkar Siddik decides them.
@@ -67,7 +68,7 @@ export default function Contact() {
           <div className="flex flex-col gap-1 border-b border-line py-4">
             <dt className="text-body font-medium text-ink-strong">I want to return something</dt>
             <dd className="text-body text-ink-muted">
-              Contact us within {settings.returnDays} days of delivery with your order number. See the{' '}
+              Contact us within {countOf(settings.returnDays, 'day')} of delivery with your order number. See the{' '}
               <Link to="/policies/returns" className={inlineLink}>
                 return policy
               </Link>
@@ -77,7 +78,7 @@ export default function Contact() {
           <div className="flex flex-col gap-1 border-b border-line py-4">
             <dt className="text-body font-medium text-ink-strong">When will you call me?</dt>
             <dd className="text-body text-ink-muted">
-              Within {settings.codConfirmHours} hours of your order, to confirm it before we ship.
+              Within {countOf(settings.codConfirmHours, 'hour')} of your order, to confirm it before we ship.
             </dd>
           </div>
         </dl>

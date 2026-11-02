@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { button, inlineLink, panel } from '../../components/ui/styles'
 import { formatTaka } from '../../lib/money'
 import type { Problem, QuoteItem } from '../../lib/types'
+import { countOf } from '../../lib/text'
 
 // Parts of the checkout page (Checkout.tsx), moved here unchanged to keep
 // that file shorter: the delivery line, form sections, choice cards, the
@@ -166,7 +167,7 @@ export function OrderSummary(props: OrderSummaryProps) {
 
       <div className="flex flex-col gap-3 border-t border-line pt-6 text-caption text-ink-subtle">
         <p>
-          We call you within {codConfirmHours} hours to confirm. Orders we cannot confirm are cancelled
+          We call you within {countOf(codConfirmHours, 'hour')} to confirm. Orders we cannot confirm are cancelled
           automatically.
         </p>
         <p>
