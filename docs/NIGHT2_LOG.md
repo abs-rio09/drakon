@@ -31,6 +31,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web:** with JavaScript turned off the page was blank; now one sentence says the shop needs JavaScript.
 - **web, header:** the cart badge grew past the bag icon for big numbers ("150"); now "99+", while the screen-reader label still says the full count. Seen at 390 px.
 - **api:** test that the home page still loads (no hero) when the hero setting names a product that is gone or back to draft. That code path had never run in a test.
+- **web, product page (rule 3):** the returns promise said "Unused, in its original packaging" for every return, but a damaged or wrong item can come back as it is. Now: "For any reason. Unused with tags on, unless it arrived damaged or wrong." (the same as the returns policy page).
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -38,6 +39,8 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 
 ### Questions for Abu Bakkar Siddik
 1. **Return days = 0.** Admin > Settings allows `return_days` from 0 to 30. At 0 the returns policy, Contact and the product page would promise "returns within 0 days of delivery", and the admin could never record a return. Should 0 mean "no returns" (and the pages say so), or should the lowest value be 1? Recommended: lowest value 1, because blueprint rule 3 says returns are always taken. Not changed tonight.
+
+2. **Placeholder text in product details.** The sample catalogue (`api/db/seed/dev_seed.sql`) has details like "[size in mm]", "[Paper weight and finish]" and "[Add the story of the Dragon Flame artwork...]". On the dev site buyers would read them as they are. If the live catalogue was loaded from the same file, the live product pages show them too. I did not look at the live site (tonight's rules). Please check the live product pages, and replace the text in Admin > Products.
 
 The open questions in `docs/NIGHT_LOG.md` (6) and `docs/DAY_LOG.md` (4) are still open and are not touched tonight.
 
@@ -125,6 +128,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | C | Header cart badge with 150 pieces | Spilled past the icon. Now "99+" |
 | B | Last untested Go branch from the coverage scan (`isNotFound` in the featured handler) | Test added; passes |
 | C | Cart stepper buttons are 42 px tall inside a 44 px group (border included) | Matches the design's 44 px controls. Left as it is |
+| H | Proofread the visible text of home, about, contact, the 3 policies, a product, cart and checkout at 390 px | The product page's return line contradicted rule 3. Fixed. Sample product details hold [placeholders] (question 2) |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -177,3 +181,4 @@ Nothing yet.
 | 03:11 | Round 3 D: noscript message | Done, build passes | 28b56da |
 | 03:12 | Round 3 C: cart badge 99+ | Done, web checks pass, seen in a browser | 8b4c461 |
 | 03:12 | Round 3 B: featured with a missing hero | Done, Go tests pass | bf655a1 |
+| 03:14 | Round 3 H: proofread; product return line | Done, web checks pass, text seen in a browser | 6d90566 |
