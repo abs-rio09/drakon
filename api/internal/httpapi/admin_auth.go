@@ -8,6 +8,7 @@ import (
 
 	"github.com/abs-rio09/drakon/api/internal/auth"
 	"github.com/abs-rio09/drakon/api/internal/settings"
+	"github.com/abs-rio09/drakon/api/internal/words"
 )
 
 // adminCookie holds the session token. Path=/api/admin: the browser sends
@@ -131,8 +132,8 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) error 
 	sess, err := auth.Login(r.Context(), s.pool, in.Email, in.Password, s.now())
 	if errors.Is(err, auth.ErrInvalidLogin) {
 		return errorf(http.StatusUnauthorized, "INVALID_LOGIN",
-			"Wrong email or password. After %d wrong tries in a row, login pauses for %d minutes.",
-			set.LoginMaxFailures, set.LoginLockoutMinutes)
+			"Wrong email or password. After %d wrong tries in a row, login pauses for %s.",
+			set.LoginMaxFailures, words.Count(set.LoginLockoutMinutes, "minute"))
 	}
 	if err != nil {
 		return err

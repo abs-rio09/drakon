@@ -372,3 +372,17 @@ func TestRunAndLogSaysWhatChanged(t *testing.T) {
 		t.Errorf("an empty sweep should log nothing, got: %q", logs.String())
 	}
 }
+
+// With the lowest setting (1 hour) the reason the buyer reads on Track is
+// still good English.
+func TestAutoCancelReasonWithOneHour(t *testing.T) {
+	s := setup(t)
+	exec(t, "UPDATE settings SET value = '1' WHERE key = 'cod_confirm_hours'")
+	number := placeOrder(t, "01712345603", "BALL-5", 1, now.Add(-2*time.Hour))
+	if _, err := s.RunOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if r := queryString(t, "SELECT cancel_reason FROM orders WHERE order_number = $1", number); r != "Not confirmed by phone within 1 hour" {
+		t.Errorf("reason = %q, want \"... within 1 hour\"", r)
+	}
+}

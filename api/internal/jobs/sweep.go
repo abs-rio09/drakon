@@ -25,6 +25,7 @@ import (
 	"github.com/abs-rio09/drakon/api/internal/db"
 	"github.com/abs-rio09/drakon/api/internal/orders"
 	"github.com/abs-rio09/drakon/api/internal/settings"
+	"github.com/abs-rio09/drakon/api/internal/words"
 )
 
 // Interval between sweeps while the server is awake.
@@ -67,7 +68,7 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 		return res, err
 	}
 	var failed []error
-	reason := fmt.Sprintf("Not confirmed by phone within %d hours", set.CodConfirmHours)
+	reason := "Not confirmed by phone within " + words.Count(set.CodConfirmHours, "hour")
 	onlyPending := func(st db.OrderStatus) bool { return st == db.OrderStatusPENDING }
 	for _, id := range ids {
 		var cancelled bool
@@ -99,7 +100,7 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 		for _, productID := range archived {
 			if err := qtx.InsertProductEvent(ctx, db.InsertProductEventParams{
 				ProductID: productID, Type: db.ProductEventTypeARCHIVE, Actor: db.ActorTypeSYSTEM,
-				Reason:   fmt.Sprintf("Sold out for more than %d days", set.ArchiveAfterDays),
+				Reason:   "Sold out for more than " + words.Count(set.ArchiveAfterDays, "day"),
 				OldValue: &old, NewValue: &next, At: now,
 			}); err != nil {
 				return err

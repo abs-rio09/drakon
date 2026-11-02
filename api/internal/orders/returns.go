@@ -16,6 +16,7 @@ import (
 
 	"github.com/abs-rio09/drakon/api/internal/db"
 	"github.com/abs-rio09/drakon/api/internal/settings"
+	"github.com/abs-rio09/drakon/api/internal/words"
 )
 
 // Returns (docs/blueprint.md, part 2 rule 3):
@@ -151,8 +152,8 @@ func RecordReturn(ctx context.Context, pool *pgxpool.Pool, number string, in Ret
 		deadline := locked.DeliveredAt.Add(time.Duration(set.ReturnDays) * 24 * time.Hour)
 		if now.After(deadline) {
 			return &ReturnError{Code: "RETURN_WINDOW_OVER", Message: fmt.Sprintf(
-				"Returns are open for %d days after delivery. This order was delivered on %s.",
-				set.ReturnDays, locked.DeliveredAt.In(time.FixedZone("BST", 6*3600)).Format("2 Jan 2006"))}
+				"Returns are open for %s after delivery. This order was delivered on %s.",
+				words.Count(set.ReturnDays, "day"), locked.DeliveredAt.In(time.FixedZone("BST", 6*3600)).Format("2 Jan 2006"))}
 		}
 
 		// Pieces: never more than bought, minus what came back before.
