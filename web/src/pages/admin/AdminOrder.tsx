@@ -151,7 +151,8 @@ function phoneHistoryText(order: Order) {
   const h = order.phoneHistory
   const parts = (['DELIVERED', 'PENDING', 'CONFIRMED', 'SHIPPED', 'CANCELLED'] as const)
     .filter((s) => h[s])
-    .map((s) => `${h[s]} ${statusNames[s].toLowerCase()}`)
+    // "2 pending", not "2 pending call" (the status name is a label, not a count word).
+    .map((s) => `${h[s]} ${s === 'PENDING' ? 'pending' : statusNames[s].toLowerCase()}`)
   if (parts.length === 0) return 'First order from this phone'
   const total = Object.values(h).reduce((a, b) => a + (b ?? 0), 0)
   return `${total} other ${total === 1 ? 'order' : 'orders'}: ${parts.join(', ')}`
