@@ -13,6 +13,8 @@ Started 02:33. Starting point green: go build, vet, test (82.4% of Go statements
 - **api:** a failed background sweep (auto-cancel, rule 4) is proven to be logged as an error; a quiet sweep logs nothing.
 - **web:** tests for the form hint/error helper and the photo transition name.
 - **docs:** CLAUDE.md test-import rule now matches the code.
+- **api:** the sorts that set the stock lock order use `cmp.Compare` (no overflow possible).
+- **Review:** blueprint parts 7 and 8, money and stock code, validation and docs re-checked: nothing missing. `go test -race` clean.
 - Web tests 67 -> 78.
 
 ### Blocked
@@ -43,7 +45,18 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | 4 | api: test the sweep when one step fails (logged, next steps still run) | Rule 4 auto-cancel must keep running | Done |
 | 5 | web: tests for `describedBy` and `productPhotoName` | Small helpers used by every form and photo | Done |
 | 6 | docs: CLAUDE.md line on test imports is out of date (day log note) | `lib/catalog.ts` imports `./money.ts` at run time | Done |
-| 7 | Fresh Round A review: each customer and admin page against blueprint parts 7 and 8, small half-built details | | |
+| 7 | Fresh Round A review: each customer and admin page against blueprint parts 7 and 8, small half-built details | | Done: no gaps found |
+
+## Round 1 (A to H), fresh pass
+
+| Round | What I checked | Result |
+|---|---|---|
+| A | Blueprint parts 7 and 8 against the code: COD payment COLLECTED on delivery, call list with time left, returns put resellable pieces back, variant buttons off at 0 stock, "Out of stock" for ordinary products, "Sold out, never restocked" for archived runs, the confirmation's "we call within N hours" from settings | All built. No task |
+| B | Every API route appears in at least one Go test | Yes. Untested pure helpers got tests (tasks 1 to 5) |
+| E | Settings bounds (`settings/rules.go`), checkout requires an active area and zone, cart line bounds | All checked on the server. No task |
+| G | Careful read of `orders/place.go` and `orders/quote.go` (money and stock) | Correct. One cleanup: the lock-order sorts subtracted ids; now `cmp.Compare` |
+| H | Every route is in `docs/api.md` | Yes (admin paths use the `$A` shorthand) |
+| - | `go test -race ./...` | Clean |
 
 ## Blocked
 
@@ -60,3 +73,5 @@ Nothing yet.
 | 02:37 | 4: sweep failure is logged; a quiet sweep logs nothing | Done | 0cb1279 |
 | 02:39 | 5: tests for `describedBy` and `productPhotoName` | Done, web checks pass (78 tests) | 988efbc |
 | 02:40 | 6: CLAUDE.md test-import line | Done | f1a2851 |
+| 02:47 | 7: fresh Round A review | No gaps found | none |
+| 02:50 | Rounds B, E, G, H checks; `go test -race` | Clean; one cleanup | 7f9f723 |
