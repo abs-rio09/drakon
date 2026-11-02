@@ -96,6 +96,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | C | All 15 public pages at 320 px (the smallest phones): sideways scroll, text cut off inside its box | No sideways scroll anywhere. The only "cut off" text is the screen-reader-only labels (`sr-only`), as intended. No task |
 | D | Empty states in the browser: no search results, empty search, empty cart, checkout with an empty cart, an unknown order number on `/order/...`, an unknown product and collection | All say what happened and offer a next step, except search. Fixed (above) |
 | G | Duplicate code: three copies of the shop's first-page loader sharing one cache key | Made one. Home, shop, a collection and the archive seen loading in a browser |
+| F | API answer sizes the shop downloads: all products on sale 9 KB (7 products), featured 7 KB, delivery areas 14 KB, the rest under 2 KB. Go does not gzip; Cloudflare compresses at the edge | Fine at this size. No task |
+| G | One-off "1 item / 2 items" helpers in 10 places | All already correct; changing them would be churn. Left as they are |
 | G | Checkout submit: a second tap is ignored, a 409 refreshes the quote, server field errors land on the fields, the cart is emptied and the page changes in one step | Correct. No task |
 
 ## Blocked
@@ -135,3 +137,4 @@ Nothing yet.
 | 03:02 | Round 2 C: 15 pages at 320 px | Clean | none |
 | 03:04 | Round 2 D: empty states; next steps on an empty search | Done, web checks pass, seen in a browser | 0828ef2 |
 | 03:05 | Round 2 G: one shared shop loader | Done, web checks pass (93 tests), seen in a browser | b942f88 |
+| 03:06 | Round 2 F, G checks | Clean | none |
