@@ -139,6 +139,8 @@ function Facts() {
 function CurrentDrop() {
   const featured = useApi('featured', getFeatured)
   const products = featured.data?.products ?? []
+  // No piece in the drop: leave the section out instead of an empty grid.
+  if (featured.status === 'ready' && products.length === 0) return null
   return (
     <section id="featured" aria-labelledby="drop-title" className={sectionPadding}>
       <div className={container + ' flex flex-col gap-14'}>
@@ -147,7 +149,7 @@ function CurrentDrop() {
           title="The current drop"
           intro={
             featured.status === 'ready'
-              ? `${countOf(products.length, 'piece')} on sale now. Limited runs never come back once they sell out.`
+              ? `${countOf(products.length, 'piece')} in this drop. Limited runs never come back once they sell out.`
               : 'Limited runs never come back once they sell out.'
           }
           action={
