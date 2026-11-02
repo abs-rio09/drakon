@@ -485,6 +485,37 @@ func TestPlaceOrderRefusesDraftProduct(t *testing.T) {
 	}
 }
 
+// A variant the admin turned off, and a run that sold out or is in the
+// archive, cannot be ordered, even with an old cart. Nothing is written and
+// the stock does not move.
+func TestPlaceOrderRefusesTurnedOffAndSoldOut(t *testing.T) {
+	cases := []struct {
+		name, setup string
+	}{
+		{"variant turned off", "UPDATE product_variants SET is_active = false WHERE sku = 'BALL-5'"},
+		{"product sold out", "UPDATE products SET status = 'SOLD_OUT', sold_out_at = now() WHERE slug = 'night-striker-football'"},
+		{"product archived", "UPDATE products SET status = 'ARCHIVED', sold_out_at = now(), archived_at = now() WHERE slug = 'night-striker-football'"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := newTestServer(t, true)
+			ball := variantID(t, "BALL-5")
+			stockBefore := queryInt(t, "SELECT stock FROM product_variants WHERE id = $1", ball)
+			exec(t, c.setup)
+			status, res := do(t, s, http.MethodPost, "/api/orders", orderBody(t, "01712345678", line(ball, 1)))
+			if status != http.StatusConflict || errorCode(res) != "UNAVAILABLE" {
+				t.Fatalf("got %d %v", status, res)
+			}
+			if n := queryInt(t, "SELECT count(*) FROM orders"); n != 0 {
+				t.Errorf("%d orders written, want 0", n)
+			}
+			if got := queryInt(t, "SELECT stock FROM product_variants WHERE id = $1", ball); got != stockBefore {
+				t.Errorf("stock %d -> %d, want unchanged", stockBefore, got)
+			}
+		})
+	}
+}
+
 // Bangla names and addresses are stored exactly, length limits count
 // letters (not bytes: one Bangla letter is 3 bytes), and the admin search
 // finds a Bangla name.
