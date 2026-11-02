@@ -25,7 +25,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - Reports show "−৳50", not "৳-50"; phone history reads "2 pending", not "2 pending call".
 
 **Safety, tests, docs**
-- New tests: a handler crash gives the JSON 500; a failed sweep is logged; turned-off / sold-out / archived products cannot be ordered; the home page loads when the hero product is gone; admin email and password checks; slugs; cart quote helpers; order numbers; `apiFetch`; wording helpers; money. Web tests 67 -> 94.
+- New tests: a handler crash gives the JSON 500; a failed sweep is logged; turned-off / sold-out / archived products cannot be ordered; the home page loads when the hero product is gone; every admin list is `[]` on an empty database (launch day); admin email and password checks; slugs; cart quote helpers; order numbers; `apiFetch`; wording helpers; money. Web tests 67 -> 94.
 - `.gitignore` ignores `*.dump`, so a backup (personal data) cannot reach the public repo.
 - Cleanups: one shared shop loader; `SubmitEvent` instead of the deprecated `FormEvent`; lock-order sorts use `cmp.Compare`.
 - CLAUDE.md: rules for number wording, honest placeholders, wrapping typed text, and test imports.
@@ -240,3 +240,4 @@ Nothing yet.
 | 03:37 | Round 3 C: reduced-motion scroll on Track | Done, web checks pass, seen in a browser | 15e1d89 |
 | 03:38 | Regression scan, 16 pages at 390 and 320 px | All clean | none |
 | 03:39 | Round 3 B, G: empty answers; admin forms | Clean | none |
+| 03:40 | Round 3 B: admin lists empty = [] test | Done, passes | 32449f8 |
