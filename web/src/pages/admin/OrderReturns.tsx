@@ -97,6 +97,8 @@ function ReturnForm({ answer, onDone, onCancel }: { answer: AdminOrderAnswer; on
   const chosen = o.items.filter((it) => (qty[it.id] ?? 0) > 0)
   const itemsValue = chosen.reduce((sum, it) => sum + it.unitPricePaisa * (qty[it.id] ?? 0), 0)
   const maxRefund = o.totalPaisa - o.refundedPaisa
+  // An empty box is 0 (no refund). Its placeholder is "0", not the pieces' value: a grey "690"
+  // looked like an amount already filled in, and saving it recorded no refund.
   const refundPaisa = refund.trim() === '' || refund.trim() === '0' ? 0 : parseTaka(refund)
   const valid = chosen.length > 0 && refundPaisa !== null && refundPaisa <= maxRefund && note.trim().length >= 5 && (reason === 'COMPANY_FAULT' || condition)
 
@@ -216,7 +218,18 @@ function ReturnForm({ answer, onDone, onCancel }: { answer: AdminOrderAnswer; on
           error={f.refundPaisa ?? (refundPaisa !== null && refundPaisa > maxRefund ? `At most ${formatTaka(maxRefund)}.` : undefined)}
           hint={`Pieces: ${formatTaka(itemsValue)}. At most ${formatTaka(maxRefund)}. 0 = no refund.`}
         >
-          <input id="ret-refund" inputMode="decimal" value={refund} onChange={(e) => setRefund(e.target.value)} placeholder={itemsValue ? takaInput(itemsValue) : '0'} className={inputClass + ' tabular-nums'} />
+          <div className="flex flex-col gap-1">
+            <input id="ret-refund" inputMode="decimal" value={refund} onChange={(e) => setRefund(e.target.value)} placeholder="0" className={inputClass + ' tabular-nums'} />
+            {refund.trim() === '' && itemsValue > 0 && itemsValue <= maxRefund && (
+              <button
+                type="button"
+                onClick={() => setRefund(takaInput(itemsValue))}
+                className="min-h-11 self-start text-caption text-ink-muted underline underline-offset-4 hover:text-ink-strong"
+              >
+                Fill in the pieces' value, {formatTaka(itemsValue)}
+              </button>
+            )}
+          </div>
         </Field>
         {refundPaisa !== null && refundPaisa > 0 && (
           <>
