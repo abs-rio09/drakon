@@ -32,6 +32,7 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 - **web, header:** the cart badge grew past the bag icon for big numbers ("150"); now "99+", while the screen-reader label still says the full count. Seen at 390 px.
 - **api:** test that the home page still loads (no hero) when the hero setting names a product that is gone or back to draft. That code path had never run in a test.
 - **web, product page (rule 3):** the returns promise said "Unused, in its original packaging" for every return, but a damaged or wrong item can come back as it is. Now: "For any reason. Unused with tags on, unless it arrived damaged or wrong." (the same as the returns policy page).
+- **docs:** CLAUDE.md now says how to write a number with its word (`countOf`, `words.Count`) and that an optional box's placeholder must show what empty means, so these bugs do not come back.
 - Web tests 67 -> 93.
 
 ### Blocked
@@ -129,6 +130,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | B | Last untested Go branch from the coverage scan (`isNotFound` in the featured handler) | Test added; passes |
 | C | Cart stepper buttons are 42 px tall inside a 44 px group (border included) | Matches the design's 44 px controls. Left as it is |
 | H | Proofread the visible text of home, about, contact, the 3 policies, a product, cart and checkout at 390 px | The product page's return line contradicted rule 3. Fixed. Sample product details hold [placeholders] (question 2) |
+| H | Admin page text (from the source, as the pages cannot be opened) | Clean |
+| B | Cloudflare Worker (`web/worker/index.ts`): strips visitor-sent proxy headers, keeps cookies, does not follow redirects, answers the API error shape when Render is down | Correct. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -182,3 +185,4 @@ Nothing yet.
 | 03:12 | Round 3 C: cart badge 99+ | Done, web checks pass, seen in a browser | 8b4c461 |
 | 03:12 | Round 3 B: featured with a missing hero | Done, Go tests pass | bf655a1 |
 | 03:14 | Round 3 H: proofread; product return line | Done, web checks pass, text seen in a browser | 6d90566 |
+| 03:14 | Round 3 H: CLAUDE.md notes; admin text; Worker review | Done | 463a6f4 |
