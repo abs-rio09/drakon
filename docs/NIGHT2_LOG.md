@@ -81,6 +81,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | H | Proofread every user-facing API message (about 150) | Clear and consistent. One out-of-date code comment fixed |
 | - | Extra linters (`staticcheck`, stricter `oxlint` groups) | Not run: the auto mode safety check refused to download or run outside tools. Only the project's own checks were used |
 | H | Search engines: unknown product, unknown category and the 404 page are `noindex`; search, cart, checkout and track are `noindex` | Correct. No task |
+| D | Every page that loads data (12 admin, 6 shop) handles loading and error states (`Loaded` or a status check) | Yes. No task |
+| B | Admin API helper URLs (`features/admin/adminApi.ts`): ids are numbers, order numbers and query values are encoded | Safe. No task |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -115,3 +117,4 @@ Nothing yet.
 | 02:59 | Round G: negative money text; time zone check | Done, web checks pass (92 tests) | a680d04 |
 | 03:00 | Round H: message proofread, SEO check | One comment fixed | e2aef74 |
 | 03:00 | Round C: admin pages in a browser | Blocked (needs a login; see Blocked) | none |
+| 03:01 | Rounds B, D: admin URLs, page states | Clean | none |
