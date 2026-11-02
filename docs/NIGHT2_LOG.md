@@ -56,6 +56,8 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | E | Settings bounds (`settings/rules.go`), checkout requires an active area and zone, cart line bounds | All checked on the server. No task |
 | G | Careful read of `orders/place.go` and `orders/quote.go` (money and stock) | Correct. One cleanup: the lock-order sorts subtracted ids; now `cmp.Compare` |
 | H | Every route is in `docs/api.md` | Yes (admin paths use the `$A` shorthand) |
+| F | Indexes for every query on the order path (phone, status + date, order items, payments, history, stock book) | All there; the day run measured them with 20,000 orders. No task |
+| C, D | Browser at 390 px on the dev database (no order placed): a saved cart with 5 of a limit-2 option, an option at 0 stock, and an unknown id | Cart lowered 5 to 2, dropped the unknown id, listed the empty option as sold out; checkout shows the same; no sideways scroll, no console warnings. This checks task 2 in a real browser |
 | - | `go test -race ./...` | Clean |
 
 ## Blocked
@@ -75,3 +77,4 @@ Nothing yet.
 | 02:40 | 6: CLAUDE.md test-import line | Done | f1a2851 |
 | 02:47 | 7: fresh Round A review | No gaps found | none |
 | 02:50 | Rounds B, E, G, H checks; `go test -race` | Clean; one cleanup | 7f9f723 |
+| 02:52 | Browser check of task 2 (cart and checkout, 390 px); Round F indexes | Passed | none |
