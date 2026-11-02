@@ -167,6 +167,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | C | Regression scan after all changes: 16 public pages (with the empty search) at 390 and 320 px: alt text, names, labels, duplicate ids, one h1, sideways scroll | All clean |
 | G | Admin password and settings forms (only changed values are saved, a gone hero product stays selectable, the server re-checks) | Correct. No task |
 | B | Empty answers from the public API: every list is `[]`, never `null` (a `null` list would crash a page); `null` only for fields typed as nullable | Correct. No task |
+| F | Bundle size after tonight: main 107.10 -> 107.52 KB gzipped, Track +0.2 KB, Checkout +0.1 KB, admin +0.2 KB | Negligible. No task |
 | F | Rate limiter memory: finished windows are removed every minute | Cannot grow forever. No task |
 
 ## Blocked
@@ -243,3 +244,4 @@ Nothing yet.
 | 03:39 | Round 3 B, G: empty answers; admin forms | Clean | none |
 | 03:40 | Round 3 B: admin lists empty = [] test | Done, passes | 32449f8 |
 | 03:40 | Round 3 H: accurate drop line on Home; empty drop hidden | Done, web checks pass | 8807ec9 |
+| 03:40 | Round 3 F: bundle size check | Fine | none |
