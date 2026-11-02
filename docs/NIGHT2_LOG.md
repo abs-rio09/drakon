@@ -42,6 +42,15 @@ Started 02:33 (times in the log are commit times). Starting point green: go buil
 
 The open questions in `docs/NIGHT_LOG.md` (6) and `docs/DAY_LOG.md` (4) are still open and are not touched tonight.
 
+### Deploy notes
+No new migration, so nothing to run on Neon. Both the API (Render) and the website (Worker) changed, so both need a deploy for tonight's fixes to reach the live shop. Nothing was deployed tonight.
+
+### Next steps
+1. Read the privacy text (Policy page) and the product page's new return line.
+2. Answer questions 1 and 2 above (return days 0; placeholder text in product details).
+3. Log in to the local admin and ask Claude to scan the admin pages at 390 px (the one check that could not run tonight).
+4. Review and merge `night2/features` (it holds `day/features`, which holds the earlier night branches), then deploy and run `make smoke`.
+
 ## Notes on the instructions
 
 - **Vitest:** the instructions say "Vitest in web/". The project decided on Node's own test runner with no new package (open question 23, CLAUDE.md), so web tests stay on `node --test`, as on the last two runs.
