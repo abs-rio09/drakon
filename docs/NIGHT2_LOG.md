@@ -100,6 +100,7 @@ Go coverage scan (functions under 60%): `auth.CheckEmail` 0% (used by `make crea
 | F | API answer sizes the shop downloads: all products on sale 9 KB (7 products), featured 7 KB, delivery areas 14 KB, the rest under 2 KB. Go does not gzip; Cloudflare compresses at the edge | Fine at this size. No task |
 | G | One-off "1 item / 2 items" helpers in 10 places | All already correct; changing them would be churn. Left as they are |
 | H | Privacy page against what the code stores in the browser | Recent orders were missing. Fixed |
+| H | Every `make ...` target, `npm run ...` script and `scripts/...` file named in the docs, README and CLAUDE.md exists | Yes. No task |
 | G | Checkout submit: a second tap is ignored, a 409 refreshes the quote, server field errors land on the fields, the cart is emptied and the page changes in one step | Correct. No task |
 
 ## Blocked
@@ -141,3 +142,4 @@ Nothing yet.
 | 03:05 | Round 2 G: one shared shop loader | Done, web checks pass (93 tests), seen in a browser | b942f88 |
 | 03:06 | Round 2 F, G checks | Clean | none |
 | 03:06 | Round 2 H: privacy text matches browser storage | Done, web checks pass | 8bbb5e4 |
+| 03:06 | Round 2 H: documented commands exist | Clean | none |
