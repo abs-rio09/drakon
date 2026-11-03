@@ -168,7 +168,7 @@ curl -s -X POST localhost:8080/api/checkout/quote -H 'Content-Type: application/
   "currency": "BDT"
 }
 ```
-Problem codes per item: `UNKNOWN_VARIANT` (not for sale; the website drops it quietly), `UNAVAILABLE` (sold out run), `OUT_OF_STOCK`, `NOT_ENOUGH_STOCK`, `OVER_LIMIT` (more than the purchase limit for that product, all variants together).
+Problem codes per item: `UNKNOWN_VARIANT` (not for sale; the website drops it quietly), `UNAVAILABLE` (sold out run), `OUT_OF_STOCK` (message "Sold out." for a limited run, "Out of stock." for one that restocks), `NOT_ENOUGH_STOCK`, `OVER_LIMIT` (more than the purchase limit for that product, all variants together).
 
 ### `POST /api/orders`
 Places an order. Same rules as the website form. Phone may be typed as `+880 1712-345678`; it is stored as `01712345678`.
