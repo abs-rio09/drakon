@@ -563,6 +563,9 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
                       <input
                         {...textProps('giftName')}
                         type="text"
+                        // A separate autofill section: the browser must not fill in
+                        // the buyer's own name and phone for the receiver.
+                        autoComplete="section-gift name"
                         required
                         placeholder="Who gets the gift"
                         className={inputClass}
@@ -578,6 +581,7 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
                       <input
                         {...textProps('giftPhone', true)}
                         type="tel"
+                        autoComplete="section-gift tel-national"
                         required
                         inputMode="tel"
                         placeholder="01XXXXXXXXX"
