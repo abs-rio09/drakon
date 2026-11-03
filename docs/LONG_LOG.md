@@ -1,6 +1,6 @@
 # Long run log 2026-11-03
 
-Branch `long/features`, made from `main` (5251f04, the code deployed today). Local work only: nothing pushed, nothing deployed, Neon, Render and Cloudflare not touched. Dev servers on localhost with the local Docker database; no order placed. Times are Dhaka time.
+Branch `long/features`, made from `main` (5251f04, the code deployed today). Local work only: nothing pushed, nothing deployed, Neon, Render and Cloudflare not touched. Dev servers on localhost with the local Docker database; no order placed. Times are Dhaka time, taken from the commits.
 
 ## Summary so far
 
@@ -91,24 +91,24 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 
 | Time | Task | Result | Commit |
 |---|---|---|---|
-| 17:58 | Task list | Written | ed1b8f5 |
-| 17:59 | 1: ignore `.playwright-mcp/` | Done | 38cb312 |
-| 18:01 | 2: admin search boxes follow the URL | Done, web checks pass. Same pattern as the shop search page (`key` + read on submit) | bbb03f3 |
+| 18:02 | Task list | Written | ed1b8f5 |
+| 18:02 | 1: ignore `.playwright-mcp/` | Done | 38cb312 |
+| 18:02 | 2: admin search boxes follow the URL | Done, web checks pass. Same pattern as the shop search page (`key` + read on submit) | bbb03f3 |
 | 18:03 | 3: swipe product photos | Done, 5 new tests (102). In a browser at 390 px with touch events: left = next, right = previous, a 30 px move, a downward scroll and a mouse drag do nothing, stops at the last photo | 5867375 |
 | 18:04 | 4: arrow keys on the photo row | Done. In a browser: Right, Right, End move and focus; Tab leaves the row to the option picker | 18c8b34 |
 | 18:05 | 5: product structured data | Done, 6 new tests (108). In a browser: one script tag, prices and stock match the page | a94d288 |
-| 18:08 | Round 1 B: stock line wording for restockable products | Done, 2 new tests (110). Seen in a browser: "Out of stock in size S" on the logo tee | b4fb4ca |
+| 18:07 | Round 1 B: stock line wording for restockable products | Done, 2 new tests (110). Seen in a browser: "Out of stock in size S" on the logo tee | b4fb4ca |
 | 18:08 | Round 1 B: screen-reader label of empty options | Done. In a browser: tee "S, out of stock", card "Plastic key-ring, sold out" | d8e2433 |
-| 18:09 | Round 1 E: admin photo address and successor limits | Done, web checks pass | 1cf1ea0 |
-| 18:10 | Round 1 A, C, D, F, G, H | Checked, no task (round table above) | |
-| 18:16 | Round 2 B: Go tests for business-rule refusals | Done, 7 tests, all pass | 3396e41 |
-| 18:18 | Round 2 B: Go unit tests for every checkout box | Done, 3 tests | a64ad5a |
-| 18:21 | Round 2 B: Go tests for the option, photo and stock forms | Done, 1 table test (19 cases) | 7fbc970 |
-| 18:23 | Round 2 E: delivery area form tests | Done | deb9c31 |
-| 18:26 | Round 2 G: refund message money text | Done, test pins the message | 7aed829 |
-| 18:28 | Round 2 G: zero amounts in admin money boxes | Done, 1 new web test (111) | 0599f08 |
-| 18:33 | Round 3 A: Copy for courier | Done, 4 new web tests (115) | a668aa5 |
-| 18:36 | Round 3 H, B, G, C, E | Checked, no task | |
-| 18:41 | Round 4 G: Track lookup race | Done; browser check before / after | 417dab4 |
-| 18:43 | Round 4 A: Track prefilled from an unsaved order page | Done; browser: valid number filled in, a broken link starts empty | 4247ac3 |
-| 18:47 | Round 4 H: admin guide | Done | 22dfdea |
+| 18:08 | Round 1 E: admin photo address and successor limits | Done, web checks pass | 1cf1ea0 |
+| 18:08 | Round 1 A, C, D, F, G, H | Checked, no task (round table above) | |
+| 18:13 | Round 2 B: Go tests for business-rule refusals | Done, 7 tests, all pass | 3396e41 |
+| 18:13 | Round 2 B: Go unit tests for every checkout box | Done, 3 tests | a64ad5a |
+| 18:14 | Round 2 B: Go tests for the option, photo and stock forms | Done, 1 table test (19 cases) | 7fbc970 |
+| 18:15 | Round 2 E: delivery area form tests | Done | deb9c31 |
+| 18:17 | Round 2 G: refund message money text | Done, test pins the message | 7aed829 |
+| 18:17 | Round 2 G: zero amounts in admin money boxes | Done, 1 new web test (111) | 0599f08 |
+| 18:19 | Round 3 A: Copy for courier | Done, 4 new web tests (115) | a668aa5 |
+| 18:19 | Round 3 H, B, G, C, E | Checked, no task | |
+| 18:21 | Round 4 G: Track lookup race | Done; browser check before / after | 417dab4 |
+| 18:22 | Round 4 A: Track prefilled from an unsaved order page | Done; browser: valid number filled in, a broken link starts empty | 4247ac3 |
+| 18:23 | Round 4 H: admin guide | Done | 22dfdea |
