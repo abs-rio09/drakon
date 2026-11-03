@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { districtAliases } from '../../features/checkout/districtAliases.ts'
-import { exactOption, filterOptions, type ComboboxOption } from './comboboxFilter.ts'
+import { exactOption, filterOptions, listStatus, type ComboboxOption } from './comboboxFilter.ts'
 
 // All 64 districts, as the delivery_areas table has them (not A to Z here
 // on purpose, so the tests prove the sorting).
@@ -73,4 +73,11 @@ test('suggestions: the same rules for one district\'s Area / Thana list', () => 
   assert.deepEqual(got('MIR'), ['Mirpur Model'])
   // Free text with no suggestion: an empty list (the box keeps the text).
   assert.deepEqual(got('Mirpur 10'), [])
+})
+
+test('listStatus: the number of matches while open, the no-match text, or nothing', () => {
+  assert.equal(listStatus(true, 3, 'No district found'), '3 matches')
+  assert.equal(listStatus(true, 1, 'No district found'), '1 match')
+  assert.equal(listStatus(true, 0, 'No district found'), 'No district found')
+  assert.equal(listStatus(false, 5, 'No district found'), '')
 })
