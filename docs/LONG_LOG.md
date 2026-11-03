@@ -230,6 +230,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | C | Links with the same name but different destinations (8 pages, header and footer included) | None. No task |
 | E | Admin > Settings: lowering a value that acts on what already exists | No warning. Lowering "hours to confirm" (48 -> 24) cancels every order waiting longer, with its stock put back, within moments (the admin pages run the sweep on every load). Now a red note under the box says so before Save; also for archive days and return days. Tested helper; not seen in a browser (admin login) |
 
+## Round 21
+
+| Round | Check | Result |
+|---|---|---|
+| E | Other admin switches that act on the shop at once | A zone with areas cannot be turned off (server refuses); an area's switch reads "We deliver here". Clear. No task |
+| H | Admin guide after the later admin changes | Added: lists update by themselves, order search by words, the Settings warning |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -279,3 +286,5 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:01 | Round 18 G: full-cart reason | Done, 1 new web test (121); browser | 4b6350f |
 | 19:02 | Round 19 C: cart control names | Done; browser | 8343123 |
 | 19:04 | Round 20 E: settings warnings | Done, 3 new web tests (124) | 224f204 |
+| 19:04 | Round 21 H: admin guide updates | Done | 30e3e03 |
+| 19:04 | Round 21 H: admin guide wording | Done | 9d60f79 |
