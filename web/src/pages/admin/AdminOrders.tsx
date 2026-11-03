@@ -7,6 +7,7 @@ import { inputClass } from '../../components/ui/Field'
 import { Loaded } from '../../components/ui/LoadState'
 import { button, ghostButton, tapArea } from '../../components/ui/styles'
 import { getCallList, getDashboard, getOrders } from '../../features/admin/adminApi'
+import { useAutoRefresh } from '../../features/admin/useAutoRefresh'
 import { formatPhone, timeLeft, zoneName } from '../../features/admin/format'
 import type { AdminOrderRow, OrderStatus } from '../../features/admin/types'
 import { formatDateTime } from '../../lib/dates'
@@ -53,6 +54,12 @@ export default function AdminOrders() {
   const list = useApi(`admin:orders:${status}:${q}:${offset}`, () => getOrders({ status, q, limit: pageSize, offset }))
   const dashboard = useApi('admin:dashboard', getDashboard)
   const calls = useApi('admin:call-list', getCallList)
+  // New orders show up, and the time left to call stays true, while the list is open.
+  useAutoRefresh(() => {
+    list.refresh()
+    dashboard.refresh()
+    calls.refresh()
+  }, 60_000)
 
   function update(next: { status?: string; q?: string; offset?: number }) {
     const p = new URLSearchParams(params)
