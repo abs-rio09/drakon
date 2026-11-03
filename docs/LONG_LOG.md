@@ -4,7 +4,7 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 131 web tests.
+Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 131 web tests.
 
 ### Done (all on `long/features`, every check green)
 
@@ -325,6 +325,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | Round | Check | Result |
 |---|---|---|
 | H | README progress line and `docs/api.md` (statuses endpoint) after this run | Both updated |
+
+## Round 35
+
+| Round | Check | Result |
+|---|---|---|
+| G | Admin Categories: new category form | Limits and "cannot change later" hint present. No task |
+| - | Pause | The usage limit paused the run after round 34; at 22:31 it continued. Meanwhile Claude Code stopped the local Vite and Go dev servers because the computer ran low on memory (6.6 GB, 1.6 GB free). They were not restarted (by rule); later checks use builds and tests only, no browser |
 
 ## Log
 
