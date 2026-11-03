@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"net/url"
 	"slices"
 	"testing"
 )
@@ -85,5 +86,49 @@ func TestAdminProductSearchByWords(t *testing.T) {
 	_, body := c.do("GET", "/api/admin/products?status=&q=dragon%20tee", nil)
 	if n := len(list(body, "products")); n != 0 {
 		t.Errorf("dragon tee: %d products, want 0", n)
+	}
+}
+
+func TestOrderSearchPatterns(t *testing.T) {
+	for _, tc := range []struct {
+		q             string
+		names, phones []string
+	}{
+		// A phone in any format is one search, cleaned as a phone (as before).
+		{"+880 1712 345678", []string{"%+880 1712 345678%"}, []string{"%01712345678%"}},
+		{"0171 234", []string{"%0171 234%"}, []string{"%0171234%"}},
+		// Anything else: every word, each also tried as a phone.
+		{"nusrat 01712", []string{"%nusrat%", "%01712%"}, []string{"%nusrat%", "%01712%"}},
+		{"DRK-7K3Q9P", []string{"%DRK-7K3Q9P%"}, []string{"%DRK7K3Q9P%"}},
+	} {
+		names, phones := orderSearchPatterns(tc.q)
+		if !slices.Equal(names, tc.names) || !slices.Equal(phones, tc.phones) {
+			t.Errorf("orderSearchPatterns(%q) = %q, %q; want %q, %q", tc.q, names, phones, tc.names, tc.phones)
+		}
+	}
+}
+
+// The admin order search: a name and part of a phone together, or a phone
+// typed any way.
+func TestAdminOrderSearchByWords(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	number, _ := placeTestOrder(t, s, "01712345678", line(variantID(t, "BALL-5"), 1)) // "Nusrat Jahan"
+	placeTestOrder(t, s, "01812345678", line(variantID(t, "BALL-5"), 1))
+	for _, tc := range []struct {
+		q    string
+		want int
+	}{
+		{"nusrat 01712", 1},
+		{"jahan nusrat", 2},
+		{"+880 1712-345678", 1},
+		{"0181 234", 1},
+		{number, 1},
+		{"nusrat 01999", 0},
+	} {
+		_, body := c.do("GET", "/api/admin/orders?q="+url.QueryEscape(tc.q), nil)
+		if n := len(list(body, "orders")); n != tc.want || int(num(body["total"])) != tc.want {
+			t.Errorf("q=%q: %d orders (total %v), want %d", tc.q, n, body["total"], tc.want)
+		}
 	}
 }

@@ -309,7 +309,7 @@ curl -s -b $J "$A/reports/summary?from=2026-11-01&to=2026-11-30"
 Sales = DELIVERED orders, by delivery time. Refunds count on the day they were recorded, so `netPaisa` can include a refund of an older sale. `placed` counts every order placed in the period, also ones cancelled later. `topProducts` has at most 10 rows, without delivery, and does not take returned pieces away.
 
 #### `GET /api/admin/orders?status=&q=&limit=&offset=`
-Newest first. `status` = PENDING / CONFIRMED / SHIPPED / DELIVERED / CANCELLED. `q` finds the order number, the buyer's name or the phone (any format). `limit` 1–100 (default 50).
+Newest first. `status` = PENDING / CONFIRMED / SHIPPED / DELIVERED / CANCELLED. `q` finds the order number, the buyer's name or the phone (any format). A phone typed with spaces is one search; other text is split into words that must all match ("nusrat 01712"). `limit` 1–100 (default 50).
 ```zsh
 curl -s -b $J "$A/orders?status=PENDING"
 curl -s -b $J "$A/orders?q=01712"

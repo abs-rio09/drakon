@@ -183,14 +183,14 @@ const maxSearchWords = 5
 // marks, like % and _, stay and match literally.
 const searchPunctuation = `,.;:!?()[]"'“”‘’`
 
-// searchPatterns turns what the buyer typed into one ILIKE pattern per word.
-// Every word must be in the product's name or kind, in any order, so
-// "dragon card" finds "Dragon Flame Card" and "black tee" finds "Ember Logo
-// Tee · Black". Commas and other marks around a word are dropped. A word
-// ending in s also matches without it ("hoodies" finds "Hoodie"); the
-// shorter word is inside the longer one, so this only ever finds more.
-// Text that is only punctuation is searched as typed.
-func searchPatterns(q string) []string {
+// searchWords splits what was typed into the words to look for. Every word
+// must be found, in any order, so "dragon card" finds "Dragon Flame Card"
+// and "black tee" finds "Ember Logo Tee · Black". Punctuation around a word
+// goes. A word ending in s also matches without it ("hoodies" finds
+// "Hoodie"); the shorter word is inside the longer one, so this only ever
+// finds more. Each word once, at most maxSearchWords. Text that is only
+// punctuation is one word, as typed.
+func searchWords(q string) []string {
 	seen := map[string]bool{}
 	out := []string{}
 	for _, word := range strings.Fields(q) {
@@ -206,13 +206,23 @@ func searchPatterns(q string) []string {
 			continue
 		}
 		seen[key] = true
-		out = append(out, "%"+escapeLike(w)+"%")
+		out = append(out, w)
 		if len(out) == maxSearchWords {
 			break
 		}
 	}
 	if len(out) == 0 {
-		out = append(out, "%"+escapeLike(q)+"%")
+		out = append(out, q)
+	}
+	return out
+}
+
+// searchPatterns: one ILIKE pattern per search word (% and _ match literally).
+func searchPatterns(q string) []string {
+	words := searchWords(q)
+	out := make([]string, len(words))
+	for i, w := range words {
+		out[i] = "%" + escapeLike(w) + "%"
 	}
 	return out
 }

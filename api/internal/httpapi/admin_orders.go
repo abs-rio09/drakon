@@ -127,14 +127,12 @@ func (s *Server) handleAdminOrders(w http.ResponseWriter, r *http.Request, _ aut
 		}
 		status = &st
 	}
-	var pattern, phonePattern *string
+	var patterns, phonePatterns []string // nil = no search
 	if text := strings.TrimSpace(query.Get("q")); text != "" {
 		if utf8.RuneCountInString(text) > maxSearchRunes {
 			return badRequest("BAD_QUERY", "The search text is too long (at most 100 characters).")
 		}
-		p := "%" + escapeLike(text) + "%"
-		pp := "%" + escapeLike(orders.NormalizePhone(text)) + "%"
-		pattern, phonePattern = &p, &pp
+		patterns, phonePatterns = orderSearchPatterns(text)
 	}
 	s.runSweep(r)
 	set, err := settings.Load(r.Context(), s.q)
@@ -142,12 +140,12 @@ func (s *Server) handleAdminOrders(w http.ResponseWriter, r *http.Request, _ aut
 		return err
 	}
 	rows, err := s.q.ListAdminOrders(r.Context(), db.ListAdminOrdersParams{
-		Status: status, Pattern: pattern, PhonePattern: phonePattern, Limit: int32(limit), Offset: int32(offset),
+		Status: status, Patterns: patterns, PhonePatterns: phonePatterns, Limit: int32(limit), Offset: int32(offset),
 	})
 	if err != nil {
 		return err
 	}
-	total, err := s.q.CountAdminOrders(r.Context(), db.CountAdminOrdersParams{Status: status, Pattern: pattern, PhonePattern: phonePattern})
+	total, err := s.q.CountAdminOrders(r.Context(), db.CountAdminOrdersParams{Status: status, Patterns: patterns, PhonePatterns: phonePatterns})
 	if err != nil {
 		return err
 	}
@@ -393,4 +391,21 @@ func (s *Server) handleUnblockPhone(w http.ResponseWriter, r *http.Request, admi
 		return notFound("This phone number is not blocked.")
 	}
 	return s.handleBlockedPhones(w, r, admin)
+}
+
+// orderSearchPatterns: what the owner typed in the order search, as LIKE
+// patterns (number and name) and phone patterns, one pair per word. A phone
+// typed with spaces or +880 ("+880 1712 345678") is one search, cleaned as
+// a phone, as before. Anything else is split into words that must all
+// match ("rahim 01712", "karim mirpur").
+func orderSearchPatterns(text string) (patterns, phones []string) {
+	if digits := orders.NormalizePhone(text); digits != "" && strings.Trim(digits, "0123456789") == "" {
+		p := "%" + escapeLike(text) + "%"
+		return []string{p}, []string{"%" + escapeLike(digits) + "%"}
+	}
+	for _, w := range searchWords(text) {
+		patterns = append(patterns, "%"+escapeLike(w)+"%")
+		phones = append(phones, "%"+escapeLike(orders.NormalizePhone(w))+"%")
+	}
+	return patterns, phones
 }
