@@ -25,6 +25,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - Product search: every word in the name or a SKU ("hoodies 02"). Order search: every word in the number, name or phone ("nusrat 01712"); a phone typed with spaces still works.
 - A free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked). The refund message says "৳3,660", not "৳3660".
 - Orders and Products: after Back / Forward the search box shows the words of the list on screen.
+- "Running low" names a size "Size L", not "L".
 - The Variants panel no longer says "all at 0 means sold out" for products that restock.
 - Photo and newer-edition address boxes stop at the server's limits.
 
@@ -177,6 +178,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | F | Cost of the new admin refresh on the free plans | Each admin list call also runs the sweep (a few small queries): fine. But a dashboard left visible on a desk all day would keep Render awake and stop Neon from pausing, using free hours. Now the refresh pauses after 10 minutes without any tap, key, scroll or mouse move, and the first touch refreshes at once. Proved with a faked clock on the Shop page (temporary edit, undone): active 2 refreshes, idle 0, first move 1 at once, then regular again |
 
+## Round 14
+
+| Round | Check | Result |
+|---|---|---|
+| G | Dashboard "Running low" list | Showed a size as just "L". The API now sends the name the orders use ("Size L"); tested; `docs/api.md` example updated |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -218,3 +225,5 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:54 | Round 12 A: dashboard auto-refresh, quiet refresh in useApi | Done; mechanism proved on the Shop page (temporary edit, undone) | 8ee54d3 |
 | 18:55 | Round 12 A: orders list and badge auto-refresh | Done | ef688b6 |
 | 18:57 | Round 13 F: auto-refresh pauses when idle | Done, 1 new web test (120); proved with a faked clock | 8f0a271 |
+| 18:58 | Round 14 G: running-low option names | Done, 1 new Go test | d792e97 |
+| 18:58 | Round 14 H: api.md example | Done | f9ff409 |
