@@ -19,6 +19,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Search engines:** each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
 
 **For you in the admin** (not clicked in a browser: it needs your login; checked by tests and type checks)
+- **Dashboard, Orders and the waiting-orders badge keep themselves up to date** while open (every minute, only while the tab is on screen). Before, new orders appeared only after a reload.
 - **New: "Copy for courier"** on confirmed and shipped orders: the receiver's name, phone, address and the cash to collect, ready to paste into the Steadfast / Pathao / RedX form. Easy to remove if you do not want it.
 - **New doc: `docs/admin-guide.md`**, your daily work in plain English (orders, returns, products, settings). Please read it once and tell me what does not match how you work.
 - Product search: every word in the name or a SKU ("hoodies 02"). Order search: every word in the number, name or phone ("nusrat 01712"); a phone typed with spaces still works.
@@ -163,6 +164,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | D | First visit while the free API server is asleep (30 to 60 seconds) | Already handled: after 6 seconds the page says the shop "was resting, so this can take up to a minute". No task |
 | A | An archived product's own page at 390 px (where old Facebook links land) | Correct notes and structured data (SoldOut), but no link to the newer edition on sale, although the archive page had one. Added ("See Ember Night Hoodie · Edition 02, on sale now", only while it is on sale). The archive page now uses the same component, which also removes its 24-product limit noted in round 8. Both seen in a browser, the link opens Edition 02 |
 
+## Round 12
+
+| Round | Check | Result |
+|---|---|---|
+| B | Every internal link on 11 shop pages (23 links) and every in-page `#` link (32) | None broken; no link to the admin anywhere in the shop. No task |
+| A | Admin Dashboard read (the owner's daily page) | If left open, new orders never appeared and "Cancels in 2 hours" was computed once. Now the Dashboard, the Orders list and the waiting-orders badge refresh quietly every minute while the tab is on screen (paused while hidden, so a forgotten tab does not keep the free API awake). Proved the mechanism on the Shop page with a temporary edit (since undone): a refresh every interval, no loading flash, a failed refresh keeps what is shown, 0 requests while hidden, 1 at once when the tab comes back |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -201,3 +209,5 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:50 | Round 10 A: admin order search by words | Done, 2 new Go tests | 649a64c |
 | 18:51 | Round 11 A: newer edition link on an archived product page | Done; browser | bbbf60e |
 | 18:52 | Round 11 G: one NewerEdition component (archive page too) | Done; browser | 30ab8b8 |
+| 18:54 | Round 12 A: dashboard auto-refresh, quiet refresh in useApi | Done; mechanism proved on the Shop page (temporary edit, undone) | 8ee54d3 |
+| 18:55 | Round 12 A: orders list and badge auto-refresh | Done | ef688b6 |
