@@ -9,7 +9,7 @@ Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting 
 ### Done (all on `long/features`, every check green)
 
 **Buyers will notice**
-- **Search:** "dragon card", "black tee", "tee black" and "hoodies" found nothing before (the whole text had to be one piece of the name). Now every word must match, in any order, and a plural finds the singular.
+- **Search:** "dragon card", "black tee", "tee black" and "hoodies" found nothing before (the whole text had to be one piece of the name). Now every word must match, in any order, and a plural finds the singular ("hoodies", "boxes", "watches").
 - **Product page, phones:** swipe the big photo sideways for the next or previous photo (touch only; scrolling the page never changes it).
 - **Product page, keyboard:** the photo row is one Tab stop; arrow keys, Home and End move between photos.
 - **Stock words (rule 9):** a restockable product's empty size said "Sold out in size M"; now "Out of stock in size M", on the page, to screen readers and in the cart. A limited run still says "Sold out". The cart says for each piece why it cannot be ordered.
@@ -35,12 +35,14 @@ Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting 
 - "Running low" names a size "Size L", not "L".
 - The Variants panel no longer says "all at 0 means sold out" for products that restock.
 - Photo and newer-edition address boxes stop at the server's limits.
+- Change password: a password manager now knows which login the new password is for.
 
 **Safety and tests**
 - About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 132.
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
+- **Browser checks after the pause (22:31):** the local dev servers were stopped by Claude Code for low memory and not restarted, so the last changes (canonical link, plural rule, password-manager field) are checked by tests and builds only.
 - **Admin pages in a browser:** the login needs your dev password, which I must not read, so the admin changes above were checked by tests and the type checker only. To see them: log in at http://localhost:5173/admin and open an order (Copy for courier) and Products (search).
 - **Real autofill on a phone** (gift boxes): only the attributes could be checked; a phone with a saved address is needed to see it work.
 
