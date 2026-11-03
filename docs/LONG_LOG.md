@@ -332,6 +332,7 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | G | Admin Categories: new category form | Limits and "cannot change later" hint present. No task |
 | - | Pause | The usage limit paused the run after round 34; at 22:31 it continued. Meanwhile Claude Code stopped the local Vite and Go dev servers because the computer ran low on memory (6.6 GB, 1.6 GB free). They were not restarted (by rule); later checks use builds and tests only, no browser |
+| B | Archive / reactivate reason over 300 characters | No test. Added: refused on the reason box, status unchanged. Passed |
 
 ## Log
 
@@ -394,3 +395,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:17 | Round 33 C: picker match count | Done, 1 new web test (131); browser | 760c055 |
 | 19:17 | Round 34 H: README | Done | 3b1719d |
 | 19:17 | Round 34 H: api.md statuses | Done | a8606bf |
+| 22:32 | Round 35 B: reason limit test | Done | 5aae160 |
