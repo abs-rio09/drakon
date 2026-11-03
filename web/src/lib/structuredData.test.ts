@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { jsonLdText, paisaToDecimal, productJsonLd } from './structuredData.ts'
+import { canonicalUrl, jsonLdText, paisaToDecimal, productJsonLd } from './structuredData.ts'
 import type { Product, Variant } from './types.ts'
 
 const variant = (over: Partial<Variant>) =>
@@ -71,4 +71,10 @@ test('jsonLdText cannot end the script tag early', () => {
   const text = jsonLdText({ name: 'Bad </script><script>alert(1)</script>' })
   assert.ok(!text.includes('<'))
   assert.equal((JSON.parse(text) as { name: string }).name, 'Bad </script><script>alert(1)</script>')
+})
+
+test('canonicalUrl drops Facebook click ids and #parts', () => {
+  assert.equal(canonicalUrl('https://shop.example/product/dragon?fbclid=IwAR123'), 'https://shop.example/product/dragon')
+  assert.equal(canonicalUrl('https://shop.example/shop/clothes#top'), 'https://shop.example/shop/clothes')
+  assert.equal(canonicalUrl('https://shop.example/'), 'https://shop.example/')
 })

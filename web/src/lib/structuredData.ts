@@ -57,3 +57,12 @@ export function productJsonLd(product: Product, pageUrl: string): Record<string,
 export function jsonLdText(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c')
 }
+
+// The one address a search engine should keep for a page: no query (Facebook
+// adds ?fbclid=… to every shared link) and no #part.
+export function canonicalUrl(href: string): string {
+  const url = new URL(href)
+  url.search = ''
+  url.hash = ''
+  return url.href
+}
