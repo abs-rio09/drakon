@@ -6,7 +6,7 @@ A short guide to the admin pages (`/admin`) for the Owner. It follows blueprint 
 
 Orders move `Pending call → Confirmed → Shipped → Delivered`, or `Cancelled`.
 
-1. **Dashboard → To call today.** The oldest waiting order is first, with the time left before it cancels by itself (48 hours).
+1. **Dashboard → To call today.** The oldest waiting order is first, with the time left before it cancels by itself (48 hours). The Dashboard and the Orders list update by themselves every minute while you use them; no need to reload.
 2. **Open the order → Call to confirm this order.** Tap the phone number to call.
    - The buyer agrees: **Mark as confirmed**.
    - Wrong order, no answer for days, fake: **Cancel order** and write why. The pieces go back into stock at once; the buyer sees the reason on Track.
@@ -18,6 +18,8 @@ Orders move `Pending call → Confirmed → Shipped → Delivered`, or `Cancelle
 4. **On the way.** When the courier pays you: **Yes, delivered and paid**. The Cash on Delivery payment is then recorded as collected.
 
 Not confirmed in time: the server cancels the order by itself and puts the stock back. Nothing to do.
+
+Finding an order: the search on **Orders** takes the order number, the buyer's name or the phone (any format), or several words together ("nusrat 01712").
 
 ## Returns (rule 3)
 
@@ -40,7 +42,7 @@ Returns are open for 3 days after delivery. The buyer contacts you; you record i
 ## Settings and delivery
 
 - **Delivery:** zones and their charge (Inside Dhaka ৳60, Outside Dhaka ৳100), which district (or part of a district) belongs to which zone, and the "free over" amount of each zone. **Settings → Free delivery** turns free delivery on or off for all zones.
-- **Settings:** hours to confirm by phone (48), purchase limit per product (5, or each product's own), return days (3), archive days (7), the "only a few left" number, note lengths, the product under the home page photo, and the login and rate limits.
+- **Settings:** (a red note warns when a lower value acts at once: fewer hours to confirm cancels the orders already waiting longer) hours to confirm by phone (48), purchase limit per product (5, or each product's own), return days (3), archive days (7), the "only a few left" number, note lengths, the product under the home page photo, and the login and rate limits.
 - **Categories:** the collections in the shop menu. Turning one off hides it from the menu; its products stay on sale.
 
 ## Reports and safety
