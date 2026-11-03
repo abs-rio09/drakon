@@ -354,6 +354,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | A | Search plurals ending in -es | "boxes", "watches", "glasses" missed "Box", "Watch", "Glass". Now handled (only endings that keep the shorter word inside the longer one) |
 
+## Round 39
+
+| Round | Check | Result |
+|---|---|---|
+| G | Sales report handler (Bangladesh calendar days, at most a year, sales = cash collected, refunds in the same period) | Correct. No task |
+
 ## Log
 
 | Time | Task | Result | Commit |
