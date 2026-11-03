@@ -172,3 +172,76 @@ func TestAdminReturnNeedsACollectedPayment(t *testing.T) {
 		t.Fatalf("stock = %d, want 19 (nothing put back)", n)
 	}
 }
+
+// The option, photo and stock forms: each problem on its own box, never a
+// server error.
+func TestAdminVariantPhotoAndStockFormChecks(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	id, vid := draftProduct(t, c, "Form check deck")
+	variants := fmt.Sprintf("/api/admin/products/%d/variants", id)
+	good := func() map[string]any {
+		return map[string]any{"sku": fmt.Sprintf("TST-%d-N", id), "label": "Foil", "pricePaisa": 250000}
+	}
+	for _, tc := range []struct {
+		name  string
+		edit  func(b map[string]any)
+		field string
+	}{
+		{"sku with spaces", func(b map[string]any) { b["sku"] = "HD 02" }, "sku"},
+		{"sku of one letter", func(b map[string]any) { b["sku"] = "H" }, "sku"},
+		{"no label", func(b map[string]any) { b["label"] = "  " }, "label"},
+		{"label too long", func(b map[string]any) { b["label"] = strings.Repeat("L", 61) }, "label"},
+		{"note too long", func(b map[string]any) { b["note"] = strings.Repeat("n", 121) }, "note"},
+		{"price 0", func(b map[string]any) { b["pricePaisa"] = 0 }, "pricePaisa"},
+		{"price over the top", func(b map[string]any) { b["pricePaisa"] = 100_000_001 }, "pricePaisa"},
+		{"photo that is not there", func(b map[string]any) { b["imageIndex"] = 5 }, "imageIndex"},
+		{"photo number below 0", func(b map[string]any) { b["imageIndex"] = -1 }, "imageIndex"},
+	} {
+		b := good()
+		tc.edit(b)
+		status, body := c.do("POST", variants, b)
+		if status != http.StatusUnprocessableEntity || fieldError(body, tc.field) == "" {
+			t.Errorf("variant, %s: %d %v", tc.name, status, body)
+		}
+	}
+
+	images := fmt.Sprintf("/api/admin/products/%d/images", id)
+	for _, tc := range []struct {
+		name  string
+		body  map[string]any
+		field string
+	}{
+		{"no description", map[string]any{"url": "/img/p-logo-tee.webp", "alt": " "}, "alt"},
+		{"description too long", map[string]any{"url": "/img/p-logo-tee.webp", "alt": strings.Repeat("a", 201)}, "alt"},
+		{"short name too long", map[string]any{"url": "/img/p-logo-tee.webp", "alt": "Tee", "shortName": strings.Repeat("s", 41)}, "shortName"},
+		{"bad thumbnail", map[string]any{"url": "/img/p-logo-tee.webp", "alt": "Tee", "thumbUrl": "javascript:alert(1)"}, "thumbUrl"},
+	} {
+		status, body := c.do("POST", images, tc.body)
+		if status != http.StatusUnprocessableEntity || fieldError(body, tc.field) == "" {
+			t.Errorf("photo, %s: %d %v", tc.name, status, body)
+		}
+	}
+
+	for _, tc := range []struct {
+		name         string
+		change       int
+		reason, note string
+		field        string
+	}{
+		{"change 0", 0, "RESTOCK", "From the printer", "change"},
+		{"too many at once", 100_001, "RESTOCK", "From the printer", "change"},
+		{"restock that takes away", -2, "RESTOCK", "From the printer", "change"},
+		{"unknown reason", 2, "GIFT", "From the printer", "reason"},
+		{"no note", 2, "RESTOCK", "", "note"},
+		{"note too long", 2, "RESTOCK", strings.Repeat("n", 301), "note"},
+	} {
+		status, body := stock(t, c, vid, tc.change, tc.reason, tc.note)
+		if status != http.StatusUnprocessableEntity || fieldError(body, tc.field) == "" {
+			t.Errorf("stock, %s: %d %v", tc.name, status, body)
+		}
+	}
+	if n := queryInt(t, "SELECT stock FROM product_variants WHERE id = $1", vid); n != 10 {
+		t.Fatalf("stock = %d, want 10 (nothing changed)", n)
+	}
+}
