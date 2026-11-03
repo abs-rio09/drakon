@@ -101,8 +101,10 @@ func Place(ctx context.Context, pool *pgxpool.Pool, in Checkout, now time.Time) 
 				// Someone else bought the last pieces a moment ago.
 				p := Problem{VariantID: it.VariantID, Code: ProblemNotEnough, Message: "Not enough left. Someone just bought it."}
 				return &RefusedError{
-					Code:     "OUT_OF_STOCK",
-					Message:  fmt.Sprintf("%s (%s) just sold out. Please check your cart.", it.ProductName, it.VariantName),
+					Code: "OUT_OF_STOCK",
+					// True whether it is now 0 or only fewer than asked for, and
+					// for limited and restockable products alike.
+					Message:  fmt.Sprintf("Not enough %s (%s) left: someone just bought it. Please check your cart.", it.ProductName, it.VariantName),
 					Problems: []Problem{p},
 				}
 			}
