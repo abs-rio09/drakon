@@ -14,6 +14,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Stock words (rule 9):** a restockable product's empty size now says "Out of stock in size M" (it said "Sold out"), on the page and to screen readers.
 - **Admin boxes:** photo addresses and the newer-edition address stop at the server's limits.
 - **Admin, new:** a "Copy for courier" button on confirmed and shipped orders copies the receiver, phone, address and cash to collect for the courier's booking form.
+- **Track:** quickly tapping two recent orders can no longer end on the wrong one; opening an order link on another phone now fills the number in on Track.
 - **Admin money boxes:** a free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked).
 - **Admin return message:** "৳3,660 paid", not "৳3660 paid".
 - **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Web tests 97 -> 111.
@@ -75,6 +76,14 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | C | Checkout district picker by keyboard at 390 px (no order placed) | Type, ArrowDown, Enter picks the district without sending the form; the delivery charge updates. The hidden status line speaks only when nothing matches (by design). No task |
 | E | Admin > Settings boxes against `settings/rules.go` | The page reads min and max from the server's rule list, so they cannot drift. No task |
 
+## Round 4
+
+| Round | Check | Result |
+|---|---|---|
+| G | Careful read of the Track page | Race: tapping one recent order and then another quickly could show the first order's answer under the second number. Fixed. Proved in a browser with a slowed answer: the old code showed the wrong order, the new code the right one |
+| G | The same race in the checkout price quote (a wrong delivery charge would be worse) | Already safe: old requests are cancelled, answers are tagged with the cart and area, and Place order needs the quote of the area on screen. No task |
+| A | Order page opened on a device without the saved order | It asked the buyer to type the number on Track. Track now opens with it filled in (valid-looking numbers only) |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -97,3 +106,5 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:28 | Round 2 G: zero amounts in admin money boxes | Done, 1 new web test (111) | 0599f08 |
 | 18:33 | Round 3 A: Copy for courier | Done, 4 new web tests (115) | a668aa5 |
 | 18:36 | Round 3 H, B, G, C, E | Checked, no task | |
+| 18:41 | Round 4 G: Track lookup race | Done; browser check before / after | 417dab4 |
+| 18:43 | Round 4 A: Track prefilled from an unsaved order page | Done; browser: valid number filled in, a broken link starts empty | 4247ac3 |
