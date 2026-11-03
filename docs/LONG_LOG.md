@@ -54,9 +54,10 @@ The other open ones from earlier runs are still open (Night 1: 6, Day: 3 more, N
 No migration (the search change is a query only). Both the API (Render) and the website (Worker) changed, so both need a deploy. Nothing was deployed.
 
 ### Next steps
-1. Read `docs/admin-guide.md`.
-2. Log in to the local admin and try "Copy for courier" on a confirmed order.
-3. Review and merge `long/features` into `main`, deploy both, then run `make smoke`.
+1. Read `docs/admin-guide.md` and the one new sentence on the Privacy page ("On this device").
+2. Log in to the local admin and try "Copy for courier" on a confirmed order, and the order search with two words.
+3. Answer the two questions above.
+4. Review and merge `long/features` into `main`, deploy both, then run `make smoke` (it now also tries a two-word search).
 
 ## Not touched (waiting for the owner)
 Contact page details, the "email for order updates" line, purchase limit rules, double-order protection, Bengali digits in phone numbers, return days minimum, placeholder product text, `web/src/components/_preview/`. Untracked `.claude/` stays out of commits.
