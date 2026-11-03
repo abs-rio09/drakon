@@ -35,7 +35,8 @@ Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting 
 - "Running low" names a size "Size L", not "L".
 - The Variants panel no longer says "all at 0 means sold out" for products that restock.
 - Photo and newer-edition address boxes stop at the server's limits.
-- Product form and Settings: reloading or closing the tab with unsaved changes asks first.
+- Product form, Settings, the internal order note and a return being filled in: reloading or closing the tab with unsaved changes asks first.
+- Block a number: the browser no longer offers your own phone number in that box.
 - Change password: a password manager now knows which login the new password is for.
 
 **Safety and tests**
@@ -43,7 +44,7 @@ Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting 
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
-- **Browser checks after the pause (22:31):** the local dev servers were stopped by Claude Code for low memory and not restarted, so the last changes (canonical link, plural rule, password-manager field) are checked by tests and builds only.
+- **Browser checks after the pause (22:31):** the local dev servers were stopped by Claude Code for low memory and not restarted, so the last changes (canonical link, plural rule, password-manager field, leave warnings, block-number autofill) are checked by tests and builds only.
 - **Admin pages in a browser:** the login needs your dev password, which I must not read, so the admin changes above were checked by tests and the type checker only. To see them: log in at http://localhost:5173/admin and open an order (Copy for courier) and Products (search).
 - **Real autofill on a phone** (gift boxes): only the attributes could be checked; a phone with a saved address is needed to see it work.
 
