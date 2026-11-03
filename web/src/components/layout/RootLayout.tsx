@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from 'react-router'
 import { useCart } from '../../features/cart/useCart'
+import { useOrderNews } from '../../features/orders/useOrderNews'
 import { PageTransition } from './PageTransition'
 import { ScrollManager } from './ScrollManager'
 import { SiteFooter } from './SiteFooter'
@@ -10,6 +11,7 @@ import { SiteHeader } from './SiteHeader'
 export function RootLayout() {
   const { count } = useCart()
   const { pathname } = useLocation()
+  const orderNews = useOrderNews()
   return (
     <div className="flex min-h-screen flex-col">
       <ScrollManager />
@@ -19,7 +21,7 @@ export function RootLayout() {
       >
         Skip to content
       </a>
-      <SiteHeader cartCount={count} overPhoto={pathname === '/'} />
+      <SiteHeader cartCount={count} overPhoto={pathname === '/'} trackNews={orderNews && !pathname.startsWith('/track')} />
       {/* tabIndex -1 lets the skip link move keyboard focus here */}
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         <PageTransition>

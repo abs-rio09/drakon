@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
-import { findRecentOrder, isNews, loadRecentOrders, markOrderSeen, rememberOrder } from './recentOrders.ts'
+import { findRecentOrder, hasNews, isNews, loadRecentOrders, markOrderSeen, rememberOrder } from './recentOrders.ts'
 
 // A tiny stand-in for the browser's localStorage.
 let store: Map<string, string>
@@ -57,4 +57,17 @@ test('broken saved data is ignored, never a crash', () => {
   assert.deepEqual(loadRecentOrders(), [])
   store.set('drakon.orders.v1', JSON.stringify([{ orderNumber: 1 }, order(2)]))
   assert.deepEqual(loadRecentOrders(), [order(2)])
+})
+
+test('hasNews: true only when a saved order changed since it was seen', () => {
+  const recent = [
+    { orderNumber: 'DRK-AAAAAA', token: 't1', placedAt: '2026-11-01T10:00:00Z' }, // seen as placed (PENDING)
+    { orderNumber: 'DRK-BBBBBB', token: 't2', placedAt: '2026-11-01T10:00:00Z', seenStatus: 'SHIPPED' as const },
+  ]
+  assert.equal(hasNews(recent, [{ orderNumber: 'DRK-AAAAAA', status: 'PENDING' }, { orderNumber: 'DRK-BBBBBB', status: 'SHIPPED' }]), false)
+  assert.equal(hasNews(recent, [{ orderNumber: 'DRK-AAAAAA', status: 'CONFIRMED' }]), true)
+  assert.equal(hasNews(recent, [{ orderNumber: 'DRK-BBBBBB', status: 'DELIVERED' }]), true)
+  // An order the server sends that this browser does not know: no news.
+  assert.equal(hasNews(recent, [{ orderNumber: 'DRK-CCCCCC', status: 'DELIVERED' }]), false)
+  assert.equal(hasNews([], []), false)
 })

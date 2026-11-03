@@ -134,7 +134,8 @@ export function PrivacyPolicy() {
           body: (
             <p>
               Your cart (which items and how many) is stored in this browser only. So are the orders you place here:
-              their order number and a secret key, so you can open them again from the Track page. Anyone using this
+              their order number and a secret key, so you can open them again from the Track page. When you visit the
+              shop, it uses them to check whether an order has news, and marks "Track order" if so. Anyone using this
               browser can open those orders and cancel one that has not shipped. Your name, phone number and address
               are never stored in the browser.
             </p>
