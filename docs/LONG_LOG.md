@@ -44,7 +44,9 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 ### Questions for Abu Bakkar Siddik
 1. **A Content-Security-Policy for the website?** The site already refuses to be shown in frames (clickjacking) and the admin cookie is HttpOnly + Secure + SameSite. A CSP would be one more wall against injected scripts (it tells the browser which places scripts, styles, fonts and images may come from). It goes in `web/public/_headers`, which only the live Cloudflare site uses, so it can only be tested there, after a deploy, and a mistake would blank the shop. Recommended: yes, together with your next deploy, in "report-only" mode first (it reports, blocks nothing), then enforced once a few days show no reports. Not done tonight.
 
-The open ones from earlier runs are still open (Night 1: 6, Day: 4, Night 2: 2).
+2. **Day log question 3 (gift with hidden prices: how does the courier know the cash amount?)** may now be answered: "Copy for courier" always includes "Cash to collect: ৳…", which you paste into the courier's booking form, so it prints on their label, while the packing slip in the box keeps no amount. Please confirm that is how you book parcels.
+
+The other open ones from earlier runs are still open (Night 1: 6, Day: 3 more, Night 2: 2).
 
 ### Deploy notes
 No migration (the search change is a query only). Both the API (Render) and the website (Worker) changed, so both need a deploy. Nothing was deployed.
