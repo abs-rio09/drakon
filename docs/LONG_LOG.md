@@ -184,6 +184,14 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | G | Dashboard "Running low" list | Showed a size as just "L". The API now sends the name the orders use ("Size L"); tested; `docs/api.md` example updated |
 
+## Round 15
+
+| Round | Check | Result |
+|---|---|---|
+| D | Admin Orders list after my auto-refresh | A later page can empty out (its orders confirmed meanwhile) and then had no way back; now "Back to the newest". The call banner was a live region whose time-left text now changes every minute (a screen reader would read it out each time); now plain text |
+| G | Admin order page: items, totals, payment, phone history | Correct. No task |
+| G | Leftover TODO / FIXME / console.log | None |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -227,3 +235,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:57 | Round 13 F: auto-refresh pauses when idle | Done, 1 new web test (120); proved with a faked clock | 8f0a271 |
 | 18:58 | Round 14 G: running-low option names | Done, 1 new Go test | d792e97 |
 | 18:58 | Round 14 H: api.md example | Done | f9ff409 |
+| 18:58 | Round 15 D: emptied orders page, quiet banner | Done | 6593d55 |
