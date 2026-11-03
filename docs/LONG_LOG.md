@@ -277,6 +277,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | H | Day-log question 3 (courier and the cash amount for a gift with hidden prices) | "Copy for courier" may answer it; added as question 2 above |
 | C | Keyboard only, product page at 390 px (30 Tab presses) | Order: skip link, header, breadcrumbs, photos (one stop), option, Add to cart, related cards, footer. Every stop shows the focus ring; buttons 44 px or more. No task |
 
+## Round 27
+
+| Round | Check | Result |
+|---|---|---|
+| H | `make smoke` after deploying this branch | Added a GET of a two-word search (200 with a products list), so the new query is proven on the live database. Tried against the local servers: OK |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -330,3 +336,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:04 | Round 21 H: admin guide wording | Done | 9d60f79 |
 | 19:06 | Round 23 A: free delivery words | Done, 2 new web tests (126); browser with a changed answer | fb92c93 |
 | 19:08 | Round 24 A: more-for-free-delivery hint | Done, 1 new web test (127); browser | a9dddb9 |
+| 19:10 | Round 27 H: smoke check for search | Done; tried locally | e94788c |
