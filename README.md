@@ -6,7 +6,7 @@ Premium dark collectible & lifestyle brand — e-commerce website (Bangladesh, �
 |---|---|
 | `web/` | Frontend — Vite + React + TypeScript + Tailwind. All customer pages and the admin panel (`/admin`). Reads everything from the Go API. `web/worker/` + `wrangler.jsonc`: the Cloudflare Worker. |
 | `api/` | Backend — Go `net/http` + pgx + sqlc + goose. Catalog, checkout quote, Cash on Delivery orders, tracking, cancel, background sweep, admin login and the admin API. `api/Dockerfile` for Render. |
-| `docs/` | Blueprint, brand vision, open questions, design reference, progress logs, `api.md` (every endpoint), `deploy.md` (going live) |
+| `docs/` | Blueprint, brand vision, open questions, design reference, progress logs, `api.md` (every endpoint), `deploy.md` (going live), `admin-guide.md` (running the shop day to day) |
 
 ## Live
 
