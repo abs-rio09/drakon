@@ -245,3 +245,33 @@ func TestAdminVariantPhotoAndStockFormChecks(t *testing.T) {
 		t.Fatalf("stock = %d, want 10 (nothing changed)", n)
 	}
 }
+
+// Delivery areas (rule 5): the remaining form checks, on add and on edit.
+func TestAdminAreaFormChecks(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	zone := int64(queryInt(t, "SELECT id FROM delivery_zones WHERE is_active ORDER BY id LIMIT 1"))
+	area := int64(queryInt(t, "SELECT id FROM delivery_areas ORDER BY id LIMIT 1"))
+	for _, tc := range []struct {
+		name  string
+		body  map[string]any
+		field string
+	}{
+		{"label of one letter", map[string]any{"district": "Chattogram", "label": " C ", "zoneId": zone}, "label"},
+		{"label too long", map[string]any{"district": "Chattogram", "label": strings.Repeat("c", 61), "zoneId": zone}, "label"},
+		{"hint too long", map[string]any{"district": "Chattogram", "label": "Chattogram city", "hint": strings.Repeat("h", 101), "zoneId": zone}, "hint"},
+		{"zone that is not there", map[string]any{"district": "Chattogram", "label": "Chattogram city", "zoneId": 999999}, "zoneId"},
+	} {
+		status, body := c.do("POST", "/api/admin/delivery/areas", tc.body)
+		if status != http.StatusUnprocessableEntity || fieldError(body, tc.field) == "" {
+			t.Errorf("add, %s: %d %v", tc.name, status, body)
+		}
+	}
+	status, body := c.do("PUT", fmt.Sprintf("/api/admin/delivery/areas/%d", area), map[string]any{"label": "Somewhere", "zoneId": zone})
+	if status != http.StatusUnprocessableEntity || fieldError(body, "isActive") == "" {
+		t.Fatalf("edit without on/off: %d %v", status, body)
+	}
+	if n := queryInt(t, "SELECT count(*) FROM delivery_areas WHERE district = 'Chattogram'"); n != 1 {
+		t.Fatalf("Chattogram areas = %d, want the 1 from the seed", n)
+	}
+}
