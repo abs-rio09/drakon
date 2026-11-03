@@ -4,7 +4,7 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 131 web tests.
+Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean (before the pause), 132 web tests.
 
 ### Done (all on `long/features`, every check green)
 
@@ -22,7 +22,7 @@ Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting 
 - **Free delivery** (when you switch it on): the product page and cart say "Free delivery from ৳3,000", and checkout says "Add ৳2,310 more for free delivery". Before, buyers learned it only at the checkout total.
 - **Checkout, screen readers:** the district picker says how many districts match while typing.
 - **Checkout:** the browser's autofill no longer treats the gift receiver's boxes as the buyer's own name and phone.
-- **Search engines:** each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
+- **Search engines:** every indexable page names its one address (canonical), so Facebook's `?fbclid=` links do not split a product into many; each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
 
 **For you in the admin** (not clicked in a browser: it needs your login; checked by tests and type checks)
 - **Dashboard, Orders and the waiting-orders badge keep themselves up to date** while open (every minute, only while the tab is on screen and you used it in the last 10 minutes, so a forgotten tab does not use the free server hours). Before, new orders appeared only after a reload.
@@ -37,7 +37,7 @@ Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting 
 - Photo and newer-edition address boxes stop at the server's limits.
 
 **Safety and tests**
-- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 131.
+- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 132.
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -334,6 +334,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | - | Pause | The usage limit paused the run after round 34; at 22:31 it continued. Meanwhile Claude Code stopped the local Vite and Go dev servers because the computer ran low on memory (6.6 GB, 1.6 GB free). They were not restarted (by rule); later checks use builds and tests only, no browser |
 | B | Archive / reactivate reason over 300 characters | No test. Added: refused on the reason box, status unchanged. Passed |
 
+## Round 36
+
+| Round | Check | Result |
+|---|---|---|
+| F | Search engines and Facebook links (`?fbclid=…` on every shared link) | No canonical address, so one product could be kept under many addresses. Indexable pages now carry `<link rel="canonical">` without query or #part. Tested helper; **not seen in a browser** (dev servers stopped). Please check one product page's `<head>` after merging |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -396,3 +402,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:17 | Round 34 H: README | Done | 3b1719d |
 | 19:17 | Round 34 H: api.md statuses | Done | a8606bf |
 | 22:32 | Round 35 B: reason limit test | Done | 5aae160 |
+| 22:32 | Round 36 F: canonical link | Done, 1 new web test (132); not seen in a browser | efa4b7b |
