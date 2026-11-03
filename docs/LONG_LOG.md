@@ -374,6 +374,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | H | `docs/deploy.md` and the new smoke check | It only shows the `make smoke` command. No change needed |
 | G | Rule 3 (no business numbers in code) over this branch's additions | Only technical numbers (word length, swipe ratio, paisa to taka, refresh timing). Every business value (delivery charges, free-delivery amounts, limits, days, hours) comes from the API. No task |
 
+## Round 42
+
+| Round | Check | Result |
+|---|---|---|
+| G | Admin Blocked phones form | The phone box could be autofilled with the owner's own number (blocking it by mistake). Autofill off there. Type-checked |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -440,3 +446,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 22:33 | Round 37 C: username for password managers | Done | c1bf827 |
 | 22:34 | Round 38 A: -es plurals in search | Done, tests extended | 3b9d583 |
 | 22:35 | Round 40 B: return window edge test | Done | 28f00de |
+| 22:36 | Round 42 G: no autofill on block phone | Done | bb8de7d |
