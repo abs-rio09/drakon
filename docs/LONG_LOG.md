@@ -4,7 +4,7 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 130 web tests.
+Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 131 web tests.
 
 ### Done (all on `long/features`, every check green)
 
@@ -20,6 +20,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Sold-out product pages** (where old Facebook links land) now point to the newer edition when one is on sale.
 - **Screen readers in the cart:** each Remove and Quantity control names its option (two options of one product sounded the same).
 - **Free delivery** (when you switch it on): the product page and cart say "Free delivery from ৳3,000", and checkout says "Add ৳2,310 more for free delivery". Before, buyers learned it only at the checkout total.
+- **Checkout, screen readers:** the district picker says how many districts match while typing.
 - **Checkout:** the browser's autofill no longer treats the gift receiver's boxes as the buyer's own name and phone.
 - **Search engines:** each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
 
@@ -36,7 +37,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - Photo and newer-edition address boxes stop at the server's limits.
 
 **Safety and tests**
-- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 130.
+- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 131.
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -313,6 +314,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | B | Regression sweep after all of today's changes: 19 shop pages at 390 px on the dev server | No console errors (other than expected 404s), no sideways scroll |
 | B | The same on the production build (`vite preview`, 13 pages incl. admin login) | Every page opens with its title, structured data present; only message: the expected 401 on the admin login page |
 
+## Round 33
+
+| Round | Check | Result |
+|---|---|---|
+| C | Screen readers in the district and area pickers | Only "no match" was spoken. Now the number of matches while typing ("14 matches", "3 matches"). Heard in a browser: b -> 14, bari -> 3, barizzz -> "No district matches", closed -> silent |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -371,3 +378,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:11 | Round 29 D: search from a mistyped collection link | Done; browser | 6fdae02 |
 | 19:13 | Round 30 A: order news dot in the header | Done, 1 new web test (129); browser | 4fb8b44 |
 | 19:15 | Round 30 F: news check at most every 10 minutes | Done, 1 new web test (130); browser | 4225e8b |
+| 19:17 | Round 33 C: picker match count | Done, 1 new web test (131); browser | 760c055 |
