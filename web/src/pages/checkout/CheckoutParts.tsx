@@ -91,6 +91,8 @@ type OrderSummaryProps = {
   total: number
   zoneLabel: string
   deliveryPaisa?: number
+  // Paisa still missing for free delivery in the chosen zone (rule 6), or null.
+  moreForFree: number | null
   isGift: boolean
   codConfirmHours: number
   canOrder: boolean
@@ -98,7 +100,7 @@ type OrderSummaryProps = {
 }
 
 export function OrderSummary(props: OrderSummaryProps) {
-  const { items, problems, subtotal, total, zoneLabel, deliveryPaisa, isGift, codConfirmHours, canOrder, placing } = props
+  const { items, problems, subtotal, total, zoneLabel, deliveryPaisa, moreForFree, isGift, codConfirmHours, canOrder, placing } = props
   return (
     <aside
       id="summary"
@@ -146,6 +148,9 @@ export function OrderSummary(props: OrderSummaryProps) {
           </dd>
         </div>
       </dl>
+      {moreForFree !== null && deliveryPaisa !== undefined && deliveryPaisa > 0 && (
+        <p className="-mt-2 text-caption text-ink-subtle tabular-nums">Add {formatTaka(moreForFree)} more for free delivery.</p>
+      )}
 
       <div className="flex items-baseline justify-between gap-4 border-t border-line pt-6">
         <span className="flex flex-col">

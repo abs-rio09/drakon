@@ -27,7 +27,7 @@ import { districtAliases } from '../features/checkout/districtAliases'
 import { rememberOrder } from '../features/orders/recentOrders'
 import { useSite } from '../features/site/SiteContext'
 import { ApiError, placeOrder } from '../lib/api'
-import { getZone } from '../lib/delivery'
+import { getZone, moreForFreeDelivery } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import type { OrderView, Quote, QuoteItem } from '../lib/types'
 import { clearApiCache } from '../lib/useApi'
@@ -670,6 +670,7 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
           total={total}
           zoneLabel={zoneName ?? (hasChoice ? `Choose where in ${form.district}` : 'Choose your district')}
           deliveryPaisa={quoteDelivery?.chargePaisa}
+          moreForFree={quoteDelivery ? moreForFreeDelivery(delivery, quoteDelivery.zoneCode, subtotal) : null}
           isGift={form.isGift}
           codConfirmHours={settings.codConfirmHours}
           canOrder={canOrder}

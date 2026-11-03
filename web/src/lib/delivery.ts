@@ -58,3 +58,13 @@ export function freeDeliveryText(delivery: DeliveryInfo): string | null {
   }
   return `Free delivery in some districts, from ${range}`
 }
+
+// How much more the buyer needs for free delivery in their zone (rule 6),
+// or null: free delivery off, no amount for this zone, or already free.
+// Only a hint: the server decides the charge.
+export function moreForFreeDelivery(delivery: DeliveryInfo, zoneCode: string, subtotalPaisa: number): number | null {
+  if (!delivery.freeDeliveryEnabled) return null
+  const freeOver = getZone(delivery, zoneCode)?.freeOverPaisa
+  if (freeOver === null || freeOver === undefined || subtotalPaisa >= freeOver) return null
+  return freeOver - subtotalPaisa
+}

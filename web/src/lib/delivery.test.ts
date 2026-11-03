@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { deliveryText, deliveryWords, freeDeliveryText, getZone, zoneCharge } from './delivery.ts'
+import { deliveryText, deliveryWords, freeDeliveryText, getZone, moreForFreeDelivery, zoneCharge } from './delivery.ts'
 import type { DeliveryInfo } from './types.ts'
 
 const delivery: DeliveryInfo = {
@@ -54,4 +54,13 @@ test('freeDeliveryText: one amount everywhere, by district, or only some distric
   assert.equal(on([zone('A', null), zone('B', 500000)]), 'Free delivery in some districts, from ৳5,000')
   assert.equal(on([zone('A', null), zone('B', null)]), null)
   assert.equal(on([]), null)
+})
+
+test('moreForFreeDelivery: what is still missing in the chosen zone', () => {
+  const on = { ...delivery, freeDeliveryEnabled: true } // OUTSIDE_DHAKA free from ৳5,000; INSIDE_DHAKA never
+  assert.equal(moreForFreeDelivery(on, 'OUTSIDE_DHAKA', 310000), 190000)
+  assert.equal(moreForFreeDelivery(on, 'OUTSIDE_DHAKA', 500000), null) // at the amount: free
+  assert.equal(moreForFreeDelivery(on, 'INSIDE_DHAKA', 100000), null) // this zone is never free
+  assert.equal(moreForFreeDelivery(on, 'MARS', 100000), null)
+  assert.equal(moreForFreeDelivery(delivery, 'OUTSIDE_DHAKA', 310000), null) // switched off
 })
