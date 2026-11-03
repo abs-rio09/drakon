@@ -19,7 +19,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Cart:** each piece that cannot be ordered says why, in the same words as its product page ("Sold out." for a limited run, "Out of stock." for one that restocks).
 - **Admin money boxes:** a free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked).
 - **Admin return message:** "৳3,660 paid", not "৳3660 paid".
-- **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Worker: 3 more tests (proxy headers, cookies, bodies). Web tests 97 -> 118.
+- **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Worker: 3 more tests (proxy headers, cookies, bodies). Web tests 97 -> 119.
 - **Safety:** the browser tool's screenshot folder (`.playwright-mcp/`, inside the repo) is now ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -97,6 +97,14 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | G | Shop page "Show more" | Restarts per collection (`key`); no task |
 | G | Cart and checkout "unavailable" wording (noted in round 1) | Said "sold out and can no longer be ordered" also for restockable products. Now neutral, with each line's reason from the server; the server says "Sold out." for a limited run's empty option and "Out of stock." for an ordinary one. The stock-race message at ordering ("X just sold out") was also untrue when a few were still left; now "Not enough X left: someone just bought it." Seen in the cart at 390 px |
 
+## Round 6
+
+| Round | Check | Result |
+|---|---|---|
+| G | Admin texts about stock against rule 9 | The Variants panel said "all at 0 means sold out" for ordinary products too (they stay on sale as out of stock). Now depends on Limited. The product form's Limited switch text was already right |
+| H | `docs/api.md` after the quote message change | `OUT_OF_STOCK` message rule added |
+| G | Sentences built from the admin's option kind | The card's + button said "Choose a edition" (Edition is the default kind). Fixed with a tested a / an helper. No other such sentence |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -125,3 +133,6 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:24 | Round 5 B: Worker tests | Done, 3 new tests (118) | 4e858a3 |
 | 18:27 | Round 5 G: cart unavailable wording, quote words | Done, 1 new Go test; seen in the cart | 096d914 |
 | 18:28 | Round 5 G: stock race message | Done | 2d81d93 |
+| 18:28 | Round 6 G: variants panel note | Done | 5f93c1f |
+| 18:28 | Round 6 H: api.md | Done | cc9d393 |
+| 18:29 | Round 6 G: a / an on the + button | Done, 1 new web test (119) | 12e0ca7 |
