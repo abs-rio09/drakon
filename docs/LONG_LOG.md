@@ -304,6 +304,15 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | A | Rule 7: "status changes: email if given, otherwise on the website" | The website showed "Updated" only inside Track. Now "Track order" in the header (and the phone's Menu button) gets a small bone dot when an order saved in this browser has a status the buyer has not seen; screen readers hear "updates". One request per visit, only for buyers with saved orders (none otherwise, checked). Gone on Track. Seen in a browser at 1440 and 390 px with a made-up saved order and the answer changed in flight. Privacy page: one sentence added (please read). Then: the check shares Track's per-IP limit (30 in 10 minutes) and many phones share one IP, so it now runs at most every 10 minutes per browser (3 page loads: requests only on the first) |
 
+## Round 31 and 32
+
+| Round | Check | Result |
+|---|---|---|
+| G | Admin login and change-password boxes for password managers | `username`, `current-password`, `new-password` set. No task |
+| G | Contact page code (details waiting for you) | External link opens safely (`noreferrer`). No task |
+| B | Regression sweep after all of today's changes: 19 shop pages at 390 px on the dev server | No console errors (other than expected 404s), no sideways scroll |
+| B | The same on the production build (`vite preview`, 13 pages incl. admin login) | Every page opens with its title, structured data present; only message: the expected 401 on the admin login page |
+
 ## Log
 
 | Time | Task | Result | Commit |
