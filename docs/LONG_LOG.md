@@ -397,6 +397,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | D | Return form unsaved | Leave warning added (with the order note) |
 | F | API caching of the public catalogue | Everything is `no-store`. A short edge cache would be faster but shows stock up to a minute old: question 3 above. Not changed |
 
+## Round 46
+
+| Round | Check | Result |
+|---|---|---|
+| G | Loose types in the web code (`any`, non-null `!`) | None, except the standard `getElementById('root')!` at start-up. No task |
+
 ## Log
 
 | Time | Task | Result | Commit |
