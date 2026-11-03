@@ -25,6 +25,7 @@ import {
 } from '../lib/catalog'
 import { deliveryText, deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
+import { jsonLdText, productJsonLd } from '../lib/structuredData'
 import { countOf, pluralKind, shortDescription } from '../lib/text'
 import type { Product as ProductType, PublicSettings, Variant } from '../lib/types'
 import { useApi } from '../lib/useApi'
@@ -128,6 +129,8 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
   return (
     <>
       <PageMeta title={`${product.name}: Drakon`} description={shortDescription(product.summary)} />
+      {/* For search engines: name, photos, price in BDT, in stock or not (lib/structuredData.ts). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(productJsonLd(product, window.location.href)) }} />
 
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className={container + ' pt-8 pb-6'}>
