@@ -16,9 +16,10 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Admin, new:** a "Copy for courier" button on confirmed and shipped orders copies the receiver, phone, address and cash to collect for the courier's booking form.
 - **Track:** quickly tapping two recent orders can no longer end on the wrong one; opening an order link on another phone now fills the number in on Track.
 - **New doc:** `docs/admin-guide.md`, running the shop day to day in plain English. Please read it once: it describes your daily work, so tell me anything that does not match how you work.
+- **Cart:** each piece that cannot be ordered says why, in the same words as its product page ("Sold out." for a limited run, "Out of stock." for one that restocks).
 - **Admin money boxes:** a free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked).
 - **Admin return message:** "৳3,660 paid", not "৳3660 paid".
-- **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Web tests 97 -> 111.
+- **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Worker: 3 more tests (proxy headers, cookies, bodies). Web tests 97 -> 118.
 - **Safety:** the browser tool's screenshot folder (`.playwright-mcp/`, inside the repo) is now ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -87,6 +88,15 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | H | A guide for the owner's daily admin work | None existed. Wrote `docs/admin-guide.md` (orders, returns, products, settings, reports) with the names on screen, every name and starting value checked against the code and the settings migration. Linked from the README |
 | G | Home and Cart pages; the quote's subtotal | Correct (sold-out lines shown but not counted; a line over the limit still counts so the buyer sees the real amount). No task |
 
+## Round 5
+
+| Round | Check | Result |
+|---|---|---|
+| B | The Cloudflare Worker (every `/api` call on the live site goes through it): branches without a test | Added tests: POST body and cookie pass through, Set-Cookie comes back, redirects are passed on, a visitor's fake `X-Drakon-*` headers are dropped (also without the secret or without Cloudflare's IP), only `/api/` goes to the API. All passed |
+| G | API config loading (production safety) | Already tested. No task |
+| G | Shop page "Show more" | Restarts per collection (`key`); no task |
+| G | Cart and checkout "unavailable" wording (noted in round 1) | Said "sold out and can no longer be ordered" also for restockable products. Now neutral, with each line's reason from the server; the server says "Sold out." for a limited run's empty option and "Out of stock." for an ordinary one. The stock-race message at ordering ("X just sold out") was also untrue when a few were still left; now "Not enough X left: someone just bought it." Seen in the cart at 390 px |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -112,3 +122,6 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:21 | Round 4 G: Track lookup race | Done; browser check before / after | 417dab4 |
 | 18:22 | Round 4 A: Track prefilled from an unsaved order page | Done; browser: valid number filled in, a broken link starts empty | 4247ac3 |
 | 18:23 | Round 4 H: admin guide | Done | 22dfdea |
+| 18:24 | Round 5 B: Worker tests | Done, 3 new tests (118) | 4e858a3 |
+| 18:27 | Round 5 G: cart unavailable wording, quote words | Done, 1 new Go test; seen in the cart | 096d914 |
+| 18:28 | Round 5 G: stock race message | Done | 2d81d93 |
