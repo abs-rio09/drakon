@@ -4,6 +4,7 @@ import { OrderSummaryList, OrderTimeline } from '../components/order/OrderDetail
 import { Loaded } from '../components/ui/LoadState'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, inlineLink, panel, textLink } from '../components/ui/styles'
+import { normalizeOrderNumber, orderNumberProblem } from '../features/orders/orderNumber'
 import { findRecentOrder } from '../features/orders/recentOrders'
 import { trackOrder } from '../lib/api'
 import { formatTaka } from '../lib/money'
@@ -49,7 +50,12 @@ function NotOnThisDevice({ orderNumber }: { orderNumber: string }) {
         order number and the phone number you ordered with on the Track page.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
-        <Link to="/track" className={button('primary', 'md')}>
+        {/* A real-looking number goes along, so Track opens with it typed in. */}
+        <Link
+          to="/track"
+          state={orderNumberProblem(orderNumber) ? undefined : { orderNumber: normalizeOrderNumber(orderNumber) }}
+          className={button('primary', 'md')}
+        >
           Track an order
         </Link>
         <Link to="/shop" className={textLink + ' text-label text-ink-muted'}>
