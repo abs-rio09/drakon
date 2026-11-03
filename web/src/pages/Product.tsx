@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { CashIcon, CheckIcon, LockIcon, ReturnIcon, TruckIcon } from '../components/icons'
 import { LimitedBadge, SoldOutBadge } from '../components/product/Badge'
 import { ProductGrid, type ProductLinkState } from '../components/product/ProductCard'
+import { stepPhoto, swipeStep } from '../components/product/gallery'
 import { productPhotoName } from '../components/product/photoName'
 import { ProductPhoto } from '../components/product/ProductPhoto'
 import { VariantPicker } from '../components/product/VariantPicker'
@@ -90,6 +91,8 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
   const [variantId, setVariantId] = useState(firstInStock.id)
   const [qty, setQty] = useState(1)
   const [imageIndex, setImageIndex] = useState(0)
+  // Where a finger touched the big photo (null: no touch going on).
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
   // What was just added, for the "Added to your cart" message.
   const [added, setAdded] = useState<{ qty: number; name: string } | null>(null)
   // The button shows a check for a moment after each add (a new number
@@ -157,7 +160,23 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
       <section className={container + ' grid items-start gap-10 pb-20 sm:pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20'}>
         {/* Gallery */}
         <div className="flex flex-col gap-3">
-          <div className="relative">
+          {/* On a phone, a sideways swipe on the big photo shows the next or
+              previous one. touch-action pan-y: the browser still scrolls
+              the page up and down, sideways moves come to us. */}
+          <div
+            className={'relative' + (product.images.length > 1 ? ' touch-pan-y' : '')}
+            onPointerDown={(e) => {
+              swipeStart.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY }
+            }}
+            onPointerCancel={() => (swipeStart.current = null)}
+            onPointerUp={(e) => {
+              const start = swipeStart.current
+              swipeStart.current = null
+              if (!start || product.images.length < 2) return
+              const step = swipeStep(e.clientX - start.x, e.clientY - start.y)
+              if (step !== 0) setImageIndex((i) => stepPhoto(i, step, product.images.length))
+            }}
+          >
             <ProductPhoto
               key={image.src}
               src={image.src}
