@@ -82,6 +82,13 @@ func errorCode(body map[string]any) string {
 	return code
 }
 
+// errorMessage returns error.message from an error response, or "".
+func errorMessage(body map[string]any) string {
+	e, _ := body["error"].(map[string]any)
+	msg, _ := e["message"].(string)
+	return msg
+}
+
 func TestHealth(t *testing.T) {
 	s := newTestServer(t, false)
 	status, body := do(t, s, http.MethodGet, "/api/health", nil)
