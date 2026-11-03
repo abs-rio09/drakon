@@ -4,7 +4,7 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 127 web tests.
+Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 128 web tests.
 
 ### Done (all on `long/features`, every check green)
 
@@ -15,6 +15,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Stock words (rule 9):** a restockable product's empty size said "Sold out in size M"; now "Out of stock in size M", on the page, to screen readers and in the cart. A limited run still says "Sold out". The cart says for each piece why it cannot be ordered.
 - **Full cart:** the button says the true reason: "All 3 left are in your cart" when stock (not the limit) stops it.
 - **Track:** tapping two recent orders quickly could show the first one's answer under the second number; fixed. An order link opened on another phone now fills the number in on Track.
+- **Broken product links** (cut short in a message) now offer a search with the product's words.
 - **Sold-out product pages** (where old Facebook links land) now point to the newer edition when one is on sale.
 - **Screen readers in the cart:** each Remove and Quantity control names its option (two options of one product sounded the same).
 - **Free delivery** (when you switch it on): the product page and cart say "Free delivery from ৳3,000", and checkout says "Add ৳2,310 more for free delivery". Before, buyers learned it only at the checkout total.
@@ -34,7 +35,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - Photo and newer-edition address boxes stop at the server's limits.
 
 **Safety and tests**
-- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 127.
+- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 128.
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -289,6 +290,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | G | Self-review of this branch's code diff (66 files): `useApi` refresh, `useAutoRefresh`, Track race guard, the Go word search | Read line by line: old answers are ignored, quiet refresh keeps data on failure, listeners and timers are removed on leave, `%`/`_` stay literal, words are capped. No problem found |
 
+## Round 29
+
+| Round | Check | Result |
+|---|---|---|
+| D | Page not found after a broken product link (cut short in Messenger) | Offered only "Back to the shop". Now also "Search for "dragon flame card"" from the address's words (other 404s: "Search the shop"). Seen in a browser: 2 results |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -343,3 +350,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:06 | Round 23 A: free delivery words | Done, 2 new web tests (126); browser with a changed answer | fb92c93 |
 | 19:08 | Round 24 A: more-for-free-delivery hint | Done, 1 new web test (127); browser | a9dddb9 |
 | 19:10 | Round 27 H: smoke check for search | Done; tried locally | e94788c |
+| 19:11 | Round 29 D: search from a broken product link | Done, 1 new web test (128); browser | d638cb5 |
