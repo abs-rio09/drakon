@@ -320,6 +320,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | C | Screen readers in the district and area pickers | Only "no match" was spoken. Now the number of matches while typing ("14 matches", "3 matches"). Heard in a browser: b -> 14, bari -> 3, barizzz -> "No district matches", closed -> silent |
 
+## Round 34
+
+| Round | Check | Result |
+|---|---|---|
+| H | README progress line and `docs/api.md` (statuses endpoint) after this run | Both updated |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -379,3 +385,5 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:13 | Round 30 A: order news dot in the header | Done, 1 new web test (129); browser | 4fb8b44 |
 | 19:15 | Round 30 F: news check at most every 10 minutes | Done, 1 new web test (130); browser | 4225e8b |
 | 19:17 | Round 33 C: picker match count | Done, 1 new web test (131); browser | 760c055 |
+| 19:17 | Round 34 H: README | Done | 3b1719d |
+| 19:17 | Round 34 H: api.md statuses | Done | a8606bf |
