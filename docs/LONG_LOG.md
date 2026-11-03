@@ -192,6 +192,14 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | G | Admin order page: items, totals, payment, phone history | Correct. No task |
 | G | Leftover TODO / FIXME / console.log | None |
 
+## Round 16
+
+| Round | Check | Result |
+|---|---|---|
+| G | Admin return form money logic | Refund capped at what is left; the server checks again. No task |
+| C | New UI at 320 px (cart reasons, archived page link, photo row, search, order page) | No sideways scroll. No task |
+| H | CLAUDE.md lessons from this run | Added: never run two `go test` at once (shared `drakon_test`); admin lists use the quiet `refresh` with `useAutoRefresh` |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -236,3 +244,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:58 | Round 14 G: running-low option names | Done, 1 new Go test | d792e97 |
 | 18:58 | Round 14 H: api.md example | Done | f9ff409 |
 | 18:58 | Round 15 D: emptied orders page, quiet banner | Done | 6593d55 |
+| 18:59 | Round 16 H: CLAUDE.md notes | Done | 0b0c0ec |
