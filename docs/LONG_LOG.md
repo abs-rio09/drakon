@@ -283,6 +283,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | H | `make smoke` after deploying this branch | Added a GET of a two-word search (200 with a products list), so the new query is proven on the live database. Tried against the local servers: OK |
 
+## Round 28
+
+| Round | Check | Result |
+|---|---|---|
+| G | Self-review of this branch's code diff (66 files): `useApi` refresh, `useAutoRefresh`, Track race guard, the Go word search | Read line by line: old answers are ignored, quiet refresh keeps data on failure, listeners and timers are removed on leave, `%`/`_` stay literal, words are capped. No problem found |
+
 ## Log
 
 | Time | Task | Result | Commit |
