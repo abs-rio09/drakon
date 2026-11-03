@@ -53,6 +53,8 @@ Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting 
 
 2. **Day log question 3 (gift with hidden prices: how does the courier know the cash amount?)** may now be answered: "Copy for courier" always includes "Cash to collect: ৳…", which you paste into the courier's booking form, so it prints on their label, while the packing slip in the box keeps no amount. Please confirm that is how you book parcels.
 
+3. **Let Cloudflare keep the public catalogue for a short time?** Every API answer is `no-store` today, also the product list, categories and delivery areas, so each visitor's page waits for Render (and wakes it when it sleeps). Allowing the edge to keep those answers for about 60 seconds would make pages open faster and spare the free server, but a product page could show stock up to a minute old (prices are locked once live; the checkout quote always asks the server fresh, so no wrong charge). Recommended: yes for categories and delivery areas (they rarely change), maybe for product lists; never for anything with personal data. Not done: it changes what buyers see and needs a live test.
+
 The other open ones from earlier runs are still open (Night 1: 6, Day: 3 more, Night 2: 2).
 
 ### Deploy notes
@@ -61,7 +63,7 @@ No migration (the search change is a query only). Both the API (Render) and the 
 ### Next steps
 1. Read `docs/admin-guide.md` and the one new sentence on the Privacy page ("On this device").
 2. Log in to the local admin and try "Copy for courier" on a confirmed order, and the order search with two words.
-3. Answer the two questions above.
+3. Answer the three questions above.
 4. Review and merge `long/features` into `main`, deploy both, then run `make smoke` (it now also tries a two-word search).
 
 ## Not touched (waiting for the owner)
@@ -387,6 +389,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | Round | Check | Result |
 |---|---|---|
 | D | Unsaved product or settings edits when the tab is reloaded or closed | Lost silently. Now the browser asks "Leave site?" while there are unsaved changes (also for an unsaved internal order note and a return being filled in). Clicking another admin link still leaves without asking (that needs react-router's data mode, a bigger change; not done). Type-checked |
+
+## Round 44 and 45
+
+| Round | Check | Result |
+|---|---|---|
+| D | Return form unsaved | Leave warning added (with the order note) |
+| F | API caching of the public catalogue | Everything is `no-store`. A short edge cache would be faster but shows stock up to a minute old: question 3 above. Not changed |
 
 ## Log
 
