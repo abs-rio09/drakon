@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from 'react-router'
 import { CashIcon, CheckIcon, LockIcon, ReturnIcon, TruckIcon } from '../components/icons'
 import { LimitedBadge, SoldOutBadge } from '../components/product/Badge'
 import { ProductGrid, type ProductLinkState } from '../components/product/ProductCard'
-import { stepPhoto, swipeStep } from '../components/product/gallery'
+import { photoForKey, stepPhoto, swipeStep } from '../components/product/gallery'
 import { productPhotoName } from '../components/product/photoName'
 import { ProductPhoto } from '../components/product/ProductPhoto'
 import { VariantPicker } from '../components/product/VariantPicker'
@@ -196,8 +196,17 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
           </div>
           {product.images.length > 1 && (
             <div
-              role="group"
+              // One Tab stop for the whole row; the arrow keys (and Home,
+              // End) move between photos, as in any toolbar.
+              role="toolbar"
               aria-label="Product photos"
+              onKeyDown={(e) => {
+                const next = photoForKey(e.key, imageIndex, product.images.length)
+                if (next === null) return
+                e.preventDefault()
+                setImageIndex(next)
+                e.currentTarget.querySelectorAll('button')[next]?.focus()
+              }}
               className={
                 'grid gap-2 sm:gap-3 ' + (product.images.length > 4 ? 'grid-cols-5' : 'grid-cols-4')
               }
@@ -208,6 +217,7 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
                   type="button"
                   aria-label={`Show photo: ${img.name}`}
                   aria-pressed={i === imageIndex}
+                  tabIndex={i === imageIndex ? 0 : -1}
                   onClick={() => setImageIndex(i)}
                   className={
                     'aspect-square overflow-hidden rounded-xl border bg-field transition-[border-color,opacity] duration-fast ease-out-drakon hover:opacity-100 ' +
