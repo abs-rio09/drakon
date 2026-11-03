@@ -4,7 +4,7 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 120 web tests.
+Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 121 web tests.
 
 ### Done (all on `long/features`, every check green)
 
@@ -13,6 +13,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Product page, phones:** swipe the big photo sideways for the next or previous photo (touch only; scrolling the page never changes it).
 - **Product page, keyboard:** the photo row is one Tab stop; arrow keys, Home and End move between photos.
 - **Stock words (rule 9):** a restockable product's empty size said "Sold out in size M"; now "Out of stock in size M", on the page, to screen readers and in the cart. A limited run still says "Sold out". The cart says for each piece why it cannot be ordered.
+- **Full cart:** the button says the true reason: "All 3 left are in your cart" when stock (not the limit) stops it.
 - **Track:** tapping two recent orders quickly could show the first one's answer under the second number; fixed. An order link opened on another phone now fills the number in on Track.
 - **Sold-out product pages** (where old Facebook links land) now point to the newer edition when one is on sale.
 - **Checkout:** the browser's autofill no longer treats the gift receiver's boxes as the buyer's own name and phone.
@@ -30,7 +31,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - Photo and newer-edition address boxes stop at the server's limits.
 
 **Safety and tests**
-- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 120.
+- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 121.
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -207,6 +208,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | B | `/api/health` with the database gone (Render's health check) | Untested branch. Test added (a pool aimed at a closed local port): 503 `DATABASE_DOWN` in the usual JSON. Passed |
 | B | District spelling aliases ("Chittagong" for Chattogram) against the 64 district names in the database | All 5 keys match. No task |
 
+## Round 18
+
+| Round | Check | Result |
+|---|---|---|
+| G | Product page when no more can be added | With all 3 left of the desk drone in the cart (limit 5), the button said "Limit reached in your cart". Now "All 3 left are in your cart" (or "The last one…"); the limit wording stays when the limit is the reason. Same in the card's + label. Wording only: the purchase limit rule itself is untouched (waiting for you). Seen in a browser |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -253,3 +260,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:58 | Round 15 D: emptied orders page, quiet banner | Done | 6593d55 |
 | 18:59 | Round 16 H: CLAUDE.md notes | Done | 0b0c0ec |
 | 19:00 | Round 17 B: health test without a database | Done | f4b4938 |
+| 19:01 | Round 18 G: full-cart reason | Done, 1 new web test (121); browser | 4b6350f |
