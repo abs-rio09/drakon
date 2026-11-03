@@ -340,6 +340,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | F | Search engines and Facebook links (`?fbclid=…` on every shared link) | No canonical address, so one product could be kept under many addresses. Indexable pages now carry `<link rel="canonical">` without query or #part. Tested helper; React 19 checked to move the link into `<head>` (its own server renderer on a tiny page). **Not seen in the app in a browser** (dev servers stopped). Please check one product page's `<head>` after merging |
 
+## Round 37
+
+| Round | Check | Result |
+|---|---|---|
+| C | Change password and password managers | The form had no username, so a manager may not know which login to update. Added a hidden read-only one (your email), never sent. Type-checked only |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -403,3 +409,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:17 | Round 34 H: api.md statuses | Done | a8606bf |
 | 22:32 | Round 35 B: reason limit test | Done | 5aae160 |
 | 22:32 | Round 36 F: canonical link | Done, 1 new web test (132); not seen in a browser | efa4b7b |
+| 22:33 | Round 37 C: username for password managers | Done | c1bf827 |
