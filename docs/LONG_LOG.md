@@ -35,6 +35,7 @@ Started 17:57; paused by the usage limit after 19:17, continued 22:31. Starting 
 - "Running low" names a size "Size L", not "L".
 - The Variants panel no longer says "all at 0 means sold out" for products that restock.
 - Photo and newer-edition address boxes stop at the server's limits.
+- Product form and Settings: reloading or closing the tab with unsaved changes asks first.
 - Change password: a password manager now knows which login the new password is for.
 
 **Safety and tests**
@@ -380,6 +381,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | G | Admin Blocked phones form | The phone box could be autofilled with the owner's own number (blocking it by mistake). Autofill off there. Type-checked |
 
+## Round 43
+
+| Round | Check | Result |
+|---|---|---|
+| D | Unsaved product or settings edits when the tab is reloaded or closed | Lost silently. Now the browser asks "Leave site?" while there are unsaved changes. Clicking another admin link still leaves without asking (that needs react-router's data mode, a bigger change; not done). Type-checked |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -447,3 +454,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 22:34 | Round 38 A: -es plurals in search | Done, tests extended | 3b9d583 |
 | 22:35 | Round 40 B: return window edge test | Done | 28f00de |
 | 22:36 | Round 42 G: no autofill on block phone | Done | bb8de7d |
+| 22:37 | Round 43 D: leave warning on unsaved forms | Done | cbc3ba1 |
