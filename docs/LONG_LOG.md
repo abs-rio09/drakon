@@ -367,6 +367,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | B | Return window edge (rule 3, 3 days) | Only "4 days later" was tested. Added: 1 hour before the end is accepted, 1 hour after is refused. Passed |
 | B | Auto-cancel edge (rule 4, 48 hours) | Already tested (47 h kept, 49 h cancelled, and a 24-hour setting). No task |
 
+## Round 41
+
+| Round | Check | Result |
+|---|---|---|
+| H | `docs/deploy.md` and the new smoke check | It only shows the `make smoke` command. No change needed |
+| G | Rule 3 (no business numbers in code) over this branch's additions | Only technical numbers (word length, swipe ratio, paisa to taka, refresh timing). Every business value (delivery charges, free-delivery amounts, limits, days, hours) comes from the API. No task |
+
 ## Log
 
 | Time | Task | Result | Commit |
