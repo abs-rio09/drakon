@@ -17,7 +17,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Track:** quickly tapping two recent orders can no longer end on the wrong one; opening an order link on another phone now fills the number in on Track.
 - **New doc:** `docs/admin-guide.md`, running the shop day to day in plain English. Please read it once: it describes your daily work, so tell me anything that does not match how you work.
 - **Cart:** each piece that cannot be ordered says why, in the same words as its product page ("Sold out." for a limited run, "Out of stock." for one that restocks).
-- **Search:** "dragon card", "black tee" and "hoodies" now find the products (every word in any order, plurals). Before, they found nothing.
+- **Search:** "dragon card", "black tee" and "hoodies" now find the products (every word in any order, plurals). Before, they found nothing. The admin product search follows the same rule (name or SKU).
 - **Admin money boxes:** a free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked).
 - **Admin return message:** "৳3,660 paid", not "৳3660 paid".
 - **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Worker: 3 more tests (proxy headers, cookies, bodies). Web tests 97 -> 119.
@@ -114,6 +114,17 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | E | Shop search: `%` and `_` | Escaped correctly |
 | A | Shop search with real buyer words | "dragon card", "black tee", "tee black", "hoodies" all found nothing (the whole text had to be one piece of the name). Now every word must match in any order, a final s may be left out, up to 5 words. Tested (unit + API) and seen on the search page. The admin product search still matches the whole text; you know your product names, so it is left as it is |
 
+## Round 8
+
+| Round | Check | Result |
+|---|---|---|
+| C | Photo fade after a swipe with "reduce motion" | Already short (`motion-reduce:duration-fast`). No task |
+| G | Sold-out archive page | Handles an empty archive (launch day). Limit noted: the "newer edition" link looks only at the shop's first page (24 products), so in a big catalogue it can be missing. Fine at launch size |
+| D | Admin session ending while the owner types | A 401 goes to the login page, which returns to the same page after login, but unsaved typing is lost. Sessions last 12 hours idle and 7 days at most, so this is rare. Noted only |
+| F | Product lists: one database query per product? | No: 4 queries for any number of products. No task |
+| A | Admin product search | Now uses the same word rule as the shop (each word in the name or a SKU) |
+| B | `go test -race ./...` | Clean. (A first try overlapped with another test run on the same test database and hung; both were stopped and run one at a time.) |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -146,3 +157,5 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:28 | Round 6 H: api.md | Done | cc9d393 |
 | 18:29 | Round 6 G: a / an on the + button | Done, 1 new web test (119) | 12e0ca7 |
 | 18:32 | Round 7 A: search every word, plurals | Done, 2 new Go tests; seen on the search page | 8dcbfae |
+| 18:32 | Round 7: no-results hint | Done | bd61cc0 |
+| 18:47 | Round 8 A: admin product search by words | Done, 1 new Go test; race detector clean | 7d4a1a5 |
