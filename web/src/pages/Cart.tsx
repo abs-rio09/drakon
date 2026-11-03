@@ -9,7 +9,7 @@ import { useCartQuote } from '../features/cart/cartItems'
 import { splitItems } from '../features/cart/quoteLines'
 import { useCart } from '../features/cart/useCart'
 import { useSite } from '../features/site/SiteContext'
-import { deliveryText, deliveryWords } from '../lib/delivery'
+import { deliveryText, deliveryWords, freeDeliveryText } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import type { QuoteItem } from '../lib/types'
 import { loadCheckout } from './loadCheckout'
@@ -31,6 +31,7 @@ export default function Cart() {
   // The server's subtotal (prices from the database), never added up here.
   const subtotal = quote?.subtotalPaisa ?? 0
   const words = deliveryWords(delivery)
+  const free = freeDeliveryText(delivery) // rule 6, only while it is on
 
   return (
     <div className={container + ' flex flex-col gap-10 pt-14 pb-32'}>
@@ -99,6 +100,7 @@ export default function Cart() {
                 <dt className="flex flex-col">
                   <span className="text-body text-ink-muted">Delivery</span>
                   {words && <span className="text-caption text-ink-subtle tabular-nums">{deliveryText(words)}</span>}
+                  {free && <span className="text-caption text-ink-subtle tabular-nums">{free}</span>}
                 </dt>
                 <dd className="text-body whitespace-nowrap text-ink-muted">Set at checkout</dd>
               </div>

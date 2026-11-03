@@ -40,3 +40,21 @@ export function deliveryText(words: DeliveryWords): string {
   if (words.minPaisa === words.maxPaisa) return `${formatTaka(words.minPaisa)} everywhere`
   return `${formatTaka(words.minPaisa)} to ${formatTaka(words.maxPaisa)}, by district`
 }
+
+// Free delivery in words (rule 6), or null when it is off or no zone has an
+// amount. The server makes delivery free when the subtotal is at least the
+// zone's amount, so "from ৳3,000" (not "over"). With different amounts per
+// zone, or only some zones, the words say so instead of promising too much.
+export function freeDeliveryText(delivery: DeliveryInfo): string | null {
+  if (!delivery.freeDeliveryEnabled) return null
+  const amounts = delivery.zones.map((z) => z.freeOverPaisa)
+  const set = amounts.filter((a): a is number => a !== null)
+  if (set.length === 0) return null
+  const min = Math.min(...set)
+  const max = Math.max(...set)
+  const range = min === max ? formatTaka(min) : `${formatTaka(min)} to ${formatTaka(max)}`
+  if (set.length === amounts.length) {
+    return min === max ? `Free delivery from ${range}` : `Free delivery from ${range}, by district`
+  }
+  return `Free delivery in some districts, from ${range}`
+}

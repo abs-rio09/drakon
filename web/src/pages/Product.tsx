@@ -25,7 +25,7 @@ import {
   totalStockLabel,
   variantName,
 } from '../lib/catalog'
-import { deliveryText, deliveryWords } from '../lib/delivery'
+import { deliveryText, deliveryWords, freeDeliveryText } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import { jsonLdText, productJsonLd } from '../lib/structuredData'
 import { countOf, shortDescription } from '../lib/text'
@@ -417,6 +417,7 @@ function Promises({ product, settings }: { product: ProductType; settings: Publi
   const { delivery } = useSite()
   const words = deliveryWords(delivery)
   const deliveryTitle = words ? `Delivery ${deliveryText(words)}` : 'Delivery across Bangladesh'
+  const free = freeDeliveryText(delivery) // rule 6, only while it is on
   const items = [
     {
       icon: <CashIcon size={18} />,
@@ -426,7 +427,7 @@ function Promises({ product, settings }: { product: ProductType; settings: Publi
     {
       icon: <TruckIcon size={18} />,
       title: deliveryTitle,
-      text: <>Set at checkout from your district.</>,
+      text: <>Set at checkout from your district.{free && ` ${free}.`}</>,
     },
     {
       icon: <ReturnIcon size={18} />,
