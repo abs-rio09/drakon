@@ -4,7 +4,7 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 121 web tests.
+Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 124 web tests.
 
 ### Done (all on `long/features`, every check green)
 
@@ -27,12 +27,13 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - Product search: every word in the name or a SKU ("hoodies 02"). Order search: every word in the number, name or phone ("nusrat 01712"); a phone typed with spaces still works.
 - A free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked). The refund message says "৳3,660", not "৳3660".
 - Orders and Products: after Back / Forward the search box shows the words of the list on screen.
+- **Settings warns** before you lower "hours to confirm" (waiting orders older than the new value are cancelled at once), archive days or return days.
 - "Running low" names a size "Size L", not "L".
 - The Variants panel no longer says "all at 0 means sold out" for products that restock.
 - Photo and newer-edition address boxes stop at the server's limits.
 
 **Safety and tests**
-- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 121.
+- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 124.
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -222,6 +223,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | C | Cart quantity hints | Already say "Limit 2 per customer" or "Only 3 left" at the maximum. No task |
 | C | Buttons with the same name on one page (8 shop pages, a cart with two options of one product) | Cart: "Remove …" and "Quantity for …" were the same for two options of one product, and the unavailable list's buttons were just "Remove". Now they name the option. The two "Place order" buttons are never shown at the same time (one per screen width), and the steppers' +/- sit in a group named after their line. Seen in a browser |
 
+## Round 20
+
+| Round | Check | Result |
+|---|---|---|
+| C | Links with the same name but different destinations (8 pages, header and footer included) | None. No task |
+| E | Admin > Settings: lowering a value that acts on what already exists | No warning. Lowering "hours to confirm" (48 -> 24) cancels every order waiting longer, with its stock put back, within moments (the admin pages run the sweep on every load). Now a red note under the box says so before Save; also for archive days and return days. Tested helper; not seen in a browser (admin login) |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -270,3 +278,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:00 | Round 17 B: health test without a database | Done | f4b4938 |
 | 19:01 | Round 18 G: full-cart reason | Done, 1 new web test (121); browser | 4b6350f |
 | 19:02 | Round 19 C: cart control names | Done; browser | 8343123 |
+| 19:04 | Round 20 E: settings warnings | Done, 3 new web tests (124) | 224f204 |
