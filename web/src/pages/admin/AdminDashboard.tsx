@@ -5,6 +5,7 @@ import { PhoneIcon } from '../../components/icons'
 import { Loaded } from '../../components/ui/LoadState'
 import { button, tapArea } from '../../components/ui/styles'
 import { getCallList, getDashboard, getLowStock } from '../../features/admin/adminApi'
+import { useAutoRefresh } from '../../features/admin/useAutoRefresh'
 import { formatPhone, telHref, timeLeft } from '../../features/admin/format'
 import type { CallListRow, Dashboard, LowStock } from '../../features/admin/types'
 import { formatTaka } from '../../lib/money'
@@ -16,6 +17,12 @@ export default function AdminDashboard() {
   const dashboard = useApi('admin:dashboard', getDashboard)
   const calls = useApi('admin:call-list', getCallList)
   const lowStock = useApi('admin:low-stock', getLowStock)
+  // New orders and the time left to call stay current while the page is open.
+  useAutoRefresh(() => {
+    calls.refresh()
+    dashboard.refresh()
+    lowStock.refresh()
+  }, 60_000)
 
   return (
     <>
