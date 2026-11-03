@@ -11,6 +11,8 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Product page, keyboard:** the photo row is one Tab stop; arrow keys, Home and End move between photos.
 - **Search engines:** each product page now carries structured data (name, photos, price in BDT per option, in stock / sold out). Google can show the price and stock in results.
 - **Admin:** after Back / Forward, the Orders and Products search box shows the words of the list on screen (it kept the newer words). Not clicked in a browser: the admin needs your login.
+- **Stock words (rule 9):** a restockable product's empty size now says "Out of stock in size M" (it said "Sold out"), on the page and to screen readers.
+- **Admin boxes:** photo addresses and the newer-edition address stop at the server's limits.
 - **Safety:** the browser tool's screenshot folder (`.playwright-mcp/`, inside the repo) is now ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -31,20 +33,20 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 3 | Product page: swipe the big photo left / right on a phone to see the next photo | On phones people swipe photos; today only the small buttons change it | Done |
 | 4 | Product page: arrow keys move between the photo buttons | Keyboard users tab through up to 5 buttons one by one | Done |
 | 5 | Product page: structured data (JSON-LD) with name, photo, price in BDT and stock | Google can show price and "In stock" in results; built from the same data, no new package | Done |
-| 6 | Round A to H review (below), each finding becomes its own task | | Started |
+| 6 | Round A to H review (below), each finding becomes its own task | | Round 1 done |
 
 ## Round 1 plan (A to H)
 
 | Round | Check | Result |
 |---|---|---|
-| A | Blueprint parts 6 to 8 against the pages and endpoints, looking for half-built details the last runs did not list | |
-| B | Pure logic still inside page files (no test possible there): move and test what matters | |
-| C | The new photo row and swipe with reduced motion, focus ring visible on the photo buttons | |
-| D | The shop with the API stopped: every page must say what happened and offer a retry, never a blank page | |
-| E | Admin forms: the boxes' `maxLength` against the server's limits | |
-| F | Which shop pages are in the first download; lazy-load the rarely opened ones if it saves enough | |
-| G | Duplicate small helpers across pages | |
-| H | `docs/api.md`, README and CLAUDE.md after this run's changes | |
+| A | Blueprint parts 6 to 8 against the pages and endpoints, looking for half-built details the last runs did not list | Every page and step is built; what is missing is "later" (accounts, returns list page, stock page, email) or waiting for you. No task |
+| B | Pure logic still inside page files (no test possible there): move and test what matters | Found a bug while doing it: an ordinary product's empty size said "Sold out in size M" under the picker, which itself said "Out of stock" (rule 9). Both stock lines moved to `lib/catalog.ts` with tests, wording fixed. Same slip in the picker's screen-reader label, fixed |
+| C | The new photo row and swipe with reduced motion, focus ring visible on the photo buttons | No new motion added; the global focus outline shows (outlines are not cut by `overflow-hidden`). No task |
+| D | The shop with the API stopped: every page must say what happened and offer a retry, never a blank page | All 13 shop pages show "The shop is not answering right now" with Try again; after the API came back, Try again loaded the shop without a reload. No task |
+| E | Admin forms: the boxes' `maxLength` against the server's limits | All matched except the photo / category image addresses (server 500) and the newer-edition address (80): limits added |
+| F | Which shop pages are in the first download; lazy-load the rarely opened ones if it saves enough | Tried About, Contact and Policies lazy: the main file looked 19 kB smaller, but the code only moved into a new shared file the first page still loads. Real saving about 4 kB (gzip), with a loading flash on those pages. Not done. Images in `public/img` are all under 180 kB. No task |
+| G | Duplicate small helpers across pages | 20 hand-made "1 item / 2 items" texts, all correct; replacing them with `countOf` would be churn. No task |
+| H | `docs/api.md`, README and CLAUDE.md after this run's changes | No endpoint or command changed. No task |
 
 ## Log
 
@@ -56,3 +58,7 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:03 | 3: swipe product photos | Done, 5 new tests (102). In a browser at 390 px with touch events: left = next, right = previous, a 30 px move, a downward scroll and a mouse drag do nothing, stops at the last photo | 5867375 |
 | 18:04 | 4: arrow keys on the photo row | Done. In a browser: Right, Right, End move and focus; Tab leaves the row to the option picker | 18c8b34 |
 | 18:05 | 5: product structured data | Done, 6 new tests (108). In a browser: one script tag, prices and stock match the page | a94d288 |
+| 18:08 | Round 1 B: stock line wording for restockable products | Done, 2 new tests (110). Seen in a browser: "Out of stock in size S" on the logo tee | b4fb4ca |
+| 18:08 | Round 1 B: screen-reader label of empty options | Done. In a browser: tee "S, out of stock", card "Plastic key-ring, sold out" | d8e2433 |
+| 18:09 | Round 1 E: admin photo address and successor limits | Done, web checks pass | 1cf1ea0 |
+| 18:10 | Round 1 A, C, D, F, G, H | Checked, no task (round table above) | |
