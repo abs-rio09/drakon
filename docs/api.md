@@ -404,7 +404,7 @@ curl -s -b $J "$A/products/1/stock-book?offset=30"
 Options on sale with `low_stock_threshold` or fewer pieces, the emptiest first, at most 20. An empty option of a limited run is left out: it is never restocked.
 ```zsh
 curl -s -b $J $A/products/low-stock
-# {"threshold":5,"variants":[{"variantId":14,"productId":7,"productName":"…","label":"M","sku":"TEE-M","stock":0,"isLimited":false}]}
+# {"threshold":5,"variants":[{"variantId":14,"productId":7,"productName":"…","label":"M","name":"Size M","sku":"TEE-M","stock":0,"isLimited":false}]}
 ```
 
 #### `POST /api/admin/products` · `GET /api/admin/products/{id}` · `PUT /api/admin/products/{id}`
