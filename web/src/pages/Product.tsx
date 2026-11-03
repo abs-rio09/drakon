@@ -27,6 +27,7 @@ import {
 } from '../lib/catalog'
 import { deliveryText, deliveryWords, freeDeliveryText } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
+import { wordsFromSlug } from '../lib/search'
 import { jsonLdText, productJsonLd } from '../lib/structuredData'
 import { countOf, shortDescription } from '../lib/text'
 import type { Product as ProductType, PublicSettings, Variant } from '../lib/types'
@@ -42,7 +43,7 @@ export default function Product() {
   const from = useLocation().state as ProductLinkState | null
 
   // Unknown slug, or a DRAFT product (the API hides those).
-  if (page.status === 'error' && page.error instanceof ApiError && page.error.status === 404) return <NotFound />
+  if (page.status === 'error' && page.error instanceof ApiError && page.error.status === 404) return <NotFound searchFor={wordsFromSlug(slug)} />
 
   return (
     <Loaded state={page} loading={<ProductSkeleton slug={slug} photo={from?.photo} />}>
