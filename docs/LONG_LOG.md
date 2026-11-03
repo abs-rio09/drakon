@@ -14,6 +14,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Product page, keyboard:** the photo row is one Tab stop; arrow keys, Home and End move between photos.
 - **Stock words (rule 9):** a restockable product's empty size said "Sold out in size M"; now "Out of stock in size M", on the page, to screen readers and in the cart. A limited run still says "Sold out". The cart says for each piece why it cannot be ordered.
 - **Track:** tapping two recent orders quickly could show the first one's answer under the second number; fixed. An order link opened on another phone now fills the number in on Track.
+- **Sold-out product pages** (where old Facebook links land) now point to the newer edition when one is on sale.
 - **Checkout:** the browser's autofill no longer treats the gift receiver's boxes as the buyer's own name and phone.
 - **Search engines:** each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
 
@@ -155,6 +156,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | A | Admin order search with two words ("nusrat 01712") | Found nothing. Now every word must be in the number, name or phone; a phone typed with spaces or +880 is still one phone search (tested, so that did not break). The shared word helper was split into `searchWords` + `searchPatterns` instead of escaping twice. sqlc could not read a two-list `unnest`, so the query walks the list by position (`generate_subscripts`) |
 
+## Round 11
+
+| Round | Check | Result |
+|---|---|---|
+| D | First visit while the free API server is asleep (30 to 60 seconds) | Already handled: after 6 seconds the page says the shop "was resting, so this can take up to a minute". No task |
+| A | An archived product's own page at 390 px (where old Facebook links land) | Correct notes and structured data (SoldOut), but no link to the newer edition on sale, although the archive page had one. Added ("See Ember Night Hoodie · Edition 02, on sale now", only while it is on sale). The archive page now uses the same component, which also removes its 24-product limit noted in round 8. Both seen in a browser, the link opens Edition 02 |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -191,3 +199,5 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:47 | Round 8 A: admin product search by words | Done, 1 new Go test; race detector clean | 7d4a1a5 |
 | 18:47 | Round 9 C: gift autofill section | Done; attributes seen in a browser | a8b4de1 |
 | 18:50 | Round 10 A: admin order search by words | Done, 2 new Go tests | 649a64c |
+| 18:51 | Round 11 A: newer edition link on an archived product page | Done; browser | bbbf60e |
+| 18:52 | Round 11 G: one NewerEdition component (archive page too) | Done; browser | 30ab8b8 |
