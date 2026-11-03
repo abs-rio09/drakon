@@ -4,7 +4,7 @@ Branch `night2/features`, made from `day/features` (2197003). Local work only: n
 
 ## Summary so far
 
-Started 02:33, stopped at 03:42 because the usage limit was reached (times in the log are commit times). Final checks green: gofmt, go vet, go test; npm build, lint, test (97). Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
+Started 02:33. Paused at 03:45 when the usage limit was reached, resumed at 07:01 and finished at 07:02 (times in the log are commit times). Final checks green: gofmt, go vet, go test; npm build, lint, test (97). Starting point green: go build, vet, test (82.4% of Go statements covered); npm build, lint, test (67 web tests).
 
 ### Done (all on `night2/features`, every check green)
 
@@ -248,3 +248,4 @@ Nothing yet.
 | 03:40 | Round 3 F: bundle size check | Fine | none |
 | 03:42 | Delivery text stays true with extra zones | Done, all checks pass | 633a31c |
 | 03:42 | FINISH: usage limit reached; final checks green | Stopped | none |
+| 07:02 | FINISH: resumed after the limit reset; every check run fresh (gofmt, vet, go test -count=1, npm build, lint, 97 tests) | All green | none |
