@@ -270,6 +270,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | A | Home facts tiles and free delivery | The tiles are a fixed 4-column design; product page, cart and checkout now carry the free-delivery words. No task |
 | F | Plan of the new word search on orders (read-only `EXPLAIN` on the dev database) | Sequential scan, as the old one-piece search had (a `%…%` match cannot use a normal index). Up to 5 short words: milliseconds at thousands of orders, and it runs only while a search is active. No task |
 
+## Round 26
+
+| Round | Check | Result |
+|---|---|---|
+| H | Day-log question 3 (courier and the cash amount for a gift with hidden prices) | "Copy for courier" may answer it; added as question 2 above |
+| C | Keyboard only, product page at 390 px (30 Tab presses) | Order: skip link, header, breadcrumbs, photos (one stop), option, Add to cart, related cards, footer. Every stop shows the focus ring; buttons 44 px or more. No task |
+
 ## Log
 
 | Time | Task | Result | Commit |
