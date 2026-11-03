@@ -16,18 +16,19 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.status = 'ACTIVE'
   AND ($1::text IS NULL OR c.slug = $1)
-  AND ($2::text IS NULL
-       OR p.name ILIKE $2 OR p.kind ILIKE $2)
+  AND ($2::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest($2::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern OR p.kind ILIKE w.pattern)))
 `
 
 type CountShopProductsParams struct {
 	Category *string
-	Pattern  *string
+	Patterns []string
 }
 
 // Same filters as ListShopProducts, for "total" in the paginated answer.
 func (q *Queries) CountShopProducts(ctx context.Context, arg CountShopProductsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countShopProducts, arg.Category, arg.Pattern)
+	row := q.db.QueryRow(ctx, countShopProducts, arg.Category, arg.Patterns)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -275,25 +276,27 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.status = 'ACTIVE'
   AND ($1::text IS NULL OR c.slug = $1)
-  AND ($2::text IS NULL
-       OR p.name ILIKE $2 OR p.kind ILIKE $2)
+  AND ($2::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest($2::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern OR p.kind ILIKE w.pattern)))
 ORDER BY p.featured_order NULLS LAST, p.id
 LIMIT $4 OFFSET $3
 `
 
 type ListShopProductsParams struct {
 	Category *string
-	Pattern  *string
+	Patterns []string
 	Offset   int32
 	Limit    int32
 }
 
-// Products on sale. category and q are optional (NULL = no filter).
-// q is already a LIKE pattern (the Go code escapes % and _).
+// Products on sale. category and patterns are optional (NULL = no filter).
+// patterns: one LIKE pattern per search word (the Go code escapes % and _);
+// every word must be in the name or the kind, in any order.
 func (q *Queries) ListShopProducts(ctx context.Context, arg ListShopProductsParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, listShopProducts,
 		arg.Category,
-		arg.Pattern,
+		arg.Patterns,
 		arg.Offset,
 		arg.Limit,
 	)
