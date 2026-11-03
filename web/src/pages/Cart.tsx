@@ -55,7 +55,12 @@ export default function Cart() {
                   {item.productName}, {item.variantName}
                   {item.problem && <span className="block text-ink-subtle">{item.problem.message}</span>}
                 </span>
-                <button type="button" className={ghostButton} onClick={() => cart.remove(item.variantId)}>
+                <button
+                  type="button"
+                  className={ghostButton}
+                  aria-label={`Remove ${item.productName}, ${item.variantName}`}
+                  onClick={() => cart.remove(item.variantId)}
+                >
                   Remove
                 </button>
               </li>
@@ -152,7 +157,7 @@ function CartRow({ item }: { item: QuoteItem }) {
           <div className="flex flex-wrap items-center gap-4">
             <QuantityStepper
               size="sm"
-              label={`Quantity for ${item.productName}`}
+              label={`Quantity for ${item.productName}, ${item.variantName}`}
               value={Math.min(qty, max)}
               max={max}
               onChange={(n) => cart.setQty(item.variantId, n)}
@@ -172,7 +177,7 @@ function CartRow({ item }: { item: QuoteItem }) {
           <button
             type="button"
             className={ghostButton + ' min-h-11 min-w-11 px-1'}
-            aria-label={`Remove ${item.productName}`}
+            aria-label={`Remove ${item.productName}, ${item.variantName}`}
             onClick={() => cart.remove(item.variantId)}
           >
             Remove
