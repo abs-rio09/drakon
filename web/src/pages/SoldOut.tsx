@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArchiveCard } from '../components/product/ArchiveCard'
+import { NewerEdition } from '../components/product/NewerEdition'
 import { SoldOutBadge } from '../components/product/Badge'
 import { ProductPhoto } from '../components/product/ProductPhoto'
 import { ChipButton } from '../components/ui/Chip'
 import { Loaded } from '../components/ui/LoadState'
 import { PageMeta } from '../components/ui/PageMeta'
 import { useStagger } from '../components/ui/stagger'
-import { button, container, textLink } from '../components/ui/styles'
-import { getCategories, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
+import { button, container } from '../components/ui/styles'
+import { getCategories, getSoldOut } from '../lib/api'
 import { metaLine, priceLabel } from '../lib/catalog'
 import type { Product } from '../lib/types'
 import { useApi } from '../lib/useApi'
@@ -94,11 +95,6 @@ export default function SoldOut() {
 // The most recent run to sell out, shown large.
 function LatestSoldOut({ product }: { product: Product }) {
   const cover = product.images[0]
-  // The newer edition is linked only while it is on sale.
-  const shop = useApi(shopKey(), () => getShopFirstPage())
-  const successor = product.successorSlug
-    ? shop.data?.products.find((p) => p.slug === product.successorSlug)
-    : undefined
 
   return (
     <section aria-labelledby="latest-title" className={container + ' pb-24'}>
@@ -124,11 +120,7 @@ function LatestSoldOut({ product }: { product: Product }) {
             </div>
           </div>
           <p className="text-body text-ink-muted">{product.summary}</p>
-          {successor && (
-            <Link to={`/product/${successor.slug}`} className={textLink + ' self-start text-body font-medium text-ink-strong'}>
-              See {successor.name}, on sale now
-            </Link>
-          )}
+          {product.successorSlug && <NewerEdition slug={product.successorSlug} className="text-body font-medium" />}
         </div>
       </div>
     </section>
