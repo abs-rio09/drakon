@@ -4,30 +4,46 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests).
+Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 120 web tests.
 
 ### Done (all on `long/features`, every check green)
-- **Product page, phones:** swipe the big photo sideways to see the next or previous photo (touch only, a page scroll never changes it).
+
+**Buyers will notice**
+- **Search:** "dragon card", "black tee", "tee black" and "hoodies" found nothing before (the whole text had to be one piece of the name). Now every word must match, in any order, and a plural finds the singular.
+- **Product page, phones:** swipe the big photo sideways for the next or previous photo (touch only; scrolling the page never changes it).
 - **Product page, keyboard:** the photo row is one Tab stop; arrow keys, Home and End move between photos.
-- **Search engines:** each product page now carries structured data (name, photos, price in BDT per option, in stock / sold out). Google can show the price and stock in results.
-- **Admin:** after Back / Forward, the Orders and Products search box shows the words of the list on screen (it kept the newer words). Not clicked in a browser: the admin needs your login.
-- **Stock words (rule 9):** a restockable product's empty size now says "Out of stock in size M" (it said "Sold out"), on the page and to screen readers.
-- **Admin boxes:** photo addresses and the newer-edition address stop at the server's limits.
-- **Admin, new:** a "Copy for courier" button on confirmed and shipped orders copies the receiver, phone, address and cash to collect for the courier's booking form.
-- **Track:** quickly tapping two recent orders can no longer end on the wrong one; opening an order link on another phone now fills the number in on Track.
-- **New doc:** `docs/admin-guide.md`, running the shop day to day in plain English. Please read it once: it describes your daily work, so tell me anything that does not match how you work.
-- **Cart:** each piece that cannot be ordered says why, in the same words as its product page ("Sold out." for a limited run, "Out of stock." for one that restocks).
-- **Search:** "dragon card", "black tee" and "hoodies" now find the products (every word in any order, plurals). Before, they found nothing. The admin product search follows the same rule (name or SKU).
-- **Admin money boxes:** a free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked).
-- **Admin return message:** "৳3,660 paid", not "৳3660 paid".
-- **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Worker: 3 more tests (proxy headers, cookies, bodies). Web tests 97 -> 119.
-- **Safety:** the browser tool's screenshot folder (`.playwright-mcp/`, inside the repo) is now ignored by git, so it cannot reach the public repo.
+- **Stock words (rule 9):** a restockable product's empty size said "Sold out in size M"; now "Out of stock in size M", on the page, to screen readers and in the cart. A limited run still says "Sold out". The cart says for each piece why it cannot be ordered.
+- **Track:** tapping two recent orders quickly could show the first one's answer under the second number; fixed. An order link opened on another phone now fills the number in on Track.
+- **Checkout:** the browser's autofill no longer treats the gift receiver's boxes as the buyer's own name and phone.
+- **Search engines:** each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
+
+**For you in the admin** (not clicked in a browser: it needs your login; checked by tests and type checks)
+- **New: "Copy for courier"** on confirmed and shipped orders: the receiver's name, phone, address and the cash to collect, ready to paste into the Steadfast / Pathao / RedX form. Easy to remove if you do not want it.
+- **New doc: `docs/admin-guide.md`**, your daily work in plain English (orders, returns, products, settings). Please read it once and tell me what does not match how you work.
+- Product search: every word in the name or a SKU ("hoodies 02").
+- A free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked). The refund message says "৳3,660", not "৳3660".
+- Orders and Products: after Back / Forward the search box shows the words of the list on screen.
+- The Variants panel no longer says "all at 0 means sold out" for products that restock.
+- Photo and newer-edition address boxes stop at the server's limits.
+
+**Safety and tests**
+- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 120.
+- `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
-(nothing yet)
+- **Admin pages in a browser:** the login needs your dev password, which I must not read, so the admin changes above were checked by tests and the type checker only. To see them: log in at http://localhost:5173/admin and open an order (Copy for courier) and Products (search).
+- **Real autofill on a phone** (gift boxes): only the attributes could be checked; a phone with a saved address is needed to see it work.
 
 ### Questions for Abu Bakkar Siddik
-(none yet)
+None new. The open ones from earlier runs are still open (Night 1: 6, Day: 4, Night 2: 2).
+
+### Deploy notes
+No migration (the search change is a query only). Both the API (Render) and the website (Worker) changed, so both need a deploy. Nothing was deployed.
+
+### Next steps
+1. Read `docs/admin-guide.md`.
+2. Log in to the local admin and try "Copy for courier" on a confirmed order.
+3. Review and merge `long/features` into `main`, deploy both, then run `make smoke`.
 
 ## Not touched (waiting for the owner)
 Contact page details, the "email for order updates" line, purchase limit rules, double-order protection, Bengali digits in phone numbers, return days minimum, placeholder product text, `web/src/components/_preview/`. Untracked `.claude/` stays out of commits.
@@ -125,6 +141,14 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | A | Admin product search | Now uses the same word rule as the shop (each word in the name or a SKU) |
 | B | `go test -race ./...` | Clean. (A first try overlapped with another test run on the same test database and hung; both were stopped and run one at a time.) |
 
+## Round 9
+
+| Round | Check | Result |
+|---|---|---|
+| C | Checkout autofill hints | Name, phone, email and address have the right hints. The gift receiver's boxes had none, so autofill could put the buyer's own name and phone there. Now their own autofill section. Attributes seen in a browser |
+| E | Track phone box `autocomplete="tel"` may fill "+880 1712-345678" | The check accepts every such format (tested). No task |
+| H | Summary rewritten for the owner; deploy notes and next steps | Done |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -159,3 +183,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:32 | Round 7 A: search every word, plurals | Done, 2 new Go tests; seen on the search page | 8dcbfae |
 | 18:32 | Round 7: no-results hint | Done | bd61cc0 |
 | 18:47 | Round 8 A: admin product search by words | Done, 1 new Go test; race detector clean | 7d4a1a5 |
+| 18:47 | Round 9 C: gift autofill section | Done; attributes seen in a browser | a8b4de1 |
