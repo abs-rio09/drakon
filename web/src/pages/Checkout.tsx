@@ -96,13 +96,14 @@ export default function Checkout() {
   }
 
   const { items, unavailable } = quote ? splitItems(quote) : { items: [], unavailable: [] }
-  // Everything left in the cart sold out: the cart page says what and lets
-  // the buyer remove it. It is not an empty cart.
+  // Nothing left in the cart can be bought (sold out or out of stock): the
+  // cart page says why for each piece and lets the buyer remove it. It is
+  // not an empty cart.
   if (items.length === 0 && unavailable.length > 0) {
     return (
       <div className={container + ' flex flex-col items-center gap-6 py-24 text-center'}>
         <PageMeta title="Checkout: Drakon" noindex />
-        <h1 className="text-heading-2 text-ink-strong">Your items sold out</h1>
+        <h1 className="text-heading-2 text-ink-strong">Your items are not available</h1>
         <p className="max-w-text text-body text-ink-muted">Nothing in your cart can be ordered right now.</p>
         <Link to="/cart" className={primaryButton}>
           See your cart

@@ -43,14 +43,17 @@ export default function Cart() {
       {unavailable.length > 0 && (
         <div role="status" className="flex flex-col gap-3 rounded-xl border border-line bg-surface-raised px-4 py-3">
           <p className="text-label font-normal text-ink">
-            {unavailable.length === 1 ? 'One piece' : `${unavailable.length} pieces`} in your cart sold out and can no
-            longer be ordered:
+            {/* Each line says why: a limited run sold out for good, or an ordinary
+                product out of stock for now (rule 9). */}
+            {unavailable.length === 1 ? 'One piece' : `${unavailable.length} pieces`} in your cart cannot be ordered right
+            now:
           </p>
           <ul className="flex flex-col gap-1 text-caption text-ink-muted">
             {unavailable.map((item) => (
               <li key={item.variantId} className="flex flex-wrap items-center justify-between gap-3">
                 <span>
                   {item.productName}, {item.variantName}
+                  {item.problem && <span className="block text-ink-subtle">{item.problem.message}</span>}
                 </span>
                 <button type="button" className={ghostButton} onClick={() => cart.remove(item.variantId)}>
                   Remove
