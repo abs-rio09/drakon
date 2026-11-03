@@ -385,7 +385,7 @@ Unblocking is a POST with the phone in the body (not in the URL), so the phone n
 There is **no DELETE** for products or variants. New products are always DRAFT.
 
 #### `GET /api/admin/products?status=&category=&q=`
-Any status. `status` = DRAFT / ACTIVE / SOLD_OUT / ARCHIVED, `category` = category slug, `q` = name or SKU.
+Any status. `status` = DRAFT / ACTIVE / SOLD_OUT / ARCHIVED, `category` = category slug, `q` = name or SKU; every word must match one of them, in any order ("flame df01-metal").
 ```zsh
 curl -s -b $J "$A/products?status=ACTIVE&category=clothes"
 # {"products":[{"id":2,"slug":"…","name":"…","status":"ACTIVE","isLimited":true,"categoryName":"Clothes",

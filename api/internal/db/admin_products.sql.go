@@ -425,16 +425,17 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE ($1::product_status IS NULL OR p.status = $1)
   AND ($2::text IS NULL OR c.slug = $2)
-  AND ($3::text IS NULL
-       OR p.name ILIKE $3
-       OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.sku ILIKE $3))
+  AND ($3::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest($3::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern
+                                 OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.sku ILIKE w.pattern))))
 ORDER BY p.updated_at DESC, p.id DESC
 `
 
 type ListAdminProductsParams struct {
 	Status   *ProductStatus
 	Category *string
-	Pattern  *string
+	Patterns []string
 }
 
 type ListAdminProductsRow struct {
@@ -459,9 +460,10 @@ type ListAdminProductsRow struct {
 // Admin product queries. Products are never deleted: there is no DELETE
 // for products or variants here, on purpose.
 // Every product in any status, with its stock and price range.
-// status, category and pattern are optional (NULL = all).
+// status, category and patterns are optional (NULL = all). patterns: one
+// LIKE pattern per search word; each must be in the name or a SKU.
 func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsParams) ([]ListAdminProductsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminProducts, arg.Status, arg.Category, arg.Pattern)
+	rows, err := q.db.Query(ctx, listAdminProducts, arg.Status, arg.Category, arg.Patterns)
 	if err != nil {
 		return nil, err
 	}

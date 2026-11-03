@@ -58,3 +58,32 @@ func TestSearchFindsEveryWordInAnyOrder(t *testing.T) {
 		}
 	}
 }
+
+// The admin product list: every word in the name or one of the SKUs.
+func TestAdminProductSearchByWords(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	for _, tc := range []struct {
+		q    string
+		want string // a slug that must be found
+	}{
+		{"dragon%20card", "dragon-flame-card-edition-01"},
+		{"flame%20df01-metal", "dragon-flame-card-edition-01"}, // a name word and a SKU
+		{"hoodies%2002", "ember-night-hoodie-edition-02"},
+	} {
+		_, body := c.do("GET", "/api/admin/products?status=&q="+tc.q, nil)
+		found := false
+		for _, p := range list(body, "products") {
+			if p.(map[string]any)["slug"] == tc.want {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("q=%s: %s not in %v", tc.q, tc.want, body)
+		}
+	}
+	_, body := c.do("GET", "/api/admin/products?status=&q=dragon%20tee", nil)
+	if n := len(list(body, "products")); n != 0 {
+		t.Errorf("dragon tee: %d products, want 0", n)
+	}
+}

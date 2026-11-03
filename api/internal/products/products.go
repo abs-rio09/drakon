@@ -265,8 +265,8 @@ type ListRow struct {
 }
 
 // List returns every product (any status) matching the filters.
-func List(ctx context.Context, q *db.Queries, status *db.ProductStatus, category, pattern *string) ([]ListRow, error) {
-	rows, err := q.ListAdminProducts(ctx, db.ListAdminProductsParams{Status: status, Category: category, Pattern: pattern})
+func List(ctx context.Context, q *db.Queries, status *db.ProductStatus, category *string, patterns []string) ([]ListRow, error) {
+	rows, err := q.ListAdminProducts(ctx, db.ListAdminProductsParams{Status: status, Category: category, Patterns: patterns})
 	if err != nil {
 		return nil, err
 	}

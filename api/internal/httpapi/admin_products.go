@@ -79,19 +79,19 @@ func (s *Server) handleAdminProducts(w http.ResponseWriter, r *http.Request, _ a
 		}
 		status = &st
 	}
-	var category, pattern *string
+	var category *string
 	if c := strings.TrimSpace(query.Get("category")); c != "" {
 		category = &c
 	}
+	var patterns []string // nil = no search; each word in the name or a SKU
 	if text := strings.TrimSpace(query.Get("q")); text != "" {
 		if utf8.RuneCountInString(text) > maxSearchRunes {
 			return badRequest("BAD_QUERY", "The search text is too long (at most 100 characters).")
 		}
-		p := "%" + escapeLike(text) + "%"
-		pattern = &p
+		patterns = searchPatterns(text)
 	}
 	s.runSweep(r) // SOLD_OUT runs older than archive_after_days move first
-	rows, err := products.List(r.Context(), s.q, status, category, pattern)
+	rows, err := products.List(r.Context(), s.q, status, category, patterns)
 	if err != nil {
 		return err
 	}
