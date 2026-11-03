@@ -16,6 +16,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Full cart:** the button says the true reason: "All 3 left are in your cart" when stock (not the limit) stops it.
 - **Track:** tapping two recent orders quickly could show the first one's answer under the second number; fixed. An order link opened on another phone now fills the number in on Track.
 - **Sold-out product pages** (where old Facebook links land) now point to the newer edition when one is on sale.
+- **Screen readers in the cart:** each Remove and Quantity control names its option (two options of one product sounded the same).
 - **Checkout:** the browser's autofill no longer treats the gift receiver's boxes as the buyer's own name and phone.
 - **Search engines:** each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
 
@@ -214,6 +215,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | G | Product page when no more can be added | With all 3 left of the desk drone in the cart (limit 5), the button said "Limit reached in your cart". Now "All 3 left are in your cart" (or "The last one…"); the limit wording stays when the limit is the reason. Same in the card's + label. Wording only: the purchase limit rule itself is untouched (waiting for you). Seen in a browser |
 
+## Round 19
+
+| Round | Check | Result |
+|---|---|---|
+| C | Cart quantity hints | Already say "Limit 2 per customer" or "Only 3 left" at the maximum. No task |
+| C | Buttons with the same name on one page (8 shop pages, a cart with two options of one product) | Cart: "Remove …" and "Quantity for …" were the same for two options of one product, and the unavailable list's buttons were just "Remove". Now they name the option. The two "Place order" buttons are never shown at the same time (one per screen width), and the steppers' +/- sit in a group named after their line. Seen in a browser |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -261,3 +269,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:59 | Round 16 H: CLAUDE.md notes | Done | 0b0c0ec |
 | 19:00 | Round 17 B: health test without a database | Done | f4b4938 |
 | 19:01 | Round 18 G: full-cart reason | Done, 1 new web test (121); browser | 4b6350f |
+| 19:02 | Round 19 C: cart control names | Done; browser | 8343123 |
