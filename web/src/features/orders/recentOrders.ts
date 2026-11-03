@@ -73,3 +73,31 @@ export function hasNews(recent: RecentOrder[], rows: { orderNumber: string; stat
     return order !== undefined && isNews(order, row.status)
   })
 }
+
+// The header's news check runs at most this often per browser: it shares
+// the per-IP Track limit on the server, and many phones share one IP.
+export const newsCheckEveryMs = 10 * 60_000
+const NEWS_KEY = 'drakon.orderNews.v1'
+
+type SavedNews = { at: number; rows: { orderNumber: string; status: OrderStatus }[] }
+
+// The last statuses the header got, if they are recent enough to reuse.
+export function loadRecentNews(now: number): SavedNews['rows'] | undefined {
+  try {
+    const raw = window.localStorage.getItem(NEWS_KEY)
+    if (!raw) return undefined
+    const saved = JSON.parse(raw) as SavedNews
+    if (typeof saved?.at !== 'number' || !Array.isArray(saved.rows) || now - saved.at >= newsCheckEveryMs || saved.at > now) return undefined
+    return saved.rows
+  } catch {
+    return undefined
+  }
+}
+
+export function saveRecentNews(rows: SavedNews['rows'], now: number): void {
+  try {
+    window.localStorage.setItem(NEWS_KEY, JSON.stringify({ at: now, rows }))
+  } catch {
+    // Private mode: the next visit just asks again.
+  }
+}

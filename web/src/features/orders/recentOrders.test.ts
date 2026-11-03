@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
-import { findRecentOrder, hasNews, isNews, loadRecentOrders, markOrderSeen, rememberOrder } from './recentOrders.ts'
+import { findRecentOrder, hasNews, isNews, loadRecentNews, newsCheckEveryMs, saveRecentNews, loadRecentOrders, markOrderSeen, rememberOrder } from './recentOrders.ts'
 
 // A tiny stand-in for the browser's localStorage.
 let store: Map<string, string>
@@ -70,4 +70,14 @@ test('hasNews: true only when a saved order changed since it was seen', () => {
   // An order the server sends that this browser does not know: no news.
   assert.equal(hasNews(recent, [{ orderNumber: 'DRK-CCCCCC', status: 'DELIVERED' }]), false)
   assert.equal(hasNews([], []), false)
+})
+
+test('the header news check reuses its answer for 10 minutes', () => {
+  const rows = [{ orderNumber: 'DRK-AAAAAA', status: 'SHIPPED' as const }]
+  const now = 1_000_000
+  assert.equal(loadRecentNews(now), undefined) // nothing saved yet
+  saveRecentNews(rows, now)
+  assert.deepEqual(loadRecentNews(now + 60_000), rows)
+  assert.equal(loadRecentNews(now + newsCheckEveryMs), undefined) // old: ask again
+  assert.equal(loadRecentNews(now - 1), undefined) // clock went back: ask again
 })
