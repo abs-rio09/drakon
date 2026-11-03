@@ -91,7 +91,7 @@ function LowStockList({ data }: { data: LowStock }) {
                   {v.productName}
                 </Link>
                 <span className="text-caption text-ink-subtle">
-                  {v.label}
+                  {v.name}
                   {v.isLimited ? ', limited run' : ''}
                 </span>
               </span>

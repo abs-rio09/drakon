@@ -173,7 +173,7 @@ UPDATE product_variants SET image_index = $2 WHERE id = $1;
 -- name: ListLowStock :many
 -- Options on sale that are running out, the emptiest first. An empty option
 -- of a limited run is left out: it is never restocked, so nothing can be done.
-SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited
+SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited, p.variant_kind
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
 WHERE p.status = 'ACTIVE' AND v.is_active AND v.stock <= sqlc.arg('threshold')

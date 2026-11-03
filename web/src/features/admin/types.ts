@@ -23,7 +23,7 @@ export type Dashboard = {
 // GET /api/admin/products/low-stock
 export type LowStock = {
   threshold: number
-  variants: { variantId: number; productId: number; productName: string; label: string; sku: string; stock: number; isLimited: boolean }[]
+  variants: { variantId: number; productId: number; productName: string; label: string; name: string; sku: string; stock: number; isLimited: boolean }[]
 }
 
 // GET /api/admin/reports/summary

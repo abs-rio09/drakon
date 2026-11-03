@@ -8,6 +8,7 @@ import (
 
 	"github.com/abs-rio09/drakon/api/internal/auth"
 	"github.com/abs-rio09/drakon/api/internal/db"
+	"github.com/abs-rio09/drakon/api/internal/orders"
 	"github.com/abs-rio09/drakon/api/internal/products"
 	"github.com/abs-rio09/drakon/api/internal/settings"
 )
@@ -57,13 +58,14 @@ func (s *Server) handleAdminLowStock(w http.ResponseWriter, r *http.Request, _ a
 		ProductID   int64  `json:"productId"`
 		ProductName string `json:"productName"`
 		Label       string `json:"label"`
+		Name        string `json:"name"` // as orders show it: "Size M", "Metal"
 		Sku         string `json:"sku"`
 		Stock       int32  `json:"stock"`
 		IsLimited   bool   `json:"isLimited"`
 	}
 	items := make([]row, 0, len(rows))
 	for _, v := range rows {
-		items = append(items, row{v.VariantID, v.ProductID, v.ProductName, v.Label, v.Sku, v.Stock, v.IsLimited})
+		items = append(items, row{v.VariantID, v.ProductID, v.ProductName, v.Label, orders.VariantName(v.VariantKind, v.Label), v.Sku, v.Stock, v.IsLimited})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"variants": items, "threshold": set.LowStockThreshold})
 	return nil

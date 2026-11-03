@@ -551,7 +551,7 @@ func (q *Queries) ListAdminVariants(ctx context.Context, productID int64) ([]Lis
 }
 
 const listLowStock = `-- name: ListLowStock :many
-SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited
+SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited, p.variant_kind
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
 WHERE p.status = 'ACTIVE' AND v.is_active AND v.stock <= $1
@@ -568,6 +568,7 @@ type ListLowStockRow struct {
 	ProductID   int64
 	ProductName string
 	IsLimited   bool
+	VariantKind string
 }
 
 // Options on sale that are running out, the emptiest first. An empty option
@@ -589,6 +590,7 @@ func (q *Queries) ListLowStock(ctx context.Context, threshold int32) ([]ListLowS
 			&i.ProductID,
 			&i.ProductName,
 			&i.IsLimited,
+			&i.VariantKind,
 		); err != nil {
 			return nil, err
 		}

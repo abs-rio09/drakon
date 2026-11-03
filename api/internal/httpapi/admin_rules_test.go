@@ -275,3 +275,19 @@ func TestAdminAreaFormChecks(t *testing.T) {
 		t.Fatalf("Chattogram areas = %d, want the 1 from the seed", n)
 	}
 }
+
+// The running-low list names an option as orders do: "Size L", not "L".
+func TestAdminLowStockNamesTheOption(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	exec(t, "UPDATE product_variants SET stock = 50")
+	exec(t, "UPDATE product_variants SET stock = 1 WHERE sku = 'HD02-L'")
+	_, body := c.do("GET", "/api/admin/products/low-stock", nil)
+	rows := list(body, "variants")
+	if len(rows) != 1 {
+		t.Fatalf("variants = %v", rows)
+	}
+	if row := rows[0].(map[string]any); row["name"] != "Size L" || row["label"] != "L" {
+		t.Fatalf("row = %v", row)
+	}
+}
