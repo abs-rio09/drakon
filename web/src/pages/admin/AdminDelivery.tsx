@@ -95,8 +95,8 @@ function ZoneForm({ zone, onDone, onCancel }: { zone: AdminZone; onDone: (d: Del
   const [freeOver, setFreeOver] = useState(zone.freeOverPaisa === null ? '' : takaInput(zone.freeOverPaisa))
   const [active, setActive] = useState(zone.isActive)
   const { run, busy, error } = useAction()
-  // ৳0 is a valid charge (parseTaka refuses 0, so check it by hand).
-  const chargePaisa = charge.trim() === '0' ? 0 : parseTaka(charge)
+  // ৳0 is a valid charge (a free zone).
+  const chargePaisa = parseTaka(charge, { allowZero: true })
   const freeOverPaisa = freeOver.trim() === '' ? null : parseTaka(freeOver)
   const valid = chargePaisa !== null && (freeOver.trim() === '' || freeOverPaisa !== null)
 
@@ -168,7 +168,7 @@ function NewZone({ onChange }: { onChange: (d: Delivery) => void }) {
   const [name, setName] = useState('')
   const [charge, setCharge] = useState('')
   const { run, busy, error } = useAction()
-  const chargePaisa = charge.trim() === '0' ? 0 : parseTaka(charge)
+  const chargePaisa = parseTaka(charge, { allowZero: true })
 
   async function onSubmit(e: SubmitEvent) {
     e.preventDefault()

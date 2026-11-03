@@ -19,6 +19,16 @@ test('parseTaka refuses anything that is not a price', () => {
   }
 })
 
+test('parseTaka with allowZero takes ৳0 in any spelling, and still refuses junk', () => {
+  for (const zero of ['0', '0.00', '0.0', '৳0', ' 0 ', '00']) {
+    assert.equal(parseTaka(zero, { allowZero: true }), 0, zero)
+  }
+  assert.equal(parseTaka('60', { allowZero: true }), 6000)
+  for (const bad of ['', '-0', '-5', 'abc', '.0']) {
+    assert.equal(parseTaka(bad, { allowZero: true }), null, bad)
+  }
+})
+
 test('takaInput turns paisa back into an input value', () => {
   assert.equal(takaInput(160000), '1600')
   assert.equal(takaInput(59950), '599.50')

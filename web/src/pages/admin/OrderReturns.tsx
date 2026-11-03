@@ -99,7 +99,7 @@ function ReturnForm({ answer, onDone, onCancel }: { answer: AdminOrderAnswer; on
   const maxRefund = o.totalPaisa - o.refundedPaisa
   // An empty box is 0 (no refund). Its placeholder is "0", not the pieces' value: a grey "690"
   // looked like an amount already filled in, and saving it recorded no refund.
-  const refundPaisa = refund.trim() === '' || refund.trim() === '0' ? 0 : parseTaka(refund)
+  const refundPaisa = refund.trim() === '' ? 0 : parseTaka(refund, { allowZero: true })
   const valid = chosen.length > 0 && refundPaisa !== null && refundPaisa <= maxRefund && note.trim().length >= 5 && (reason === 'COMPANY_FAULT' || condition)
 
   function pickReason(r: 'COMPANY_FAULT' | 'OTHER') {
