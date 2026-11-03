@@ -291,3 +291,27 @@ func TestAdminLowStockNamesTheOption(t *testing.T) {
 		t.Fatalf("row = %v", row)
 	}
 }
+
+// Archive and reactivate reasons go into the product's record: over the
+// limit they are refused on the reason box, and nothing changes.
+func TestAdminArchiveAndReactivateReasonLimit(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	drone := int64(queryInt(t, "SELECT id FROM products WHERE slug = 'midnight-circuit-desk-drone'"))
+	path := fmt.Sprintf("/api/admin/products/%d", drone)
+	long := strings.Repeat("r", 301)
+	stock(t, c, variantID(t, "DRN-01"), -3, "ADJUST", "Three arrived broken") // SOLD_OUT
+	if status, body := c.do("POST", path+"/archive", map[string]any{"reason": long}); status != http.StatusUnprocessableEntity || fieldError(body, "reason") == "" {
+		t.Fatalf("archive with a long reason: %d %v", status, body)
+	}
+	if st := queryString(t, "SELECT status::text FROM products WHERE id = $1", drone); st != "SOLD_OUT" {
+		t.Fatalf("status = %s, want SOLD_OUT", st)
+	}
+	c.do("POST", path+"/archive", map[string]any{"reason": "Done with this run"})
+	if status, body := c.do("POST", path+"/reactivate", map[string]any{"reason": long}); status != http.StatusUnprocessableEntity || fieldError(body, "reason") == "" {
+		t.Fatalf("reactivate with a long reason: %d %v", status, body)
+	}
+	if st := queryString(t, "SELECT status::text FROM products WHERE id = $1", drone); st != "ARCHIVED" {
+		t.Fatalf("status = %s, want ARCHIVED", st)
+	}
+}
