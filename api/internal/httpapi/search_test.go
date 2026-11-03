@@ -15,7 +15,10 @@ func TestSearchPatterns(t *testing.T) {
 		{"hoodie", []string{"%hoodie%"}},
 		{"dragon card", []string{"%dragon%", "%card%"}},
 		{"  black   tee ", []string{"%black%", "%tee%"}},
-		{"hoodies", []string{"%hoodie%"}}, // a final s may go
+		{"hoodies", []string{"%hoodie%"}},
+		{"boxes", []string{"%box%"}},
+		{"watches glasses", []string{"%watch%", "%glass%"}},
+		{"BOXES", []string{"%BOX%"}}, // a final s may go
 		{"tees", []string{"%tee%"}},
 		{"gas", []string{"%gas%"}},                         // not on words of 3 letters or less
 		{"card, (dragon)", []string{"%card%", "%dragon%"}}, // punctuation around words goes

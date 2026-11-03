@@ -64,7 +64,7 @@ curl -s localhost:8080/api/categories
 ```
 
 ### `GET /api/products?category=&q=&limit=&offset=`
-Products on sale (ACTIVE only). `category` = category slug. `q` searches the name and kind (any case, max 100 characters): every word must match, in any order ("dragon card"), a final s may be left out ("hoodies"), at most 5 words count. `limit` 1–100 (default 24), `offset` 0–10000.
+Products on sale (ACTIVE only). `category` = category slug. `q` searches the name and kind (any case, max 100 characters): every word must match, in any order ("dragon card"), plurals find the singular ("hoodies", "boxes"), at most 5 words count. `limit` 1–100 (default 24), `offset` 0–10000.
 ```zsh
 curl -s 'localhost:8080/api/products?category=clothes'
 curl -s 'localhost:8080/api/products?q=hoodie&limit=10&offset=0'

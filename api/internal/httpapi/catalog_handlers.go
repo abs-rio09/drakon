@@ -198,9 +198,7 @@ func searchWords(q string) []string {
 		if w == "" {
 			continue
 		}
-		if n := utf8.RuneCountInString(w); n > 3 && (strings.HasSuffix(w, "s") || strings.HasSuffix(w, "S")) {
-			w = w[:len(w)-1]
-		}
+		w = singular(w)
 		key := strings.ToLower(w)
 		if seen[key] {
 			continue
@@ -215,6 +213,23 @@ func searchWords(q string) []string {
 		out = append(out, q)
 	}
 	return out
+}
+
+// singular drops an English plural ending, only in ways that keep the
+// result inside the word (so a search only ever finds more): "boxes" ->
+// "box", "watches" -> "watch", "glasses" -> "glass", "hoodies" -> "hoodie",
+// "cards" -> "card". Words of 3 letters or less stay ("gas", "bus").
+func singular(w string) string {
+	lower := strings.ToLower(w)
+	if utf8.RuneCountInString(w) <= 3 || !strings.HasSuffix(lower, "s") {
+		return w
+	}
+	for _, end := range []string{"xes", "zes", "ches", "shes", "sses"} {
+		if strings.HasSuffix(lower, end) && len(w) > len(end) {
+			return w[:len(w)-2]
+		}
+	}
+	return w[:len(w)-1]
 }
 
 // searchPatterns: one ILIKE pattern per search word (% and _ match literally).
