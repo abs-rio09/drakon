@@ -13,6 +13,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Admin:** after Back / Forward, the Orders and Products search box shows the words of the list on screen (it kept the newer words). Not clicked in a browser: the admin needs your login.
 - **Stock words (rule 9):** a restockable product's empty size now says "Out of stock in size M" (it said "Sold out"), on the page and to screen readers.
 - **Admin boxes:** photo addresses and the newer-edition address stop at the server's limits.
+- **Admin, new:** a "Copy for courier" button on confirmed and shipped orders copies the receiver, phone, address and cash to collect for the courier's booking form.
 - **Admin money boxes:** a free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked).
 - **Admin return message:** "৳3,660 paid", not "৳3660 paid".
 - **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Web tests 97 -> 111.
@@ -63,6 +64,17 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | G | Read `orders/track.go` and `orders/returns.go` (money) once more | Correct (row locks, refund cap without overflow, stock back only for resellable pieces). One slip: the refund-too-high message used its own money text ("৳3660"), not `money.Taka` ("৳3,660"). Fixed. Then the web's money parser: a free zone or zero refund typed as "0.00" or "৳0" was refused. Fixed |
 | H | Log and summary | Done |
 
+## Round 3 (A to H)
+
+| Round | Check | Result |
+|---|---|---|
+| A | Admin flow part 8, step 4 (pack and give to the courier): what the owner must type by hand | The courier's booking form needs name, phone, address and cash to collect, copied by hand from the order page. Added "Copy for courier" on confirmed and shipped orders (gift: the receiver; the cash amount always, even with hidden prices). Not clicked in a browser (admin login). Easy to remove if you do not want it |
+| H | Page titles and descriptions of every shop page | All set; private pages are `noindex`. No task |
+| B | `lib/useApi.ts` (the data cache) has no test | It sits in a React hook file and is short; testing it would mean loading React in Node, which CLAUDE.md avoids. Left |
+| G | Rate limiter: where the buyer's IP comes from behind Cloudflare | Only the Worker's header with the shared secret is trusted; IPv6 grouped by /64. Correct. No task |
+| C | Checkout district picker by keyboard at 390 px (no order placed) | Type, ArrowDown, Enter picks the district without sending the form; the delivery charge updates. The hidden status line speaks only when nothing matches (by design). No task |
+| E | Admin > Settings boxes against `settings/rules.go` | The page reads min and max from the server's rule list, so they cannot drift. No task |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -83,3 +95,5 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:23 | Round 2 E: delivery area form tests | Done | deb9c31 |
 | 18:26 | Round 2 G: refund message money text | Done, test pins the message | 7aed829 |
 | 18:28 | Round 2 G: zero amounts in admin money boxes | Done, 1 new web test (111) | 0599f08 |
+| 18:33 | Round 3 A: Copy for courier | Done, 4 new web tests (115) | a668aa5 |
+| 18:36 | Round 3 H, B, G, C, E | Checked, no task | |
