@@ -23,7 +23,12 @@ export function VariantsPanel({ product, onChange }: Props) {
   }
 
   return (
-    <AdminPanel id="var-h" title="Variants and stock" aside="A variant at 0 shows as unavailable; all at 0 means sold out">
+    <AdminPanel
+      id="var-h"
+      title="Variants and stock"
+      // Rule 9: only a limited run sells out (and goes to the archive); an ordinary product waits for new stock.
+      aside={product.isLimited ? 'A variant at 0 shows as sold out; all at 0 means the run is sold out' : 'A variant at 0 shows as out of stock until you add pieces'}
+    >
       {noRestock && (
         <FormMessage>
           This limited run has sold out, so it can never get new pieces: that is what “limited” promises the buyers. You can
