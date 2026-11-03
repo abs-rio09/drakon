@@ -259,7 +259,7 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
           <p className="max-w-130 text-body-lg text-ink-muted">{product.summary}</p>
 
           {archived ? (
-            <ArchivedNote />
+            <ArchivedNote successorSlug={product.successorSlug} />
           ) : (
             <>
               {product.variants.length > 1 && (
@@ -390,12 +390,14 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
   )
 }
 
-function ArchivedNote() {
+function ArchivedNote({ successorSlug }: { successorSlug: string | null }) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface-raised px-4 py-3">
       <p className="text-label font-normal text-ink">
         This run sold out and is kept in the archive. Limited pieces are never made again.
       </p>
+      {/* Buyers often arrive here from an old post: point them to the newer edition. */}
+      {successorSlug && <NewerEdition slug={successorSlug} />}
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <Link to="/sold-out" className={textLink + ' text-label text-ink-strong'}>
           See the archive
@@ -405,6 +407,20 @@ function ArchivedNote() {
         </Link>
       </div>
     </div>
+  )
+}
+
+// The newer edition of an archived run, linked only while it is on sale.
+// Same cache key as its own page, so the tap opens it at once. Nothing
+// shows while it loads or if it cannot be found.
+function NewerEdition({ slug }: { slug: string }) {
+  const next = useApi(`product:${slug}`, () => getProduct(slug))
+  const product = next.data?.product
+  if (!product || product.status !== 'ACTIVE') return null
+  return (
+    <Link to={`/product/${product.slug}`} className={textLink + ' self-start text-label text-ink-strong'}>
+      See {product.name}, on sale now
+    </Link>
   )
 }
 
