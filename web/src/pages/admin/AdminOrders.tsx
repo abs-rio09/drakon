@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
 import { StatusBadge } from '../../components/admin/adminUi'
@@ -49,7 +49,6 @@ export default function AdminOrders() {
   const status = (params.get('status') ?? '') as OrderStatus | ''
   const q = params.get('q') ?? ''
   const offset = Number(params.get('offset') ?? 0) || 0
-  const [search, setSearch] = useState(q)
 
   const list = useApi(`admin:orders:${status}:${q}:${offset}`, () => getOrders({ status, q, limit: pageSize, offset }))
   const dashboard = useApi('admin:dashboard', getDashboard)
@@ -65,9 +64,12 @@ export default function AdminOrders() {
     setParams(p)
   }
 
-  function onSearch(e: SubmitEvent) {
+  // The box is read on submit, not kept in state: with key={q} below it
+  // starts over from the URL, so Back / Forward show the words of that list.
+  function onSearch(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    update({ q: search.trim() })
+    const text = new FormData(e.currentTarget).get('q')
+    update({ q: typeof text === 'string' ? text.trim() : '' })
   }
 
   const hours = calls.data?.codConfirmHours
@@ -84,9 +86,10 @@ export default function AdminOrders() {
             <SearchIcon size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-subtle" />
             <input
               id="o-search"
+              name="q"
               type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              key={q}
+              defaultValue={q}
               placeholder="Order number, name or phone"
               className={inputClass + ' pl-10'}
             />
@@ -131,10 +134,7 @@ export default function AdminOrders() {
           <button
             type="button"
             className={ghostButton}
-            onClick={() => {
-              setSearch('')
-              update({ q: '' })
-            }}
+            onClick={() => update({ q: '' })}
           >
             Clear search
           </button>
