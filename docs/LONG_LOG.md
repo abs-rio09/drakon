@@ -4,7 +4,7 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 119 web tests.
+Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 120 web tests.
 
 ### Done (all on `long/features`, every check green)
 
@@ -19,7 +19,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Search engines:** each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
 
 **For you in the admin** (not clicked in a browser: it needs your login; checked by tests and type checks)
-- **Dashboard, Orders and the waiting-orders badge keep themselves up to date** while open (every minute, only while the tab is on screen). Before, new orders appeared only after a reload.
+- **Dashboard, Orders and the waiting-orders badge keep themselves up to date** while open (every minute, only while the tab is on screen and you used it in the last 10 minutes, so a forgotten tab does not use the free server hours). Before, new orders appeared only after a reload.
 - **New: "Copy for courier"** on confirmed and shipped orders: the receiver's name, phone, address and the cash to collect, ready to paste into the Steadfast / Pathao / RedX form. Easy to remove if you do not want it.
 - **New doc: `docs/admin-guide.md`**, your daily work in plain English (orders, returns, products, settings). Please read it once and tell me what does not match how you work.
 - Product search: every word in the name or a SKU ("hoodies 02"). Order search: every word in the number, name or phone ("nusrat 01712"); a phone typed with spaces still works.
@@ -29,7 +29,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - Photo and newer-edition address boxes stop at the server's limits.
 
 **Safety and tests**
-- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 119.
+- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 120.
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -171,6 +171,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | B | Every internal link on 11 shop pages (23 links) and every in-page `#` link (32) | None broken; no link to the admin anywhere in the shop. No task |
 | A | Admin Dashboard read (the owner's daily page) | If left open, new orders never appeared and "Cancels in 2 hours" was computed once. Now the Dashboard, the Orders list and the waiting-orders badge refresh quietly every minute while the tab is on screen (paused while hidden, so a forgotten tab does not keep the free API awake). Proved the mechanism on the Shop page with a temporary edit (since undone): a refresh every interval, no loading flash, a failed refresh keeps what is shown, 0 requests while hidden, 1 at once when the tab comes back |
 
+## Round 13
+
+| Round | Check | Result |
+|---|---|---|
+| F | Cost of the new admin refresh on the free plans | Each admin list call also runs the sweep (a few small queries): fine. But a dashboard left visible on a desk all day would keep Render awake and stop Neon from pausing, using free hours. Now the refresh pauses after 10 minutes without any tap, key, scroll or mouse move, and the first touch refreshes at once. Proved with a faked clock on the Shop page (temporary edit, undone): active 2 refreshes, idle 0, first move 1 at once, then regular again |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -211,3 +217,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:52 | Round 11 G: one NewerEdition component (archive page too) | Done; browser | 30ab8b8 |
 | 18:54 | Round 12 A: dashboard auto-refresh, quiet refresh in useApi | Done; mechanism proved on the Shop page (temporary edit, undone) | 8ee54d3 |
 | 18:55 | Round 12 A: orders list and badge auto-refresh | Done | ef688b6 |
+| 18:57 | Round 13 F: auto-refresh pauses when idle | Done, 1 new web test (120); proved with a faked clock | 8f0a271 |
