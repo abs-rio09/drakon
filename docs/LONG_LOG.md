@@ -41,7 +41,9 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Real autofill on a phone** (gift boxes): only the attributes could be checked; a phone with a saved address is needed to see it work.
 
 ### Questions for Abu Bakkar Siddik
-None new. The open ones from earlier runs are still open (Night 1: 6, Day: 4, Night 2: 2).
+1. **A Content-Security-Policy for the website?** The site already refuses to be shown in frames (clickjacking) and the admin cookie is HttpOnly + Secure + SameSite. A CSP would be one more wall against injected scripts (it tells the browser which places scripts, styles, fonts and images may come from). It goes in `web/public/_headers`, which only the live Cloudflare site uses, so it can only be tested there, after a deploy, and a mistake would blank the shop. Recommended: yes, together with your next deploy, in "report-only" mode first (it reports, blocks nothing), then enforced once a few days show no reports. Not done tonight.
+
+The open ones from earlier runs are still open (Night 1: 6, Day: 4, Night 2: 2).
 
 ### Deploy notes
 No migration (the search change is a query only). Both the API (Render) and the website (Worker) changed, so both need a deploy. Nothing was deployed.
@@ -236,6 +238,15 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | E | Other admin switches that act on the shop at once | A zone with areas cannot be turned off (server refuses); an area's switch reads "We deliver here". Clear. No task |
 | H | Admin guide after the later admin changes | Added: lists update by themselves, order search by words, the Settings warning |
+
+## Round 22
+
+| Round | Check | Result |
+|---|---|---|
+| E | Photo addresses the admin can type | Only `/img/...` files or `https://` links (no `http://`, no `..`). No task |
+| G | Admin cookie | HttpOnly, Secure, SameSite=Lax, only sent to `/api/admin`. No task |
+| G | Security headers on the website | Frames refused, no MIME guessing, strict Referer. No Content-Security-Policy: needs a live test, so it is a question (above), not a change |
+| G | Track: timeline and cancel | Two steps with an optional reason, no pop-ups. No task |
 
 ## Log
 
