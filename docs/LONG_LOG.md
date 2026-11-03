@@ -4,7 +4,7 @@ Branch `long/features`, made from `main` (5251f04, the code deployed today). Loc
 
 ## Summary so far
 
-Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 124 web tests.
+Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements covered across packages); npm build, lint, test (97 web tests). Now: every check green, race detector clean, 126 web tests.
 
 ### Done (all on `long/features`, every check green)
 
@@ -17,6 +17,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Track:** tapping two recent orders quickly could show the first one's answer under the second number; fixed. An order link opened on another phone now fills the number in on Track.
 - **Sold-out product pages** (where old Facebook links land) now point to the newer edition when one is on sale.
 - **Screen readers in the cart:** each Remove and Quantity control names its option (two options of one product sounded the same).
+- **Free delivery** (when you switch it on): the product page and cart say "Free delivery from ৳3,000". Before, buyers learned it only at the checkout total.
 - **Checkout:** the browser's autofill no longer treats the gift receiver's boxes as the buyer's own name and phone.
 - **Search engines:** each product page carries structured data (name, photos, price in BDT, in stock / sold out), so Google can show price and stock in results.
 
@@ -33,7 +34,7 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - Photo and newer-edition address boxes stop at the server's limits.
 
 **Safety and tests**
-- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 124.
+- About 60 new Go test cases for business rules and form checks that had none (publish with a price missing, option on an archived run, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / area forms, search). All already behaved correctly. Worker: proxy headers, cookies and bodies. Web tests 97 -> 126.
 - `.playwright-mcp/` (the browser tool's screenshots, inside the repo) is ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -248,6 +249,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | G | Security headers on the website | Frames refused, no MIME guessing, strict Referer. No Content-Security-Policy: needs a live test, so it is a question (above), not a change |
 | G | Track: timeline and cancel | Two steps with an optional reason, no pop-ups. No task |
 
+## Round 23
+
+| Round | Check | Result |
+|---|---|---|
+| A | Rule 6 (free delivery over an amount) in the shop | The setting and each zone's amount reached the browser but no page showed them; buyers would only see "Free" in the checkout total. Now "Free delivery from ৳3,000" on the product page and in the cart, only while it is on (off at launch, so no visible change today). Seen in a browser with the answer changed in flight (your settings untouched) |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -299,3 +306,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:04 | Round 20 E: settings warnings | Done, 3 new web tests (124) | 224f204 |
 | 19:04 | Round 21 H: admin guide updates | Done | 30e3e03 |
 | 19:04 | Round 21 H: admin guide wording | Done | 9d60f79 |
+| 19:06 | Round 23 A: free delivery words | Done, 2 new web tests (126); browser with a changed answer | fb92c93 |
