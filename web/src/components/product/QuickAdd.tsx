@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useCart } from '../../features/cart/useCart'
 import { useSite } from '../../features/site/SiteContext'
-import { maxQuantity } from '../../lib/catalog'
+import { cartFullText, maxQuantity, purchaseLimit } from '../../lib/catalog'
 import { withArticle } from '../../lib/text'
 import type { Product } from '../../lib/types'
 import { CheckIcon, PlusIcon } from '../icons'
@@ -49,7 +49,11 @@ export function QuickAdd({ product }: { product: Product }) {
       <button
         type="button"
         disabled={full}
-        aria-label={full ? `${product.name}, limit reached in your cart` : `Add ${product.name} to cart`}
+        aria-label={
+          full
+            ? `${product.name}, ${cartFullText(purchaseLimit(product, settings), cart.qtyOf(variant.id), variant.stock, cart.qtyOf(variant.id)).toLowerCase()}`
+            : `Add ${product.name} to cart`
+        }
         onClick={() => {
           cart.add(variant.id, 1)
           setJustAdded(true)

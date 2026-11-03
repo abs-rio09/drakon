@@ -74,6 +74,15 @@ export function chosenVariantNote(product: Product, variant: Variant, settings: 
   return 'In stock'
 }
 
+// Why no more of an option can go in the cart: the purchase limit (all
+// options of the product together), or every piece left is already there.
+export function cartFullText(limit: number, inCartForProduct: number, stock: number, inCart: number): string {
+  if (inCartForProduct < limit && inCart >= stock) {
+    return stock === 1 ? 'The last one is in your cart' : `All ${stock} left are in your cart`
+  }
+  return 'Limit reached in your cart'
+}
+
 // How many of one variant a buyer may have in the cart: the purchase limit
 // or the stock, whichever is lower. The server checks this again at checkout.
 export function maxQuantity(product: Product, variant: Variant, settings: PublicSettings): number {

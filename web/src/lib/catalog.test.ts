@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { chosenVariantNote, isArchived, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, totalStockLabel, variantName, variantStockFact } from './catalog.ts'
+import { cartFullText, chosenVariantNote, isArchived, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, totalStockLabel, variantName, variantStockFact } from './catalog.ts'
 import type { Product, PublicSettings, Variant } from './types.ts'
 
 const settings = { defaultPurchaseLimit: 5, lowStockThreshold: 5 } as PublicSettings
@@ -89,4 +89,14 @@ test('the total stock line counts all options, or the whole run', () => {
   assert.equal(totalStockLabel(product({ isLimited: true, editionSize: 100, variants: sizes }), settings), '12 of 100 left')
   // One option: the plain fact.
   assert.equal(totalStockLabel(product({ variants: [variant(9)] }), settings), 'In stock')
+})
+
+test('a full cart says why: the limit, or every piece left is in it', () => {
+  // Limit 5, 3 in stock, all 3 in the cart: stock is the reason.
+  assert.equal(cartFullText(5, 3, 3, 3), 'All 3 left are in your cart')
+  assert.equal(cartFullText(5, 1, 1, 1), 'The last one is in your cart')
+  // Limit 2 reached (any options of the product together).
+  assert.equal(cartFullText(2, 2, 10, 1), 'Limit reached in your cart')
+  // Both at once: the limit is the rule the buyer cannot change.
+  assert.equal(cartFullText(2, 2, 2, 2), 'Limit reached in your cart')
 })

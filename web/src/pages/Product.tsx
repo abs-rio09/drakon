@@ -16,6 +16,7 @@ import { useCart } from '../features/cart/useCart'
 import { useSite } from '../features/site/SiteContext'
 import { ApiError, getCategories, getProduct } from '../lib/api'
 import {
+  cartFullText,
   chosenVariantNote,
   isArchived,
   metaLine,
@@ -317,7 +318,7 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
                       Added
                     </span>
                   ) : (
-                    <span>{!canBuy ? 'Out of stock' : canAdd ? 'Add to cart' : 'Limit reached in your cart'}</span>
+                    <span>{!canBuy ? 'Out of stock' : canAdd ? 'Add to cart' : cartFullText(limit, inCartForProduct, variant.stock, inCart)}</span>
                   )}
                   {canAdd && (
                     <span className="tabular-nums">{formatTaka(variant.pricePaisa * Math.min(qty, remaining))}</span>
