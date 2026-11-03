@@ -13,6 +13,9 @@ Started 17:57. Starting point green: go build, vet, test (82.9% of Go statements
 - **Admin:** after Back / Forward, the Orders and Products search box shows the words of the list on screen (it kept the newer words). Not clicked in a browser: the admin needs your login.
 - **Stock words (rule 9):** a restockable product's empty size now says "Out of stock in size M" (it said "Sold out"), on the page and to screen readers.
 - **Admin boxes:** photo addresses and the newer-edition address stop at the server's limits.
+- **Admin money boxes:** a free delivery zone or a zero refund can be typed as "0.00" or "৳0" (only "0" worked).
+- **Admin return message:** "৳3,660 paid", not "৳3660 paid".
+- **Tests:** 9 new Go tests (about 60 cases) for business rules and form checks that had none: publish with a price missing (rule 10), new option on an archived run, same-price fix, ship without courier, the return form, a return without collected payment, every checkout box, option / photo / stock / delivery area forms. All already behaved correctly. Web tests 97 -> 111.
 - **Safety:** the browser tool's screenshot folder (`.playwright-mcp/`, inside the repo) is now ignored by git, so it cannot reach the public repo.
 
 ### Blocked
@@ -53,12 +56,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | Round | Check | Result |
 |---|---|---|
 | B | Go coverage merged across packages (a line counts if any test reaches it): business-rule refusals with no test | Found 20+ untested refusals (publish with a price missing, archived run getting a new option, same-price fix, product following itself, ship without courier, return form, return without collected payment, every checkout box, option / photo / stock forms). All now tested; all already behaved correctly. One suspected bug (photo number below 0 on an option) was already refused in `clean()`; the test pins it |
-| B | Customer cancel and Track paths not reached by tests | |
-| E | Admin delivery area and category checks (`checkArea` 69%) | |
-| C | Product page at 1440 px with the new photo row (desktop keyboard use) | |
-| D | Checkout when the connection drops while placing the order | |
-| G | Read `orders/track.go` and `orders/returns.go` (money) once more | |
-| H | Log and summary | |
+| B | Customer cancel and Track paths not reached by tests | Only database-failure lines are unreached; every rule (incl. an archived product staying archived after a cancel) is tested. No task |
+| E | Admin delivery area and category checks (`checkArea` 69%) | Short label, long hint, unknown zone and missing on/off had no test. Added; all behaved correctly |
+| C | Product page at 1440 px with the new photo row (desktop keyboard use) | Layout unchanged; photo row as before. No task |
+| D | Checkout when the connection drops while placing the order | Shows "We could not reach the shop... try again", but the order may have gone through, so a retry can double it. This is the double-order question (waiting for you). Not touched |
+| G | Read `orders/track.go` and `orders/returns.go` (money) once more | Correct (row locks, refund cap without overflow, stock back only for resellable pieces). One slip: the refund-too-high message used its own money text ("৳3660"), not `money.Taka` ("৳3,660"). Fixed. Then the web's money parser: a free zone or zero refund typed as "0.00" or "৳0" was refused. Fixed |
+| H | Log and summary | Done |
 
 ## Log
 
@@ -77,3 +80,6 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:16 | Round 2 B: Go tests for business-rule refusals | Done, 7 tests, all pass | 3396e41 |
 | 18:18 | Round 2 B: Go unit tests for every checkout box | Done, 3 tests | a64ad5a |
 | 18:21 | Round 2 B: Go tests for the option, photo and stock forms | Done, 1 table test (19 cases) | 7fbc970 |
+| 18:23 | Round 2 E: delivery area form tests | Done | deb9c31 |
+| 18:26 | Round 2 G: refund message money text | Done, test pins the message | 7aed829 |
+| 18:28 | Round 2 G: zero amounts in admin money boxes | Done, 1 new web test (111) | 0599f08 |
