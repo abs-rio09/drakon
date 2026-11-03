@@ -1,6 +1,7 @@
 // Turns product data from the API into the words the UI shows.
 // Pure functions: the data and the settings come in as arguments.
 import { formatTaka } from './money.ts'
+import { pluralKind } from './text.ts'
 import type { Product, PublicSettings, Variant } from './types'
 
 // ---------- Facts shown in gallery labels ----------
@@ -52,6 +53,25 @@ export function variantStockFact(product: Product, variant: Variant, settings: P
   if (variant.stock <= settings.lowStockThreshold) return `Only ${variant.stock} left`
   if (!product.isLimited) return 'In stock'
   return `${variant.stock} left`
+}
+
+// The product page's line under the price: the whole run for a run of known
+// size or a single option, else "12 left in all sizes".
+export function totalStockLabel(product: Product, settings: PublicSettings): string {
+  if (product.editionSize || product.variants.length === 1) return stockFact(product, settings)
+  const left = totalStock(product)
+  if (left === 0) return stockFact(product, settings)
+  return `${left} left in all ${pluralKind(product.variantKind)}`
+}
+
+// The line under the option picker for the chosen option: "Only 3 left in
+// size M". At 0 a limited run is sold out for good, an ordinary product is
+// out of stock and can come back (rule 9), as variantStockFact says.
+export function chosenVariantNote(product: Product, variant: Variant, settings: PublicSettings): string {
+  const name = `${product.variantKind.toLowerCase()} ${variant.label}`
+  if (variant.stock === 0) return `${product.isLimited ? 'Sold out' : 'Out of stock'} in ${name}`
+  if (variant.stock <= settings.lowStockThreshold) return `Only ${variant.stock} left in ${name}`
+  return 'In stock'
 }
 
 // How many of one variant a buyer may have in the cart: the purchase limit

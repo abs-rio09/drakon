@@ -15,18 +15,18 @@ import { useCart } from '../features/cart/useCart'
 import { useSite } from '../features/site/SiteContext'
 import { ApiError, getCategories, getProduct } from '../lib/api'
 import {
+  chosenVariantNote,
   isArchived,
   metaLine,
   priceLabel,
   purchaseLimit,
-  stockFact,
-  totalStock,
+  totalStockLabel,
   variantName,
 } from '../lib/catalog'
 import { deliveryText, deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import { jsonLdText, productJsonLd } from '../lib/structuredData'
-import { countOf, pluralKind, shortDescription } from '../lib/text'
+import { countOf, shortDescription } from '../lib/text'
 import type { Product as ProductType, PublicSettings, Variant } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
@@ -277,7 +277,7 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
                     }
                   />
                   {!product.variants.some((v) => v.note) && (
-                    <span className="text-caption text-ink-muted tabular-nums">{variantNote(product, variant, settings)}</span>
+                    <span className="text-caption text-ink-muted tabular-nums">{chosenVariantNote(product, variant, settings)}</span>
                   )}
                 </div>
               )}
@@ -388,21 +388,6 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
       )}
     </>
   )
-}
-
-function totalStockLabel(product: ProductType, settings: PublicSettings): string {
-  // For a run of known size the fact counts the whole run; otherwise all variants.
-  if (product.editionSize || product.variants.length === 1) return stockFact(product, settings)
-  const left = totalStock(product)
-  if (left === 0) return stockFact(product, settings)
-  return `${left} left in all ${pluralKind(product.variantKind)}`
-}
-
-function variantNote(product: ProductType, variant: Variant, settings: PublicSettings): string {
-  const name = `${product.variantKind.toLowerCase()} ${variant.label}`
-  if (variant.stock === 0) return `Sold out in ${name}`
-  if (variant.stock <= settings.lowStockThreshold) return `Only ${variant.stock} left in ${name}`
-  return 'In stock'
 }
 
 function ArchivedNote() {

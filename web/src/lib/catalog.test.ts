@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isArchived, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, variantName, variantStockFact } from './catalog.ts'
+import { chosenVariantNote, isArchived, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, totalStockLabel, variantName, variantStockFact } from './catalog.ts'
 import type { Product, PublicSettings, Variant } from './types.ts'
 
 const settings = { defaultPurchaseLimit: 5, lowStockThreshold: 5 } as PublicSettings
@@ -68,4 +68,25 @@ test('sold out and archived both count as archived', () => {
 test('a size reads Size M, other options read as they are', () => {
   assert.equal(variantName(product({}), variant(1)), 'Size M')
   assert.equal(variantName(product({ variantKind: 'Finish' }), variant(1)), 'M')
+})
+
+test('the chosen option note follows the limited and restock rules', () => {
+  const sized = (isLimited: boolean, stock: number) =>
+    chosenVariantNote(product({ isLimited, variantKind: 'Size' }), { ...variant(stock), label: 'M' } as Variant, settings)
+  // An ordinary product at 0 can come back: "Out of stock", as the picker says (rule 9).
+  assert.equal(sized(false, 0), 'Out of stock in size M')
+  assert.equal(sized(true, 0), 'Sold out in size M')
+  assert.equal(sized(false, 3), 'Only 3 left in size M')
+  assert.equal(sized(true, 9), 'In stock')
+})
+
+test('the total stock line counts all options, or the whole run', () => {
+  const sizes = [variant(4), variant(8)]
+  assert.equal(totalStockLabel(product({ variants: sizes }), settings), '12 left in all sizes')
+  assert.equal(totalStockLabel(product({ variants: [variant(0), variant(0)] }), settings), 'Out of stock')
+  assert.equal(totalStockLabel(product({ isLimited: true, variants: [variant(0), variant(0)] }), settings), 'Sold out')
+  // A run of known size counts the whole run.
+  assert.equal(totalStockLabel(product({ isLimited: true, editionSize: 100, variants: sizes }), settings), '12 of 100 left')
+  // One option: the plain fact.
+  assert.equal(totalStockLabel(product({ variants: [variant(9)] }), settings), 'In stock')
 })
