@@ -385,7 +385,7 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 
 | Round | Check | Result |
 |---|---|---|
-| D | Unsaved product or settings edits when the tab is reloaded or closed | Lost silently. Now the browser asks "Leave site?" while there are unsaved changes (also for an unsaved internal order note). Clicking another admin link still leaves without asking (that needs react-router's data mode, a bigger change; not done). Type-checked |
+| D | Unsaved product or settings edits when the tab is reloaded or closed | Lost silently. Now the browser asks "Leave site?" while there are unsaved changes (also for an unsaved internal order note and a return being filled in). Clicking another admin link still leaves without asking (that needs react-router's data mode, a bigger change; not done). Type-checked |
 
 ## Log
 
