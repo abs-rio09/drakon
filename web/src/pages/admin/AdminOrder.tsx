@@ -8,6 +8,7 @@ import { CopyButton } from '../../components/order/CopyButton'
 import { button, ghostButton, inlineLink, tapArea } from '../../components/ui/styles'
 import { blockPhone, getAdminOrder, saveOrderNote, type AdminOrderAnswer } from '../../features/admin/adminApi'
 import { canCopyForCourier, courierText } from '../../features/admin/courierText'
+import { useLeaveWarning } from '../../features/admin/useLeaveWarning'
 import { formatPhone, statusNames, telHref, zoneName } from '../../features/admin/format'
 import type { AdminOrder as Order, AdminStep } from '../../features/admin/types'
 import { ApiError } from '../../lib/api'
@@ -327,6 +328,7 @@ function NotePanel({ order, onChange }: { order: Order; onChange: ChangeHandler 
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const dirty = note.trim() !== order.adminNote
+  useLeaveWarning(dirty)
 
   async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
