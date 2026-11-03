@@ -42,7 +42,7 @@ Returns are open for 3 days after delivery. The buyer contacts you; you record i
 ## Settings and delivery
 
 - **Delivery:** zones and their charge (Inside Dhaka ৳60, Outside Dhaka ৳100), which district (or part of a district) belongs to which zone, and the "free over" amount of each zone. **Settings → Free delivery** turns free delivery on or off for all zones.
-- **Settings:** (a red note warns when a lower value acts at once: fewer hours to confirm cancels the orders already waiting longer) hours to confirm by phone (48), purchase limit per product (5, or each product's own), return days (3), archive days (7), the "only a few left" number, note lengths, the product under the home page photo, and the login and rate limits.
+- **Settings:** hours to confirm by phone (48), purchase limit per product (5, or each product's own), return days (3), archive days (7), the "only a few left" number, note lengths, the product under the home page photo, and the login and rate limits. A red note warns when a lower value acts at once: fewer hours to confirm cancels the orders already waiting longer.
 - **Categories:** the collections in the shop menu. Turning one off hides it from the menu; its products stay on sale.
 
 ## Reports and safety
