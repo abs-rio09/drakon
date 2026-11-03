@@ -200,6 +200,13 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | C | New UI at 320 px (cart reasons, archived page link, photo row, search, order page) | No sideways scroll. No task |
 | H | CLAUDE.md lessons from this run | Added: never run two `go test` at once (shared `drakon_test`); admin lists use the quiet `refresh` with `useAutoRefresh` |
 
+## Round 17
+
+| Round | Check | Result |
+|---|---|---|
+| B | `/api/health` with the database gone (Render's health check) | Untested branch. Test added (a pool aimed at a closed local port): 503 `DATABASE_DOWN` in the usual JSON. Passed |
+| B | District spelling aliases ("Chittagong" for Chattogram) against the 64 district names in the database | All 5 keys match. No task |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -245,3 +252,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:58 | Round 14 H: api.md example | Done | f9ff409 |
 | 18:58 | Round 15 D: emptied orders page, quiet banner | Done | 6593d55 |
 | 18:59 | Round 16 H: CLAUDE.md notes | Done | 0b0c0ec |
+| 19:00 | Round 17 B: health test without a database | Done | f4b4938 |
