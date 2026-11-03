@@ -294,7 +294,7 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 
 | Round | Check | Result |
 |---|---|---|
-| D | Page not found after a broken product link (cut short in Messenger) | Offered only "Back to the shop". Now also "Search for "dragon flame card"" from the address's words (other 404s: "Search the shop"). Seen in a browser: 2 results |
+| D | Page not found after a broken product link (cut short in Messenger) | Offered only "Back to the shop". Now also "Search for "dragon flame card"" from the address's words (other 404s: "Search the shop"). Seen in a browser: 2 results. Same for a mistyped collection (`/shop/play-cards` -> 2 results) |
 
 ## Log
 
@@ -351,3 +351,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 19:08 | Round 24 A: more-for-free-delivery hint | Done, 1 new web test (127); browser | a9dddb9 |
 | 19:10 | Round 27 H: smoke check for search | Done; tried locally | e94788c |
 | 19:11 | Round 29 D: search from a broken product link | Done, 1 new web test (128); browser | d638cb5 |
+| 19:11 | Round 29 D: search from a mistyped collection link | Done; browser | 6fdae02 |
