@@ -48,6 +48,18 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | G | Duplicate small helpers across pages | 20 hand-made "1 item / 2 items" texts, all correct; replacing them with `countOf` would be churn. No task |
 | H | `docs/api.md`, README and CLAUDE.md after this run's changes | No endpoint or command changed. No task |
 
+## Round 2 plan (A to H)
+
+| Round | Check | Result |
+|---|---|---|
+| B | Go coverage merged across packages (a line counts if any test reaches it): business-rule refusals with no test | Found 20+ untested refusals (publish with a price missing, archived run getting a new option, same-price fix, product following itself, ship without courier, return form, return without collected payment, every checkout box, option / photo / stock forms). All now tested; all already behaved correctly. One suspected bug (photo number below 0 on an option) was already refused in `clean()`; the test pins it |
+| B | Customer cancel and Track paths not reached by tests | |
+| E | Admin delivery area and category checks (`checkArea` 69%) | |
+| C | Product page at 1440 px with the new photo row (desktop keyboard use) | |
+| D | Checkout when the connection drops while placing the order | |
+| G | Read `orders/track.go` and `orders/returns.go` (money) once more | |
+| H | Log and summary | |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -62,3 +74,6 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 18:08 | Round 1 B: screen-reader label of empty options | Done. In a browser: tee "S, out of stock", card "Plastic key-ring, sold out" | d8e2433 |
 | 18:09 | Round 1 E: admin photo address and successor limits | Done, web checks pass | 1cf1ea0 |
 | 18:10 | Round 1 A, C, D, F, G, H | Checked, no task (round table above) | |
+| 18:16 | Round 2 B: Go tests for business-rule refusals | Done, 7 tests, all pass | 3396e41 |
+| 18:18 | Round 2 B: Go unit tests for every checkout box | Done, 3 tests | a64ad5a |
+| 18:21 | Round 2 B: Go tests for the option, photo and stock forms | Done, 1 table test (19 cases) | 7fbc970 |
