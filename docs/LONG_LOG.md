@@ -360,6 +360,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | G | Sales report handler (Bangladesh calendar days, at most a year, sales = cash collected, refunds in the same period) | Correct. No task |
 
+## Round 40
+
+| Round | Check | Result |
+|---|---|---|
+| B | Return window edge (rule 3, 3 days) | Only "4 days later" was tested. Added: 1 hour before the end is accepted, 1 hour after is refused. Passed |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -425,3 +431,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 22:32 | Round 36 F: canonical link | Done, 1 new web test (132); not seen in a browser | efa4b7b |
 | 22:33 | Round 37 C: username for password managers | Done | c1bf827 |
 | 22:34 | Round 38 A: -es plurals in search | Done, tests extended | 3b9d583 |
+| 22:35 | Round 40 B: return window edge test | Done | 28f00de |
