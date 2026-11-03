@@ -315,3 +315,20 @@ func TestAdminArchiveAndReactivateReasonLimit(t *testing.T) {
 		t.Fatalf("status = %s, want ARCHIVED", st)
 	}
 }
+
+// Rule 3: returns are open for return_days after delivery, to the hour.
+func TestAdminReturnWindowEdge(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	exec(t, "UPDATE settings SET value = '3' WHERE key = 'return_days'")
+	inside, insideItems := deliveredOrder(t, s, c, "01712345678", line(variantID(t, "BALL-5"), 1))
+	outside, outsideItems := deliveredOrder(t, s, c, "01812345678", line(variantID(t, "BALL-5"), 1))
+	exec(t, "UPDATE orders SET delivered_at = now() - interval '3 days' + interval '1 hour' WHERE order_number = $1", inside)
+	exec(t, "UPDATE orders SET delivered_at = now() - interval '3 days' - interval '1 hour' WHERE order_number = $1", outside)
+	if status, body := c.do("POST", "/api/admin/orders/"+inside+"/returns", returnBody([]map[string]any{back(insideItems[0], 1, true)}, 0)); status != 200 {
+		t.Fatalf("one hour before the window closes: %d %v", status, body)
+	}
+	if status, body := c.do("POST", "/api/admin/orders/"+outside+"/returns", returnBody([]map[string]any{back(outsideItems[0], 1, true)}, 0)); status != http.StatusConflict || errorCode(body) != "RETURN_WINDOW_OVER" {
+		t.Fatalf("one hour after the window closed: %d %v", status, body)
+	}
+}
