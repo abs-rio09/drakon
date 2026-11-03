@@ -215,7 +215,7 @@ curl -s -X POST localhost:8080/api/orders/track -H 'Content-Type: application/js
 
 ### `POST /api/orders/statuses`
 
-The status of the orders a browser remembers (at most 10), for the recent orders on the track page. Only the secret token opens an order here, never a phone; an order that does not match is left out with no error. Counts in the same rate limit as track.
+The status of the orders a browser remembers (at most 10), for the recent orders on the track page and for the "Track order" marker in the header (the website asks for that at most every 10 minutes per browser, because many phones share one IP). Only the secret token opens an order here, never a phone; an order that does not match is left out with no error. Counts in the same rate limit as track.
 
 ```zsh
 curl -s -X POST localhost:8080/api/orders/statuses -H 'Content-Type: application/json' \
