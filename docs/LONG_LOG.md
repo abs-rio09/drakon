@@ -338,7 +338,7 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 
 | Round | Check | Result |
 |---|---|---|
-| F | Search engines and Facebook links (`?fbclid=…` on every shared link) | No canonical address, so one product could be kept under many addresses. Indexable pages now carry `<link rel="canonical">` without query or #part. Tested helper; **not seen in a browser** (dev servers stopped). Please check one product page's `<head>` after merging |
+| F | Search engines and Facebook links (`?fbclid=…` on every shared link) | No canonical address, so one product could be kept under many addresses. Indexable pages now carry `<link rel="canonical">` without query or #part. Tested helper; React 19 checked to move the link into `<head>` (its own server renderer on a tiny page). **Not seen in the app in a browser** (dev servers stopped). Please check one product page's `<head>` after merging |
 
 ## Log
 
