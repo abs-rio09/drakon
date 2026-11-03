@@ -151,7 +151,15 @@ export default function AdminOrders() {
       <Loaded state={list}>
         {(page) =>
           page.orders.length === 0 ? (
-            <p className="py-16 text-center text-body text-ink-muted">No orders here.</p>
+            <div className="flex flex-col items-center gap-4 py-16 text-center">
+              <p className="text-body text-ink-muted">No orders here.</p>
+              {/* A later page can empty out (orders on it were confirmed meanwhile). */}
+              {page.offset > 0 && (
+                <button type="button" className={button('secondary')} onClick={() => update({ offset: 0 })}>
+                  Back to the newest
+                </button>
+              )}
+            </div>
           ) : (
             <>
               <OrdersTable orders={page.orders} />
@@ -184,10 +192,9 @@ export default function AdminOrders() {
 function CallBanner({ count, oldest }: { count: number; oldest: { orderNumber: string; cancelsAt: string } }) {
   const left = timeLeft(oldest.cancelsAt)
   return (
-    <div
-      role="status"
-      className="mb-8 flex flex-col gap-4 rounded-2xl border border-line-strong bg-surface-raised p-5 sm:flex-row sm:items-center sm:justify-between"
-    >
+    // Not a live region: the list refreshes every minute and the time left
+    // changes with it; a screen reader would read it out every minute.
+    <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-line-strong bg-surface-raised p-5 sm:flex-row sm:items-center sm:justify-between">
       <span className="flex items-start gap-3 text-body text-ink">
         <ClockIcon size={20} className="mt-0.5 shrink-0 text-accent-text" />
         <span>
