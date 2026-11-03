@@ -9,6 +9,7 @@ import { getAdminProducts, getAdminSettings, saveSettings } from '../../features
 import { settingWarning } from '../../features/admin/settingWarnings'
 import type { AdminProductRow, SettingRow } from '../../features/admin/types'
 import { useAction } from '../../features/admin/useAction'
+import { useLeaveWarning } from '../../features/admin/useLeaveWarning'
 import { formatDateTime } from '../../lib/dates'
 import { clearApiCache, useApi } from '../../lib/useApi'
 import { ChangePassword } from './ChangePassword'
@@ -61,6 +62,7 @@ function SettingsForm({ initial, products }: { initial: SettingRow[]; products: 
   const byKey = Object.fromEntries(rows.map((r) => [r.key, r]))
   const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => byKey[k] && v !== byKey[k].value))
   const dirty = Object.keys(changed).length > 0
+  useLeaveWarning(dirty)
 
   function set(key: string, value: Value) {
     setValues((v) => ({ ...v, [key]: value }))

@@ -6,6 +6,7 @@ import { button, ghostButton, tapArea } from '../../components/ui/styles'
 import { createProduct, getAdminCategories, getAdminProduct, publishProduct, updateProduct } from '../../features/admin/adminApi'
 import type { AdminCategory, AdminProduct, ProductInput } from '../../features/admin/types'
 import { useAction } from '../../features/admin/useAction'
+import { useLeaveWarning } from '../../features/admin/useLeaveWarning'
 import { getPublicSettings } from '../../lib/api'
 import { formatTaka } from '../../lib/money'
 import { clearApiCache, useApi } from '../../lib/useApi'
@@ -135,6 +136,8 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
   const pub = useAction()
 
   const dirty = JSON.stringify(cleanForm(form)) !== JSON.stringify(formOf(product))
+  useLeaveWarning(dirty)
+
   const isDraft = product.status === 'DRAFT'
 
   // Variants, photos and stock save at once; the form keeps its own edits.
