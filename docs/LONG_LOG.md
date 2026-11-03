@@ -346,6 +346,12 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 |---|---|---|
 | C | Change password and password managers | The form had no username, so a manager may not know which login to update. Added a hidden read-only one (your email), never sent. Type-checked only |
 
+## Round 38
+
+| Round | Check | Result |
+|---|---|---|
+| A | Search plurals ending in -es | "boxes", "watches", "glasses" missed "Box", "Watch", "Glass". Now handled (only endings that keep the shorter word inside the longer one) |
+
 ## Log
 
 | Time | Task | Result | Commit |
@@ -410,3 +416,4 @@ Contact page details, the "email for order updates" line, purchase limit rules, 
 | 22:32 | Round 35 B: reason limit test | Done | 5aae160 |
 | 22:32 | Round 36 F: canonical link | Done, 1 new web test (132); not seen in a browser | efa4b7b |
 | 22:33 | Round 37 C: username for password managers | Done | c1bf827 |
+| 22:34 | Round 38 A: -es plurals in search | Done, tests extended | 3b9d583 |
