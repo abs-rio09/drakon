@@ -23,3 +23,11 @@ export function pluralKind(kind: string): string {
 export function countOf(n: number, singular: string, plural = singular + 's'): string {
   return `${n} ${n === 1 ? singular : plural}`
 }
+
+// "a size", "an edition": the article for a word the admin typed (the
+// variant kind). Simple English rule by the first letter, enough for short
+// kind names like Size, Material, Edition, Colour.
+export function withArticle(word: string): string {
+  const w = word.trim()
+  return (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w
+}
