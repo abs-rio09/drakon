@@ -2,7 +2,15 @@
 // from the Vite build. About 40 lines; this is not a backend, it only
 // passes requests through (blueprint part 4, decision 1).
 //
-// Kept free of extra packages: the two types below are all it needs.
+// Kept free of extra packages: the types below are all it needs.
+//
+// Added 2026-12-11 (website-only business, no social pages):
+// - scheduled(): a cron (wrangler.jsonc "triggers") pings the API every
+//   14 minutes, so Render's free server never falls asleep (it sleeps after
+//   15 quiet minutes and then needs about a minute to wake up).
+// - /product/<slug>, /sitemap.xml, /robots.txt: worker/seo.ts.
+
+import { robotsTxt, sitemapXml, withProductMeta, type ProductMeta, type SitemapCategory, type SitemapProduct } from './seo.ts'
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
@@ -12,9 +20,64 @@ interface Env {
   PROXY_SECRET?: string
 }
 
+// How long the Worker waits for the API when it only adds extras (product
+// previews, the sitemap). Past this, the plain page is served at once.
+const extrasTimeoutMs = 3000
+
+async function apiJSON<T>(env: Env, path: string): Promise<T | undefined> {
+  try {
+    const res = await fetch(new URL(path, env.API_ORIGIN).toString(), {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(extrasTimeoutMs),
+    })
+    if (!res.ok) return undefined
+    return (await res.json()) as T
+  } catch {
+    return undefined
+  }
+}
+
+// The product page with its own title, description and photo in <head>.
+// Any problem (API asleep, unknown product): the normal page, unchanged.
+async function productPage(request: Request, env: Env, slug: string): Promise<Response> {
+  const page = await env.ASSETS.fetch(request)
+  const type = page.headers.get('Content-Type') ?? ''
+  if (!page.ok || !type.includes('text/html')) return page
+  const data = await apiJSON<{ product?: ProductMeta }>(env, `/api/products/${encodeURIComponent(slug)}`)
+  if (!data?.product) return page
+  const html = withProductMeta(await page.text(), data.product, new URL(request.url).origin)
+  const headers = new Headers(page.headers)
+  headers.delete('Content-Length')
+  headers.delete('ETag') // the body is not the stored file any more
+  return new Response(html, { status: page.status, headers })
+}
+
+async function sitemap(request: Request, env: Env): Promise<Response> {
+  const [shop, soon, categories] = await Promise.all([
+    apiJSON<{ products?: SitemapProduct[] }>(env, '/api/products?limit=100'),
+    apiJSON<{ products?: SitemapProduct[] }>(env, '/api/products/coming-soon'),
+    apiJSON<{ categories?: SitemapCategory[] }>(env, '/api/categories'),
+  ])
+  const products = [...(soon?.products ?? []), ...(shop?.products ?? [])]
+  const xml = sitemapXml(new URL(request.url).origin, products, categories?.categories ?? [])
+  return new Response(xml, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+  })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      if (url.pathname === '/robots.txt') {
+        return new Response(robotsTxt(url.origin), {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+        })
+      }
+      if (url.pathname === '/sitemap.xml') return sitemap(request, env)
+      const product = url.pathname.match(/^\/product\/([^/]+)\/?$/)
+      if (product) return productPage(request, env, decodeURIComponent(product[1]))
+    }
     if (!url.pathname.startsWith('/api/')) {
       return env.ASSETS.fetch(request) // the website itself
     }
@@ -60,5 +123,13 @@ export default {
       }
       return Response.json({ error }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
     }
+  },
+
+  // Cron trigger (wrangler.jsonc "triggers.crons"): keep the API awake.
+  // /api/ping never touches the database, so Neon can still sleep.
+  async scheduled(_controller: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
+    ctx.waitUntil(
+      fetch(new URL('/api/ping', env.API_ORIGIN).toString(), { signal: AbortSignal.timeout(90_000) }).catch(() => undefined),
+    )
   },
 }

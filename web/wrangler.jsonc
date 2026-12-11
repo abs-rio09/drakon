@@ -2,10 +2,15 @@
 // - Every file of the Vite build (dist/) is served as a static asset.
 // - An unknown path (/product/x, /admin/orders) gets index.html, so
 //   react-router can show the right page ("single-page-application").
-// - Only /api/* runs the Worker code first (worker/index.ts), which
+// - /api/* runs the Worker code first (worker/index.ts), which
 //   forwards it to the Go API on Render. To the browser it is all one site,
 //   so the admin cookie is a normal first-party cookie.
-// Deploy (needs your Cloudflare account): npm run build && npx wrangler deploy
+// - /product/*, /sitemap.xml and /robots.txt also run it first, for link
+//   previews and search engines (worker/seo.ts).
+// - A cron every 14 minutes pings the API so Render's free server stays
+//   awake (it sleeps after 15 quiet minutes).
+// Deploy: automatic from GitHub on every push to main
+// (.github/workflows/deploy-web.yml), or by hand: npm run build && npx wrangler deploy
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "drakon",
@@ -15,7 +20,11 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/product/*", "/sitemap.xml", "/robots.txt"]
+  },
+  "triggers": {
+    // Every 14 minutes: just inside Render's 15 quiet minutes.
+    "crons": ["*/14 * * * *"]
   },
   "vars": {
     // The Go API on Render. Replace with your service address, no trailing slash.
