@@ -99,6 +99,8 @@ test('a full cart says why: the limit, or every piece left is in it', () => {
   assert.equal(cartFullText(2, 2, 10, 1), 'Limit reached in your cart')
   // Both at once: the limit is the rule the buyer cannot change.
   assert.equal(cartFullText(2, 2, 2, 2), 'Limit reached in your cart')
+})
+
 test('a coming-soon demo shows interest, not stock, and an expected price', () => {
   const demo = product({ status: 'COMING_SOON', variants: [variant(0, 35000), variant(0, 0)], interest: { count: 37, goal: 100 } })
   assert.equal(stockFact(demo, settings), '37 of 100 interested')

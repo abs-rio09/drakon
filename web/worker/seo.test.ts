@@ -44,7 +44,8 @@ test('product meta replaces the title and description, and escapes the text', ()
   assert.doesNotMatch(html, /Old text/)
   assert.doesNotMatch(html, /<with>/)
   assert.match(html, /property="og:image" content="https:\/\/shop.example\/img\/c-df-keyring.webp"/)
-  assert.match(html, /rel="canonical" href="https:\/\/shop.example\/product\/demo-keyring"/)
+  assert.match(html, /property="og:url" content="https:\/\/shop.example\/product\/demo-keyring"/)
+  assert.doesNotMatch(html, /rel="canonical"/) // PageMeta adds the one canonical link
 })
 
 test('a product page gets its own preview tags', async () => {

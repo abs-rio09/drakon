@@ -45,8 +45,9 @@ export function productDescription(p: ProductMeta): string {
   return text.length > 300 ? text.slice(0, 297) + '…' : text
 }
 
-// withProductMeta puts the product's title, description, canonical link and
-// Open Graph / Twitter tags into index.html. The old <title> and description
+// withProductMeta puts the product's title, description and Open Graph /
+// Twitter tags into index.html. No canonical link here: the page adds its
+// own (PageMeta), and two would disagree. The old <title> and description
 // are replaced, not repeated.
 export function withProductMeta(html: string, p: ProductMeta, origin: string): string {
   const url = `${origin}/product/${encodeURIComponent(p.slug)}`
@@ -55,7 +56,6 @@ export function withProductMeta(html: string, p: ProductMeta, origin: string): s
   const image = p.images[0] ? new URL(p.images[0].src, origin).toString() : ''
   const tags = [
     `<meta name="description" content="${escapeHtml(description)}" />`,
-    `<link rel="canonical" href="${escapeHtml(url)}" />`,
     `<meta property="og:type" content="product" />`,
     `<meta property="og:site_name" content="DRAKON" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
@@ -70,7 +70,6 @@ export function withProductMeta(html: string, p: ProductMeta, origin: string): s
   return html
     .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
     .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/, '')
-    .replace(/<link rel="canonical"[^>]*>/, '')
     .replace('</head>', `    ${tags}\n  </head>`)
 }
 
