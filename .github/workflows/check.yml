@@ -1,0 +1,59 @@
+# Runs the checks on every pull request, so a PR shows green or red before
+# it is merged (nothing is deployed here).
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: drakon
+          POSTGRES_PASSWORD: drakon
+          POSTGRES_DB: drakon
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U drakon" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # A throwaway database inside this job only; not a real secret.
+      TEST_DATABASE_URL: postgres://drakon:drakon@localhost:5432/drakon?sslmode=disable
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.sum
+      - run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - run: go vet ./...
+      - run: go test ./...

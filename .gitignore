@@ -31,3 +31,6 @@ npm-debug.log*
 
 # browser tool output (screenshots, page dumps): local only
 .playwright-mcp/
+
+# Claude Code local settings (may hold personal paths or tokens)
+.claude/settings.local.json

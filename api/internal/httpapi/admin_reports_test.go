@@ -25,16 +25,19 @@ func TestAdminReportSummary(t *testing.T) {
 		t.Fatalf("cancel: %d %v", status, body)
 	}
 
+	// Record the return while the order is still freshly delivered: after the
+	// dates below are moved into the past, the return window would be over.
+	if status, body := c.do("POST", "/api/admin/orders/"+a+"/returns",
+		returnBody([]map[string]any{back(itemsA[0], 1, true)}, 5000)); status >= 300 {
+		t.Fatalf("return: %d %v", status, body)
+	}
+
 	// Just inside the last moment of 2 Nov and the first of 1 Nov, Dhaka time;
 	// the third one is a second after the period ends.
 	setDeliveredAt(t, a, "2026-11-01T00:00:00+06:00")
 	setDeliveredAt(t, b, "2026-11-02T23:59:59+06:00")
 	setDeliveredAt(t, outside, "2026-11-03T00:00:00+06:00")
 
-	if status, body := c.do("POST", "/api/admin/orders/"+a+"/returns",
-		returnBody([]map[string]any{back(itemsA[0], 1, true)}, 5000)); status >= 300 {
-		t.Fatalf("return: %d %v", status, body)
-	}
 	exec(t, "UPDATE returns SET created_at = '2026-11-02T10:00:00+06:00'")
 
 	status, r := c.do("GET", "/api/admin/reports/summary?from=2026-11-01&to=2026-11-02", nil)
