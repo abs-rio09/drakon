@@ -15,7 +15,8 @@ type Props = { product: AdminProduct; onChange: (p: AdminProduct) => void }
 // price. A variant is never deleted: it is turned off instead.
 export function VariantsPanel({ product, onChange }: Props) {
   const [open, setOpen] = useState<{ id: number; what: 'edit' | 'stock' | 'price' } | 'add' | null>(null)
-  const isDraft = product.status === 'DRAFT'
+  // A coming-soon demo is not sold yet: its prices change like a draft's.
+  const isDraft = product.status === 'DRAFT' || product.status === 'COMING_SOON'
   const noRestock = product.isLimited && (product.status === 'SOLD_OUT' || product.status === 'ARCHIVED')
   const done = (p: AdminProduct) => {
     onChange(p)
@@ -101,7 +102,7 @@ export function VariantsPanel({ product, onChange }: Props) {
 // Add a new variant, or edit one (label, note, photo, order, on/off; the
 // price and SKU too while the product is a draft).
 function VariantForm({ product, variant, onDone, onCancel }: { product: AdminProduct; variant?: AdminVariant; onDone: (p: AdminProduct) => void; onCancel: () => void }) {
-  const isDraft = product.status === 'DRAFT'
+  const isDraft = product.status === 'DRAFT' || product.status === 'COMING_SOON'
   const priceLocked = !!variant && !isDraft
   const [sku, setSku] = useState(variant?.sku ?? '')
   const [label, setLabel] = useState(variant?.label ?? '')

@@ -59,6 +59,7 @@ export function takaInput(paisa: number): string {
 
 export const productStatusNames: Record<ProductStatus, string> = {
   DRAFT: 'Draft',
+  COMING_SOON: 'Coming soon',
   ACTIVE: 'Active',
   SOLD_OUT: 'Sold out',
   ARCHIVED: 'Archived',

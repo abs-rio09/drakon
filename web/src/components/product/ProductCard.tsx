@@ -2,10 +2,10 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useSite } from '../../features/site/SiteContext'
 import { getProduct } from '../../lib/api'
-import { isArchived, metaLine, priceLabel, stockFact } from '../../lib/catalog'
+import { isArchived, isComingSoon, metaLine, priceLabel, stockFact } from '../../lib/catalog'
 import type { Product } from '../../lib/types'
 import { prefetchApi } from '../../lib/useApi'
-import { SoldOutBadge } from './Badge'
+import { ComingSoonBadge, SoldOutBadge } from './Badge'
 import { GalleryLabel } from './GalleryLabel'
 import { productPhotoName } from './photoName'
 import { ProductPhoto } from './ProductPhoto'
@@ -42,7 +42,7 @@ export function ProductCard({ product }: { product: Product }) {
             shareName={productPhotoName(product.slug)}
           />
         </Link>
-        {soldOut ? <SoldOutBadge /> : <QuickAdd product={product} />}
+        {soldOut ? <SoldOutBadge /> : isComingSoon(product) ? <ComingSoonBadge /> : <QuickAdd product={product} />}
       </div>
       <GalleryLabel
         name={

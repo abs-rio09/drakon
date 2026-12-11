@@ -5,10 +5,12 @@ import { BagIcon, MenuIcon, SearchIcon } from '../icons'
 import { Sheet } from '../ui/Sheet'
 import { pressable } from '../ui/styles'
 
-// The four main links. Keep it to four (NavBar README).
+// The four main links. Keep it to four (NavBar README). "Coming soon"
+// took the place of Collections (2026-12-11, the site is the showcase);
+// Collections stays in the footer and on the home page.
 const NAV_LINKS = [
   { label: 'Shop', href: '/shop' },
-  { label: 'Collections', href: '/#collections' },
+  { label: 'Coming soon', href: '/coming-soon' },
   { label: 'Sold out', href: '/sold-out' },
   { label: 'Track order', href: '/track' },
 ]
@@ -25,8 +27,8 @@ type SiteHeaderProps = {
 }
 
 // Which nav link belongs to the page we are on, so it gets the underline.
-function currentLink(pathname: string, hash: string): string | undefined {
-  if (pathname === '/' && hash === '#collections') return '/#collections'
+function currentLink(pathname: string): string | undefined {
+  if (pathname.startsWith('/coming-soon')) return '/coming-soon'
   if (pathname.startsWith('/shop') || pathname.startsWith('/product')) return '/shop'
   if (pathname.startsWith('/sold-out')) return '/sold-out'
   if (pathname.startsWith('/track')) return '/track'
@@ -40,8 +42,8 @@ const iconButton =
 export function SiteHeader({ cartCount = 0, overPhoto = false, trackNews = false }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const { pathname, hash } = useLocation()
-  const current = currentLink(pathname, hash)
+  const { pathname } = useLocation()
+  const current = currentLink(pathname)
   const menuId = useId()
   // The count pops once each time it grows (not on page load, not when it
   // goes down): a new key replays the animation.

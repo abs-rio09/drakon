@@ -10,6 +10,7 @@ import type {
   AdminProduct,
   AdminProductRow,
   ImageInput,
+  InterestList,
   ProductInput,
   ProductStatus,
   ReturnInput,
@@ -124,6 +125,11 @@ export const updateProduct = (id: number, body: ProductInput) => product(adminFe
 
 export const publishProduct = (id: number, prices: { variantId: number; pricePaisa: number }[]) =>
   product(adminPost(`/products/${id}/publish`, { prices }))
+export const showComingSoon = (id: number) => product(adminPost(`/products/${id}/coming-soon`))
+export const hideComingSoon = (id: number) => product(adminPost(`/products/${id}/hide`))
+export const getInterests = (id: number) => adminFetch<InterestList>(`/products/${id}/interests`)
+export const setInterestGoal = (id: number, goal: number | null) =>
+  adminFetch<InterestList>(`/products/${id}/interest-goal`, { method: 'PUT', body: { goal } })
 export const archiveProduct = (id: number, reason: string) => product(adminPost(`/products/${id}/archive`, { reason }))
 export const reactivateProduct = (id: number, reason: string) => product(adminPost(`/products/${id}/reactivate`, { reason }))
 

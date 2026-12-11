@@ -32,6 +32,7 @@ import { jsonLdText, productJsonLd } from '../lib/structuredData'
 import { countOf, shortDescription } from '../lib/text'
 import type { Product as ProductType, PublicSettings, Variant } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { ComingSoonProduct } from './ComingSoonProduct'
 import NotFound from './NotFound'
 
 // /product/:slug — laid out from Product.dc.html (sizes) and
@@ -49,8 +50,15 @@ export default function Product() {
     <Loaded state={page} loading={<ProductSkeleton slug={slug} photo={from?.photo} />}>
       {/* `key` makes React start fresh (new state) when we move to another product. */}
       {({ product, related }) =>
-        // A product needs at least one variant (price) to be shown.
-        product.variants.length === 0 ? <NotFound /> : <ProductView key={product.id} product={product} related={related} />
+        // A coming-soon demo: "I'm interested", never Add to cart.
+        product.status === 'COMING_SOON' ? (
+          <ComingSoonProduct key={product.id} product={product} related={related} />
+        ) : // A product on sale needs at least one variant (price) to be shown.
+        product.variants.length === 0 ? (
+          <NotFound />
+        ) : (
+          <ProductView key={product.id} product={product} related={related} />
+        )
       }
     </Loaded>
   )

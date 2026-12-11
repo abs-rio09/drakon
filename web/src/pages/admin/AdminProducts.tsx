@@ -15,6 +15,7 @@ import { useApi } from '../../lib/useApi'
 
 const tabs: { status: ProductStatus | ''; label: string }[] = [
   { status: 'ACTIVE', label: 'Active' },
+  { status: 'COMING_SOON', label: 'Coming soon' },
   { status: 'DRAFT', label: 'Draft' },
   { status: 'SOLD_OUT', label: 'Sold out' },
   { status: 'ARCHIVED', label: 'Archived' },
@@ -36,6 +37,8 @@ function statusNote(p: AdminProductRow) {
   switch (p.status) {
     case 'DRAFT':
       return p.minPricePaisa === 0 ? 'Price not set' : 'Not published'
+    case 'COMING_SOON':
+      return 'Taking “I’m interested” sign-ups'
     case 'SOLD_OUT':
       return p.soldOutAt ? `Sold out ${formatDateTime(p.soldOutAt)}` : ''
     case 'ARCHIVED':

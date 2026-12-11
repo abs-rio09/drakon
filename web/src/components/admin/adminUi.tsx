@@ -66,6 +66,7 @@ export function StatTile({ label, value, hint, to }: { label: string; value: str
 
 const productLook: Record<ProductStatus, string> = {
   DRAFT: 'border-line bg-field text-ink-muted',
+  COMING_SOON: 'border-line-strong text-ink',
   ACTIVE: 'border-line-strong text-ink-strong',
   SOLD_OUT: 'border-line text-ink-muted',
   ARCHIVED: 'border-line text-ink-subtle',

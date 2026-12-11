@@ -182,7 +182,16 @@ export type ReturnInput = {
   items: { orderItemId: number; qty: number; resellable: boolean }[]
 }
 
-export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'SOLD_OUT' | 'ARCHIVED'
+export type ProductStatus = 'DRAFT' | 'COMING_SOON' | 'ACTIVE' | 'SOLD_OUT' | 'ARCHIVED'
+
+// GET /api/admin/products/{id}/interests: "I'm interested" sign-ups.
+export type InterestList = {
+  interests: { name: string; district: string; email: string; at: string }[]
+  count: number
+  goal: number
+  ownGoal: number | null // null = the default from Settings
+  defaultGoal: number
+}
 
 // One row of GET /api/admin/products
 export type AdminProductRow = {
@@ -220,7 +229,7 @@ export type AdminVariant = {
 }
 
 export type ProductEvent = {
-  type: 'PUBLISH' | 'SOLD_OUT' | 'ARCHIVE' | 'REACTIVATE' | 'PRICE_FIX'
+  type: 'PUBLISH' | 'COMING_SOON' | 'HIDE' | 'SOLD_OUT' | 'ARCHIVE' | 'REACTIVATE' | 'PRICE_FIX'
   actor: 'CUSTOMER' | 'ADMIN' | 'SYSTEM'
   reason: string
   oldValue: string | null
