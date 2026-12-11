@@ -8,6 +8,7 @@ import type { OrderReturn, RefundMethod } from '../../features/admin/types'
 import { useAction } from '../../features/admin/useAction'
 import { formatDateTime } from '../../lib/dates'
 import { formatTaka } from '../../lib/money'
+import { useLeaveWarning } from '../../features/admin/useLeaveWarning'
 
 const methodNames: Record<RefundMethod, string> = { BKASH: 'bKash', NAGAD: 'Nagad', CASH: 'Cash in hand' }
 
@@ -95,11 +96,13 @@ function ReturnForm({ answer, onDone, onCancel }: { answer: AdminOrderAnswer; on
   const { run, busy, error } = useAction()
 
   const chosen = o.items.filter((it) => (qty[it.id] ?? 0) > 0)
+  // Something typed or chosen that is not saved yet.
+  useLeaveWarning(chosen.length > 0 || note.trim() !== '' || refund.trim() !== '' || ref.trim() !== '')
   const itemsValue = chosen.reduce((sum, it) => sum + it.unitPricePaisa * (qty[it.id] ?? 0), 0)
   const maxRefund = o.totalPaisa - o.refundedPaisa
   // An empty box is 0 (no refund). Its placeholder is "0", not the pieces' value: a grey "690"
   // looked like an amount already filled in, and saving it recorded no refund.
-  const refundPaisa = refund.trim() === '' || refund.trim() === '0' ? 0 : parseTaka(refund)
+  const refundPaisa = refund.trim() === '' ? 0 : parseTaka(refund, { allowZero: true })
   const valid = chosen.length > 0 && refundPaisa !== null && refundPaisa <= maxRefund && note.trim().length >= 5 && (reason === 'COMPANY_FAULT' || condition)
 
   function pickReason(r: 'COMPANY_FAULT' | 'OTHER') {

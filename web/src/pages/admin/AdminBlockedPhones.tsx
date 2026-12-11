@@ -120,6 +120,8 @@ function BlockForm({ onChange }: { onChange: (p: BlockedPhone[]) => void }) {
             id="bp-phone"
             type="tel"
             inputMode="tel"
+            // A customer's number: the browser must not offer the owner's own.
+            autoComplete="off"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="01XXXXXXXXX"

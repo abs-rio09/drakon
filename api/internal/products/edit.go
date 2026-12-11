@@ -276,13 +276,16 @@ func Update(ctx context.Context, pool *pgxpool.Pool, id int64, in Input, now tim
 		}
 		if cur.Status != db.ProductStatusDRAFT {
 			f := map[string]string{}
+			// A coming-soon demo is public (its link may be shared), but
+			// nothing is sold yet: only its address is locked.
+			sold := priceLocked(cur.Status)
 			if in.Slug != cur.Slug {
 				f["slug"] = "The address is locked once the product is published (links were shared)."
 			}
-			if in.IsLimited != cur.IsLimited {
+			if sold && in.IsLimited != cur.IsLimited {
 				f["isLimited"] = "“Limited” is locked once the product is published."
 			}
-			if !sameInt(in.EditionSize, cur.EditionSize) {
+			if sold && !sameInt(in.EditionSize, cur.EditionSize) {
 				f["editionSize"] = "The edition size is locked once the product is published."
 			}
 			if len(f) > 0 {

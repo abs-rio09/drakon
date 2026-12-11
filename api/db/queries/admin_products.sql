@@ -3,7 +3,8 @@
 
 -- name: ListAdminProducts :many
 -- Every product in any status, with its stock and price range.
--- status, category and pattern are optional (NULL = all).
+-- status, category and patterns are optional (NULL = all). patterns: one
+-- LIKE pattern per search word; each must be in the name or a SKU.
 SELECT p.id, p.slug, p.name, p.status, p.is_limited, p.featured_order, p.sold_out_at, p.archived_at,
        c.slug AS category_slug, c.name AS category_name,
        COALESCE((SELECT sum(v.stock) FROM product_variants v WHERE v.product_id = p.id AND v.is_active), 0)::int AS total_stock,
@@ -16,9 +17,10 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE (sqlc.narg('status')::product_status IS NULL OR p.status = sqlc.narg('status'))
   AND (sqlc.narg('category')::text IS NULL OR c.slug = sqlc.narg('category'))
-  AND (sqlc.narg('pattern')::text IS NULL
-       OR p.name ILIKE sqlc.narg('pattern')
-       OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.sku ILIKE sqlc.narg('pattern')))
+  AND (sqlc.narg('patterns')::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.narg('patterns')::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern
+                                 OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.sku ILIKE w.pattern))))
 ORDER BY p.updated_at DESC, p.id DESC;
 
 -- name: CountProductsByStatus :many
@@ -28,7 +30,7 @@ SELECT status, count(*) AS n FROM products GROUP BY status;
 SELECT p.id, p.slug, p.name, p.kind, p.variant_kind, p.summary, p.story, p.status, p.is_limited,
        p.edition_size, p.purchase_limit, p.featured_order, p.sold_out_at, p.archived_at,
        p.created_at, p.updated_at, c.slug AS category_slug, c.name AS category_name,
-       s.slug AS successor_slug
+       s.slug AS successor_slug, p.interest_goal
 FROM products p
 JOIN categories c ON c.id = p.category_id
 LEFT JOIN products s ON s.id = p.successor_id
@@ -171,7 +173,7 @@ UPDATE product_variants SET image_index = $2 WHERE id = $1;
 -- name: ListLowStock :many
 -- Options on sale that are running out, the emptiest first. An empty option
 -- of a limited run is left out: it is never restocked, so nothing can be done.
-SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited
+SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited, p.variant_kind
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
 WHERE p.status = 'ACTIVE' AND v.is_active AND v.stock <= sqlc.arg('threshold')

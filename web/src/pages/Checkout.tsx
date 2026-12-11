@@ -27,7 +27,7 @@ import { districtAliases } from '../features/checkout/districtAliases'
 import { rememberOrder } from '../features/orders/recentOrders'
 import { useSite } from '../features/site/SiteContext'
 import { ApiError, placeOrder } from '../lib/api'
-import { getZone } from '../lib/delivery'
+import { getZone, moreForFreeDelivery } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import type { OrderView, Quote, QuoteItem } from '../lib/types'
 import { clearApiCache } from '../lib/useApi'
@@ -96,13 +96,14 @@ export default function Checkout() {
   }
 
   const { items, unavailable } = quote ? splitItems(quote) : { items: [], unavailable: [] }
-  // Everything left in the cart sold out: the cart page says what and lets
-  // the buyer remove it. It is not an empty cart.
+  // Nothing left in the cart can be bought (sold out or out of stock): the
+  // cart page says why for each piece and lets the buyer remove it. It is
+  // not an empty cart.
   if (items.length === 0 && unavailable.length > 0) {
     return (
       <div className={container + ' flex flex-col items-center gap-6 py-24 text-center'}>
         <PageMeta title="Checkout: Drakon" noindex />
-        <h1 className="text-heading-2 text-ink-strong">Your items sold out</h1>
+        <h1 className="text-heading-2 text-ink-strong">Your items are not available</h1>
         <p className="max-w-text text-body text-ink-muted">Nothing in your cart can be ordered right now.</p>
         <Link to="/cart" className={primaryButton}>
           See your cart
@@ -562,6 +563,9 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
                       <input
                         {...textProps('giftName')}
                         type="text"
+                        // A separate autofill section: the browser must not fill in
+                        // the buyer's own name and phone for the receiver.
+                        autoComplete="section-gift name"
                         required
                         placeholder="Who gets the gift"
                         className={inputClass}
@@ -577,6 +581,7 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
                       <input
                         {...textProps('giftPhone', true)}
                         type="tel"
+                        autoComplete="section-gift tel-national"
                         required
                         inputMode="tel"
                         placeholder="01XXXXXXXXX"
@@ -665,6 +670,7 @@ function CheckoutView({ form, setForm, quote, items, quoteIsCurrent, quoteFailed
           total={total}
           zoneLabel={zoneName ?? (hasChoice ? `Choose where in ${form.district}` : 'Choose your district')}
           deliveryPaisa={quoteDelivery?.chargePaisa}
+          moreForFree={quoteDelivery ? moreForFreeDelivery(delivery, quoteDelivery.zoneCode, subtotal) : null}
           isGift={form.isGift}
           codConfirmHours={settings.codConfirmHours}
           canOrder={canOrder}

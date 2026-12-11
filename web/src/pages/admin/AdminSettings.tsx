@@ -6,8 +6,10 @@ import { Field, inputClass } from '../../components/ui/Field'
 import { Loaded } from '../../components/ui/LoadState'
 import { button, inlineLink, tapArea } from '../../components/ui/styles'
 import { getAdminProducts, getAdminSettings, saveSettings } from '../../features/admin/adminApi'
+import { settingWarning } from '../../features/admin/settingWarnings'
 import type { AdminProductRow, SettingRow } from '../../features/admin/types'
 import { useAction } from '../../features/admin/useAction'
+import { useLeaveWarning } from '../../features/admin/useLeaveWarning'
 import { formatDateTime } from '../../lib/dates'
 import { clearApiCache, useApi } from '../../lib/useApi'
 import { ChangePassword } from './ChangePassword'
@@ -60,6 +62,7 @@ function SettingsForm({ initial, products }: { initial: SettingRow[]; products: 
   const byKey = Object.fromEntries(rows.map((r) => [r.key, r]))
   const changed = Object.fromEntries(Object.entries(values).filter(([k, v]) => byKey[k] && v !== byKey[k].value))
   const dirty = Object.keys(changed).length > 0
+  useLeaveWarning(dirty)
 
   function set(key: string, value: Value) {
     setValues((v) => ({ ...v, [key]: value }))
@@ -77,6 +80,7 @@ function SettingsForm({ initial, products }: { initial: SettingRow[]; products: 
   }
 
   const heroChoices = products.filter((p) => p.status !== 'DRAFT')
+  const warning = (key: string) => settingWarning(key, byKey[key]?.value, values[key])
   const f = error?.fields ?? {}
   return (
     <div className="flex flex-col gap-6">
@@ -140,6 +144,8 @@ function SettingsForm({ initial, products }: { initial: SettingRow[]; products: 
                     aria-invalid={f[key] ? true : undefined}
                     className={inputClass + ' sm:w-40'}
                   />
+                  {/* A lower value acts at once on what is already there (orders, the archive). */}
+                  {warning(key) && <FormMessage error>{warning(key)}</FormMessage>}
                 </Field>
               )
             })}

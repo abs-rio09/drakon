@@ -91,11 +91,15 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/health", s.wrap(s.handleHealth))
+	// Keep-awake ping from the Cloudflare Worker's cron (web/worker/index.ts).
+	// It never touches the database, so Neon can still go to sleep.
+	mux.HandleFunc("GET /api/ping", s.wrap(s.handlePing))
 
 	// Public catalog
 	mux.HandleFunc("GET /api/categories", s.wrap(s.handleCategories))
 	mux.HandleFunc("GET /api/products", s.wrap(s.handleProducts))
 	mux.HandleFunc("GET /api/products/featured", s.wrap(s.handleFeatured))
+	mux.HandleFunc("GET /api/products/coming-soon", s.wrap(s.handleComingSoon))
 	mux.HandleFunc("GET /api/products/{slug}", s.wrap(s.handleProduct))
 	mux.HandleFunc("GET /api/sold-out", s.wrap(s.handleSoldOut))
 	mux.HandleFunc("GET /api/delivery/areas", s.wrap(s.handleDeliveryAreas))
@@ -107,6 +111,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/orders", s.wrap(s.limited("order", orderLimit, s.handlePlaceOrder)))
 	mux.HandleFunc("POST /api/orders/track", s.wrap(s.limited("track", trackLimit, s.handleTrackOrder)))
 	mux.HandleFunc("POST /api/orders/statuses", s.wrap(s.limited("track", trackLimit, s.handleOrderStatuses)))
+	mux.HandleFunc("POST /api/products/{slug}/interest", s.wrap(s.limited("interest", interestLimit, s.handleAddInterest)))
 	mux.HandleFunc("POST /api/orders/cancel", s.wrap(s.limited("cancel", cancelLimit, s.handleCancelOrder)))
 
 	// Admin (admin_routes.go). Every route except login needs a session.
@@ -129,6 +134,12 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) error {
 		return errorf(http.StatusServiceUnavailable, "DATABASE_DOWN", "The database is not reachable.")
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "database": "ok"})
+	return nil
+}
+
+// handlePing answers at once without the database (see the route).
+func (s *Server) handlePing(w http.ResponseWriter, r *http.Request) error {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	return nil
 }
 

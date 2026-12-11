@@ -151,7 +151,7 @@ export function HomePanel({ form, setForm, errors }: FormProps) {
         <input id="e-featured" type="number" min={1} max={99} inputMode="numeric" value={form.featuredOrder ?? ''} onChange={(e) => set({ featuredOrder: numberOrNull(e.target.value) })} className={inputClass} />
       </Field>
       <Field id="e-successor" label="Newer edition (web address)" optional error={errors.successorSlug} hint="Shown in the sold-out archive: “The next edition is on sale”.">
-        <input id="e-successor" value={form.successorSlug ?? ''} onChange={(e) => set({ successorSlug: e.target.value.trim() === '' ? null : e.target.value })} placeholder="ember-night-hoodie-edition-03" className={inputClass} />
+        <input id="e-successor" value={form.successorSlug ?? ''} maxLength={80} onChange={(e) => set({ successorSlug: e.target.value.trim() === '' ? null : e.target.value })} placeholder="ember-night-hoodie-edition-03" className={inputClass} />
       </Field>
     </AdminPanel>
   )

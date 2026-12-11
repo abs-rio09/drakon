@@ -1,0 +1,55 @@
+# Puts the website (web/: Vite build + the Cloudflare Worker) live on every
+# push to main. Before this file existed the site only changed when someone
+# ran `npx wrangler deploy` on a PC, so a push to GitHub never showed up on
+# the live shop. The Go API is not deployed here: Render builds it from
+# GitHub by itself (docs/deploy.md, step 4).
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   a token from the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  your account id (Workers & Pages overview page)
+# They are never printed in the logs. The Worker's own secret PROXY_SECRET
+# stays in Cloudflare; a deploy keeps it.
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch: # a "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+
+# Two quick pushes: the second deploy waits, never runs at the same time.
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      # A broken change never reaches the shop: tests, lint and the build
+      # must pass first.
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: web
+          command: deploy

@@ -4,8 +4,11 @@ import { AdminPanel, StatusBadge } from '../../components/admin/adminUi'
 import { BanIcon } from '../../components/icons'
 import { inputClass, textareaClass } from '../../components/ui/Field'
 import { Loaded } from '../../components/ui/LoadState'
+import { CopyButton } from '../../components/order/CopyButton'
 import { button, ghostButton, inlineLink, tapArea } from '../../components/ui/styles'
 import { blockPhone, getAdminOrder, saveOrderNote, type AdminOrderAnswer } from '../../features/admin/adminApi'
+import { canCopyForCourier, courierText } from '../../features/admin/courierText'
+import { useLeaveWarning } from '../../features/admin/useLeaveWarning'
 import { formatPhone, statusNames, telHref, zoneName } from '../../features/admin/format'
 import type { AdminOrder as Order, AdminStep } from '../../features/admin/types'
 import { ApiError } from '../../lib/api'
@@ -203,6 +206,13 @@ function CustomerPanel({ order, onChange }: { order: Order; onChange: ChangeHand
           </Row>
         )}
       </dl>
+      {/* Receiver, address and cash to collect, to paste into the courier's booking form. */}
+      {canCopyForCourier(order) && (
+        <div className="flex flex-wrap items-center gap-3">
+          <CopyButton text={courierText(order)} label="Copy for courier" what="Courier details" />
+          <span className="text-caption text-ink-subtle">Name, phone, address and cash to collect</span>
+        </div>
+      )}
       <BlockPhone order={order} onChange={onChange} />
     </AdminPanel>
   )
@@ -318,6 +328,7 @@ function NotePanel({ order, onChange }: { order: Order; onChange: ChangeHandler 
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const dirty = note.trim() !== order.adminNote
+  useLeaveWarning(dirty)
 
   async function onSubmit(e: SubmitEvent) {
     e.preventDefault()

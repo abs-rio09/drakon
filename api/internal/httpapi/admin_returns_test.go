@@ -86,7 +86,8 @@ func TestAdminReturnsStockRefundAndPayment(t *testing.T) {
 	if status, body := c.do("POST", path, returnBody([]map[string]any{back(items[0], 2, true)}, 0)); status != 409 || errorCode(body) != "TOO_MANY_PIECES" {
 		t.Fatalf("too many: %d %v", status, body)
 	}
-	if status, body := c.do("POST", path, returnBody([]map[string]any{back(items[0], 1, false)}, 186001)); status != 409 || errorCode(body) != "REFUND_TOO_HIGH" {
+	if status, body := c.do("POST", path, returnBody([]map[string]any{back(items[0], 1, false)}, 186001)); status != 409 || errorCode(body) != "REFUND_TOO_HIGH" ||
+		errorMessage(body) != "The refund cannot be more than was paid: ৳3,660 paid, ৳1,800 already refunded." {
 		t.Fatalf("refund too high: %d %v", status, body)
 	}
 

@@ -55,7 +55,8 @@ export function VariantPicker({ product, selectedId, onSelect, aside }: VariantP
                 checked={checked}
                 disabled={soldOut}
                 onChange={() => onSelect(v)}
-                aria-label={soldOut ? `${v.label}, sold out` : undefined}
+                // Heard the way it is shown: "M, out of stock", or "sold out" for a limited run.
+                aria-label={soldOut ? `${v.label}, ${variantStockFact(product, v, settings).toLowerCase()}` : undefined}
                 className="sr-only"
               />
               {/* Thin diagonal line through a sold-out size (not a struck letter) */}

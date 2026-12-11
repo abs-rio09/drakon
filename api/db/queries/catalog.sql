@@ -7,15 +7,17 @@ WHERE is_active
 ORDER BY sort_order, id;
 
 -- name: ListShopProducts :many
--- Products on sale. category and q are optional (NULL = no filter).
--- q is already a LIKE pattern (the Go code escapes % and _).
+-- Products on sale. category and patterns are optional (NULL = no filter).
+-- patterns: one LIKE pattern per search word (the Go code escapes % and _);
+-- every word must be in the name or the kind, in any order.
 SELECT p.id
 FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.status = 'ACTIVE'
   AND (sqlc.narg('category')::text IS NULL OR c.slug = sqlc.narg('category'))
-  AND (sqlc.narg('pattern')::text IS NULL
-       OR p.name ILIKE sqlc.narg('pattern') OR p.kind ILIKE sqlc.narg('pattern'))
+  AND (sqlc.narg('patterns')::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.narg('patterns')::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern OR p.kind ILIKE w.pattern)))
 ORDER BY p.featured_order NULLS LAST, p.id
 LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 
@@ -26,8 +28,9 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.status = 'ACTIVE'
   AND (sqlc.narg('category')::text IS NULL OR c.slug = sqlc.narg('category'))
-  AND (sqlc.narg('pattern')::text IS NULL
-       OR p.name ILIKE sqlc.narg('pattern') OR p.kind ILIKE sqlc.narg('pattern'));
+  AND (sqlc.narg('patterns')::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest(sqlc.narg('patterns')::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern OR p.kind ILIKE w.pattern)));
 
 -- name: ListFeaturedProductIDs :many
 SELECT id FROM products
@@ -47,7 +50,11 @@ WHERE slug = $1 AND status <> 'DRAFT';
 -- name: GetProductsByIDs :many
 SELECT p.id, p.slug, p.name, c.slug AS category_slug, p.kind, p.variant_kind,
        p.summary, p.story, p.status, p.is_limited, p.edition_size, p.purchase_limit,
-       p.sold_out_at, s.slug AS successor_slug
+       p.sold_out_at, s.slug AS successor_slug,
+       -- Coming soon: the product's own goal, else the settings default.
+       COALESCE(p.interest_goal,
+                (SELECT (value #>> '{}')::int FROM settings WHERE key = 'default_interest_goal'),
+                100)::int AS interest_goal
 FROM products p
 JOIN categories c ON c.id = p.category_id
 LEFT JOIN products s ON s.id = p.successor_id AND s.status <> 'DRAFT'

@@ -63,11 +63,17 @@ export default function Track() {
     setResult({ status: 'found', order: found, lookup })
   }
 
+  // Each lookup gets a number; only the newest one may show its answer.
+  // Tapping one recent order and then another quickly must never end on
+  // the first one (its answer can arrive last).
+  const latestLookup = useRef(0)
   async function fetchOrder(lookup: OrderLookup) {
+    const mine = ++latestLookup.current
     try {
-      showOrder(await trackOrder(lookup), lookup)
+      const found = await trackOrder(lookup)
+      if (mine === latestLookup.current) showOrder(found, lookup)
     } catch (err) {
-      setResult({ status: 'error', message: err instanceof Error ? err.message : 'Something went wrong.' })
+      if (mine === latestLookup.current) setResult({ status: 'error', message: err instanceof Error ? err.message : 'Something went wrong.' })
     }
   }
 
@@ -79,12 +85,16 @@ export default function Track() {
   useEffect(() => {
     if (!opening) return
     const lookup = { orderNumber: opening.orderNumber, token: opening.token }
+    const mine = ++latestLookup.current
     trackOrder(lookup).then(
       (found) => {
+        if (mine !== latestLookup.current) return
         markOrderSeen(found.orderNumber, found.status)
         setResult({ status: 'found', order: found, lookup })
       },
-      (err: Error) => setResult({ status: 'error', message: err.message }),
+      (err: Error) => {
+        if (mine === latestLookup.current) setResult({ status: 'error', message: err.message })
+      },
     )
   }, [opening])
 

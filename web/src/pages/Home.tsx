@@ -13,6 +13,7 @@ import { deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import { useApi } from '../lib/useApi'
 import { countOf } from '../lib/text'
+import { ComingSoonSection } from './ComingSoon'
 
 // Home page, laid out from docs/design/screens/Main.dc.html
 export default function Home() {
@@ -21,6 +22,7 @@ export default function Home() {
       <PageMeta title="Drakon: made once, never again" />
       <Hero />
       <Facts />
+      <ComingSoonSection className={sectionPadding} />
       <CurrentDrop />
       <BrandStory />
       <Collections />

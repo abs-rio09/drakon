@@ -45,25 +45,25 @@ func (s *Server) handleProducts(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	var category, pattern *string
+	var category *string
 	if c := strings.TrimSpace(query.Get("category")); c != "" {
 		category = &c
 	}
+	var patterns []string // nil = no search
 	if q := strings.TrimSpace(query.Get("q")); q != "" {
 		if utf8.RuneCountInString(q) > maxSearchRunes {
 			return badRequest("BAD_QUERY", "The search text is too long (at most 100 characters).")
 		}
-		p := "%" + escapeLike(q) + "%"
-		pattern = &p
+		patterns = searchPatterns(q)
 	}
 
 	rows, err := s.q.ListShopProducts(r.Context(), db.ListShopProductsParams{
-		Category: category, Pattern: pattern, Limit: int32(limit), Offset: int32(offset),
+		Category: category, Patterns: patterns, Limit: int32(limit), Offset: int32(offset),
 	})
 	if err != nil {
 		return err
 	}
-	total, err := s.q.CountShopProducts(r.Context(), db.CountShopProductsParams{Category: category, Pattern: pattern})
+	total, err := s.q.CountShopProducts(r.Context(), db.CountShopProductsParams{Category: category, Patterns: patterns})
 	if err != nil {
 		return err
 	}
@@ -173,6 +173,73 @@ func intParam(raw string, def, min, max int, name string) (int, error) {
 		return 0, errorf(http.StatusBadRequest, "BAD_QUERY", "%s must be a whole number from %d to %d.", name, min, max)
 	}
 	return n, nil
+}
+
+// maxSearchWords: more words than this are ignored (a pasted sentence
+// should not become a huge query).
+const maxSearchWords = 5
+
+// searchPunctuation is dropped around a word ("card," or "(hoodie)"). Other
+// marks, like % and _, stay and match literally.
+const searchPunctuation = `,.;:!?()[]"'“”‘’`
+
+// searchWords splits what was typed into the words to look for. Every word
+// must be found, in any order, so "dragon card" finds "Dragon Flame Card"
+// and "black tee" finds "Ember Logo Tee · Black". Punctuation around a word
+// goes. A word ending in s also matches without it ("hoodies" finds
+// "Hoodie"); the shorter word is inside the longer one, so this only ever
+// finds more. Each word once, at most maxSearchWords. Text that is only
+// punctuation is one word, as typed.
+func searchWords(q string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, word := range strings.Fields(q) {
+		w := strings.Trim(word, searchPunctuation)
+		if w == "" {
+			continue
+		}
+		w = singular(w)
+		key := strings.ToLower(w)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, w)
+		if len(out) == maxSearchWords {
+			break
+		}
+	}
+	if len(out) == 0 {
+		out = append(out, q)
+	}
+	return out
+}
+
+// singular drops an English plural ending, only in ways that keep the
+// result inside the word (so a search only ever finds more): "boxes" ->
+// "box", "watches" -> "watch", "glasses" -> "glass", "hoodies" -> "hoodie",
+// "cards" -> "card". Words of 3 letters or less stay ("gas", "bus").
+func singular(w string) string {
+	lower := strings.ToLower(w)
+	if utf8.RuneCountInString(w) <= 3 || !strings.HasSuffix(lower, "s") {
+		return w
+	}
+	for _, end := range []string{"xes", "zes", "ches", "shes", "sses"} {
+		if strings.HasSuffix(lower, end) && len(w) > len(end) {
+			return w[:len(w)-2]
+		}
+	}
+	return w[:len(w)-1]
+}
+
+// searchPatterns: one ILIKE pattern per search word (% and _ match literally).
+func searchPatterns(q string) []string {
+	words := searchWords(q)
+	out := make([]string, len(words))
+	for i, w := range words {
+		out[i] = "%" + escapeLike(w) + "%"
+	}
+	return out
 }
 
 // escapeLike makes the user's text match literally inside ILIKE: % and _

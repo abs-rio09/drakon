@@ -9,7 +9,7 @@ import { useCartQuote } from '../features/cart/cartItems'
 import { splitItems } from '../features/cart/quoteLines'
 import { useCart } from '../features/cart/useCart'
 import { useSite } from '../features/site/SiteContext'
-import { deliveryText, deliveryWords } from '../lib/delivery'
+import { deliveryText, deliveryWords, freeDeliveryText } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import type { QuoteItem } from '../lib/types'
 import { loadCheckout } from './loadCheckout'
@@ -31,6 +31,7 @@ export default function Cart() {
   // The server's subtotal (prices from the database), never added up here.
   const subtotal = quote?.subtotalPaisa ?? 0
   const words = deliveryWords(delivery)
+  const free = freeDeliveryText(delivery) // rule 6, only while it is on
 
   return (
     <div className={container + ' flex flex-col gap-10 pt-14 pb-32'}>
@@ -43,16 +44,24 @@ export default function Cart() {
       {unavailable.length > 0 && (
         <div role="status" className="flex flex-col gap-3 rounded-xl border border-line bg-surface-raised px-4 py-3">
           <p className="text-label font-normal text-ink">
-            {unavailable.length === 1 ? 'One piece' : `${unavailable.length} pieces`} in your cart sold out and can no
-            longer be ordered:
+            {/* Each line says why: a limited run sold out for good, or an ordinary
+                product out of stock for now (rule 9). */}
+            {unavailable.length === 1 ? 'One piece' : `${unavailable.length} pieces`} in your cart cannot be ordered right
+            now:
           </p>
           <ul className="flex flex-col gap-1 text-caption text-ink-muted">
             {unavailable.map((item) => (
               <li key={item.variantId} className="flex flex-wrap items-center justify-between gap-3">
                 <span>
                   {item.productName}, {item.variantName}
+                  {item.problem && <span className="block text-ink-subtle">{item.problem.message}</span>}
                 </span>
-                <button type="button" className={ghostButton} onClick={() => cart.remove(item.variantId)}>
+                <button
+                  type="button"
+                  className={ghostButton}
+                  aria-label={`Remove ${item.productName}, ${item.variantName}`}
+                  onClick={() => cart.remove(item.variantId)}
+                >
                   Remove
                 </button>
               </li>
@@ -91,6 +100,7 @@ export default function Cart() {
                 <dt className="flex flex-col">
                   <span className="text-body text-ink-muted">Delivery</span>
                   {words && <span className="text-caption text-ink-subtle tabular-nums">{deliveryText(words)}</span>}
+                  {free && <span className="text-caption text-ink-subtle tabular-nums">{free}</span>}
                 </dt>
                 <dd className="text-body whitespace-nowrap text-ink-muted">Set at checkout</dd>
               </div>
@@ -149,7 +159,7 @@ function CartRow({ item }: { item: QuoteItem }) {
           <div className="flex flex-wrap items-center gap-4">
             <QuantityStepper
               size="sm"
-              label={`Quantity for ${item.productName}`}
+              label={`Quantity for ${item.productName}, ${item.variantName}`}
               value={Math.min(qty, max)}
               max={max}
               onChange={(n) => cart.setQty(item.variantId, n)}
@@ -169,7 +179,7 @@ function CartRow({ item }: { item: QuoteItem }) {
           <button
             type="button"
             className={ghostButton + ' min-h-11 min-w-11 px-1'}
-            aria-label={`Remove ${item.productName}`}
+            aria-label={`Remove ${item.productName}, ${item.variantName}`}
             onClick={() => cart.remove(item.variantId)}
           >
             Remove

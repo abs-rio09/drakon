@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
 import { LimitedTag, ProductStatusBadge } from '../../components/admin/adminUi'
@@ -15,6 +15,7 @@ import { useApi } from '../../lib/useApi'
 
 const tabs: { status: ProductStatus | ''; label: string }[] = [
   { status: 'ACTIVE', label: 'Active' },
+  { status: 'COMING_SOON', label: 'Coming soon' },
   { status: 'DRAFT', label: 'Draft' },
   { status: 'SOLD_OUT', label: 'Sold out' },
   { status: 'ARCHIVED', label: 'Archived' },
@@ -36,6 +37,8 @@ function statusNote(p: AdminProductRow) {
   switch (p.status) {
     case 'DRAFT':
       return p.minPricePaisa === 0 ? 'Price not set' : 'Not published'
+    case 'COMING_SOON':
+      return 'Taking “I’m interested” sign-ups'
     case 'SOLD_OUT':
       return p.soldOutAt ? `Sold out ${formatDateTime(p.soldOutAt)}` : ''
     case 'ARCHIVED':
@@ -51,7 +54,6 @@ export default function AdminProducts() {
   const status = (params.has('status') ? params.get('status') : 'ACTIVE') as ProductStatus | ''
   const category = params.get('category') ?? ''
   const q = params.get('q') ?? ''
-  const [search, setSearch] = useState(q)
 
   const list = useApi(`admin:products:${status}:${category}:${q}`, () => getAdminProducts({ status, category, q }))
   const categories = useApi('admin:categories', getAdminCategories)
@@ -68,9 +70,12 @@ export default function AdminProducts() {
     setParams(p)
   }
 
-  function onSearch(e: SubmitEvent) {
+  // The box is read on submit, not kept in state: with key={q} below it
+  // starts over from the URL, so Back / Forward show the words of that list.
+  function onSearch(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    update({ q: search.trim() })
+    const text = new FormData(e.currentTarget).get('q')
+    update({ q: typeof text === 'string' ? text.trim() : '' })
   }
 
   return (
@@ -87,9 +92,10 @@ export default function AdminProducts() {
               <SearchIcon size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-subtle" />
               <input
                 id="p-search"
+                name="q"
                 type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                key={q}
+                defaultValue={q}
                 placeholder="Name or SKU"
                 className={inputClass + ' pl-10'}
               />

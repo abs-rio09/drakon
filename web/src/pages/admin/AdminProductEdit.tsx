@@ -3,13 +3,23 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { FormMessage, LimitedTag, ProductStatusBadge } from '../../components/admin/adminUi'
 import { Loaded } from '../../components/ui/LoadState'
 import { button, ghostButton, tapArea } from '../../components/ui/styles'
-import { createProduct, getAdminCategories, getAdminProduct, publishProduct, updateProduct } from '../../features/admin/adminApi'
+import {
+  createProduct,
+  getAdminCategories,
+  getAdminProduct,
+  hideComingSoon,
+  publishProduct,
+  showComingSoon,
+  updateProduct,
+} from '../../features/admin/adminApi'
 import type { AdminCategory, AdminProduct, ProductInput } from '../../features/admin/types'
 import { useAction } from '../../features/admin/useAction'
+import { useLeaveWarning } from '../../features/admin/useLeaveWarning'
 import { getPublicSettings } from '../../lib/api'
 import { formatTaka } from '../../lib/money'
 import { clearApiCache, useApi } from '../../lib/useApi'
 import { HistoryPanel, LifecyclePanel, StockBookPanel } from './product/LifecyclePanel'
+import { InterestPanel } from './product/InterestPanel'
 import { PhotosPanel } from './product/PhotosPanel'
 import { BasicsPanel, DetailsPanel, HomePanel, RulesPanel } from './product/ProductForm'
 import { VariantsPanel } from './product/VariantsPanel'
@@ -135,7 +145,13 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
   const pub = useAction()
 
   const dirty = JSON.stringify(cleanForm(form)) !== JSON.stringify(formOf(product))
+  useLeaveWarning(dirty)
+
   const isDraft = product.status === 'DRAFT'
+  const isComingSoon = product.status === 'COMING_SOON'
+  // Both can go on sale with "Publish" (the price check comes first).
+  const canPublish = isDraft || isComingSoon
+  const soon = useAction()
 
   // Variants, photos and stock save at once; the form keeps its own edits.
   function changed(p: AdminProduct) {
@@ -164,7 +180,12 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
     }
   }
 
-  const props = { form, setForm, categories, errors: save.error?.fields ?? {}, locked: !isDraft, defaultLimit }
+  async function onComingSoon(show: boolean) {
+    const p = await soon.run(() => (show ? showComingSoon(product.id) : hideComingSoon(product.id)))
+    if (p) changed(p)
+  }
+
+  const props = { form, setForm, categories, errors: save.error?.fields ?? {}, locked: !canPublish, defaultLimit }
   const active = product.variants.filter((v) => v.isActive)
   // No <form> around the page: the photo, variant and stock panels have
   // their own small forms, and forms must not sit inside each other.
@@ -188,6 +209,16 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
             {save.busy ? 'Saving…' : isDraft ? 'Save draft' : 'Save changes'}
           </button>
           {isDraft && (
+            <button type="button" disabled={dirty || soon.busy} onClick={() => onComingSoon(true)} className={button('secondary', 'md')}>
+              {soon.busy ? 'Saving…' : 'Show as coming soon'}
+            </button>
+          )}
+          {isComingSoon && (
+            <button type="button" disabled={dirty || soon.busy} onClick={() => onComingSoon(false)} className={button('secondary', 'md')}>
+              {soon.busy ? 'Saving…' : 'Hide (back to draft)'}
+            </button>
+          )}
+          {canPublish && (
             <button type="button" disabled={dirty} onClick={() => setConfirming(true)} className={button('primary', 'md')}>
               Publish
             </button>
@@ -197,10 +228,11 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
       {save.error && Object.keys(save.error.fields).length === 0 && <div className="mb-6"><FormMessage error>{save.error.message}</FormMessage></div>}
       {save.error && Object.keys(save.error.fields).length > 0 && <div className="mb-6"><FormMessage error>{save.error.message} Look at the marked fields.</FormMessage></div>}
       {saved && !dirty && <div className="mb-6"><FormMessage>Saved.</FormMessage></div>}
-      {isDraft && dirty && <div className="mb-6"><FormMessage>Save your changes first, then publish.</FormMessage></div>}
+      {soon.error && <div className="mb-6"><FormMessage error>{soon.error.message}</FormMessage></div>}
+      {canPublish && dirty && <div className="mb-6"><FormMessage>Save your changes first, then publish.</FormMessage></div>}
 
       {/* "Check the prices" before going live */}
-      {confirming && isDraft && (
+      {confirming && canPublish && (
         <section role="alertdialog" aria-labelledby="pub-h" className="mb-8 flex flex-col gap-5 rounded-2xl border border-line-strong bg-surface-raised p-5 sm:p-6">
           <div className="flex flex-col gap-2">
             <h2 id="pub-h" className="text-heading-3 text-ink-strong">
@@ -246,7 +278,7 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
           {pub.error && <FormMessage error>{pub.error.message}</FormMessage>}
         </section>
       )}
-      {justPublished && !isDraft && (
+      {justPublished && !canPublish && (
         <div className="mb-8">
           <FormMessage>Published. It is live in the shop now.</FormMessage>
         </div>
@@ -262,6 +294,7 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
         <div className="flex flex-col gap-6">
           <RulesPanel {...props} />
           <LifecyclePanel product={product} onChange={changed} />
+          {isComingSoon && <InterestPanel product={product} />}
           <HomePanel {...props} />
           <HistoryPanel product={product} />
           <StockBookPanel product={product} />

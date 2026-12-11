@@ -1,7 +1,11 @@
 // The shapes the Go API sends (api/internal/catalog and api/internal/orders).
 // Prices are whole paisa (৳1,250 = 125000). Format them only with formatTaka().
 
-export type ProductStatus = 'DRAFT' | 'ACTIVE' | 'SOLD_OUT' | 'ARCHIVED'
+// COMING_SOON: a demo people can say "I'm interested" in, never buy (yet).
+export type ProductStatus = 'DRAFT' | 'COMING_SOON' | 'ACTIVE' | 'SOLD_OUT' | 'ARCHIVED'
+
+// "37 of 100 interested" for a COMING_SOON product. Only the count is public.
+export type Interest = { count: number; goal: number }
 
 export type Category = {
   slug: string
@@ -45,6 +49,7 @@ export type Product = {
   variants: Variant[]
   soldOutAt: string | null // ISO date-time
   successorSlug: string | null // a newer edition that is on sale now
+  interest: Interest | null // only for COMING_SOON
 }
 
 // GET /api/settings/public

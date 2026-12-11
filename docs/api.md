@@ -64,7 +64,7 @@ curl -s localhost:8080/api/categories
 ```
 
 ### `GET /api/products?category=&q=&limit=&offset=`
-Products on sale (ACTIVE only). `category` = category slug. `q` searches the name and kind (any case, max 100 characters). `limit` 1–100 (default 24), `offset` 0–10000.
+Products on sale (ACTIVE only). `category` = category slug. `q` searches the name and kind (any case, max 100 characters): every word must match, in any order ("dragon card"), plurals find the singular ("hoodies", "boxes"), at most 5 words count. `limit` 1–100 (default 24), `offset` 0–10000.
 ```zsh
 curl -s 'localhost:8080/api/products?category=clothes'
 curl -s 'localhost:8080/api/products?q=hoodie&limit=10&offset=0'
@@ -168,7 +168,7 @@ curl -s -X POST localhost:8080/api/checkout/quote -H 'Content-Type: application/
   "currency": "BDT"
 }
 ```
-Problem codes per item: `UNKNOWN_VARIANT` (not for sale; the website drops it quietly), `UNAVAILABLE` (sold out run), `OUT_OF_STOCK`, `NOT_ENOUGH_STOCK`, `OVER_LIMIT` (more than the purchase limit for that product, all variants together).
+Problem codes per item: `UNKNOWN_VARIANT` (not for sale; the website drops it quietly), `UNAVAILABLE` (sold out run), `OUT_OF_STOCK` (message "Sold out." for a limited run, "Out of stock." for one that restocks), `NOT_ENOUGH_STOCK`, `OVER_LIMIT` (more than the purchase limit for that product, all variants together).
 
 ### `POST /api/orders`
 Places an order. Same rules as the website form. Phone may be typed as `+880 1712-345678`; it is stored as `01712345678`.
@@ -215,7 +215,7 @@ curl -s -X POST localhost:8080/api/orders/track -H 'Content-Type: application/js
 
 ### `POST /api/orders/statuses`
 
-The status of the orders a browser remembers (at most 10), for the recent orders on the track page. Only the secret token opens an order here, never a phone; an order that does not match is left out with no error. Counts in the same rate limit as track.
+The status of the orders a browser remembers (at most 10), for the recent orders on the track page and for the "Track order" marker in the header (the website asks for that at most every 10 minutes per browser, because many phones share one IP). Only the secret token opens an order here, never a phone; an order that does not match is left out with no error. Counts in the same rate limit as track.
 
 ```zsh
 curl -s -X POST localhost:8080/api/orders/statuses -H 'Content-Type: application/json' \
@@ -309,7 +309,7 @@ curl -s -b $J "$A/reports/summary?from=2026-11-01&to=2026-11-30"
 Sales = DELIVERED orders, by delivery time. Refunds count on the day they were recorded, so `netPaisa` can include a refund of an older sale. `placed` counts every order placed in the period, also ones cancelled later. `topProducts` has at most 10 rows, without delivery, and does not take returned pieces away.
 
 #### `GET /api/admin/orders?status=&q=&limit=&offset=`
-Newest first. `status` = PENDING / CONFIRMED / SHIPPED / DELIVERED / CANCELLED. `q` finds the order number, the buyer's name or the phone (any format). `limit` 1–100 (default 50).
+Newest first. `status` = PENDING / CONFIRMED / SHIPPED / DELIVERED / CANCELLED. `q` finds the order number, the buyer's name or the phone (any format). A phone typed with spaces is one search; other text is split into words that must all match ("nusrat 01712"). `limit` 1–100 (default 50).
 ```zsh
 curl -s -b $J "$A/orders?status=PENDING"
 curl -s -b $J "$A/orders?q=01712"
@@ -385,7 +385,7 @@ Unblocking is a POST with the phone in the body (not in the URL), so the phone n
 There is **no DELETE** for products or variants. New products are always DRAFT.
 
 #### `GET /api/admin/products?status=&category=&q=`
-Any status. `status` = DRAFT / ACTIVE / SOLD_OUT / ARCHIVED, `category` = category slug, `q` = name or SKU.
+Any status. `status` = DRAFT / ACTIVE / SOLD_OUT / ARCHIVED, `category` = category slug, `q` = name or SKU; every word must match one of them, in any order ("flame df01-metal").
 ```zsh
 curl -s -b $J "$A/products?status=ACTIVE&category=clothes"
 # {"products":[{"id":2,"slug":"…","name":"…","status":"ACTIVE","isLimited":true,"categoryName":"Clothes",
@@ -404,7 +404,7 @@ curl -s -b $J "$A/products/1/stock-book?offset=30"
 Options on sale with `low_stock_threshold` or fewer pieces, the emptiest first, at most 20. An empty option of a limited run is left out: it is never restocked.
 ```zsh
 curl -s -b $J $A/products/low-stock
-# {"threshold":5,"variants":[{"variantId":14,"productId":7,"productName":"…","label":"M","sku":"TEE-M","stock":0,"isLimited":false}]}
+# {"threshold":5,"variants":[{"variantId":14,"productId":7,"productName":"…","label":"M","name":"Size M","sku":"TEE-M","stock":0,"isLimited":false}]}
 ```
 
 #### `POST /api/admin/products` · `GET /api/admin/products/{id}` · `PUT /api/admin/products/{id}`
