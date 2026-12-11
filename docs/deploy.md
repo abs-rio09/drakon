@@ -227,3 +227,40 @@ docker run --rm --network host -e DATABASE_URL="$(grep '^DATABASE_URL=' ../.env 
 # another terminal: curl localhost:8080/api/health
 ```
 `--network host` lets the container use your PC's network, so `localhost:5432` reaches the database container.
+
+## Automatic website deploy from GitHub (added 2026-12-11)
+
+Before this, a push to GitHub updated only the API (Render builds it by itself); the website changed only when `npx wrangler deploy` ran on the PC. Now `.github/workflows/deploy-web.yml` tests, builds and deploys `web/` on every push to `main` that changes `web/`.
+
+One-time setup 🔑 (the values never go into the repo):
+
+1. Cloudflare dashboard → My Profile → **API Tokens** → Create Token → template **Edit Cloudflare Workers** → Account: yours, Zone: All zones → Create. Copy the token once.
+2. Cloudflare dashboard → **Workers & Pages** → the Account ID on the right. Copy it.
+3. On the PC (GitHub CLI, logged in as the repo owner), paste each value when asked, so it stays out of the shell history:
+   ```zsh
+   cd ~/Desktop/projects/Drakon/drakon
+   gh secret set CLOUDFLARE_API_TOKEN     # paste the token, Enter
+   gh secret set CLOUDFLARE_ACCOUNT_ID    # paste the account id, Enter
+   gh secret list                         # both names show; values never do
+   ```
+4. GitHub → Actions → **Deploy website** → Run workflow, once, to check. Green = live.
+
+`PROXY_SECRET` stays a Worker secret in Cloudflare: a deploy keeps it.
+
+## Database changes before merging (migrations)
+
+Render deploys the new API as soon as a PR is merged. When a PR adds files in `api/db/migrations/`, run them on Neon **first**, or the new API cannot read its settings and refuses to start:
+
+```zsh
+cd ~/Desktop/projects/Drakon/drakon
+read -s 'NEON_URL?Neon address: '; echo     # paste the direct Neon address
+goose -dir api/db/migrations postgres "$NEON_URL" status
+goose -dir api/db/migrations postgres "$NEON_URL" up
+unset NEON_URL; clear
+```
+
+Migrations only add things, so the old API keeps working on the new database until the merge.
+
+## Coming soon products (added 2026-12-11)
+
+Admin → Products → New product (photo, summary, a variant with the expected price, stock can stay 0) → **Show as coming soon**. The shop shows it with "I'm interested" and a "37 of 100" bar. The goal is per product (Interested people panel) or the `default_interest_goal` setting. When it is ready to sell: add stock, then **Publish** as usual. **Copy emails** in the panel gives the addresses for one BCC email ("it is ready").
