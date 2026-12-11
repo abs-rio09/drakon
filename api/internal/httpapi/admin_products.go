@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"time"
+
 	"net/http"
 	"strconv"
 	"strings"
@@ -20,6 +22,7 @@ import (
 var productStatuses = map[string]db.ProductStatus{
 	"DRAFT": db.ProductStatusDRAFT, "ACTIVE": db.ProductStatusACTIVE,
 	"SOLD_OUT": db.ProductStatusSOLDOUT, "ARCHIVED": db.ProductStatusARCHIVED,
+	"COMING_SOON": db.ProductStatusCOMINGSOON,
 }
 
 // idParam reads a positive whole number {name} from the path.
@@ -77,7 +80,7 @@ func (s *Server) handleAdminProducts(w http.ResponseWriter, r *http.Request, _ a
 	if raw := strings.ToUpper(strings.TrimSpace(query.Get("status"))); raw != "" {
 		st, ok := productStatuses[raw]
 		if !ok {
-			return badRequest("BAD_QUERY", "status must be DRAFT, ACTIVE, SOLD_OUT or ARCHIVED.")
+			return badRequest("BAD_QUERY", "status must be DRAFT, COMING_SOON, ACTIVE, SOLD_OUT or ARCHIVED.")
 		}
 		status = &st
 	}
@@ -97,7 +100,7 @@ func (s *Server) handleAdminProducts(w http.ResponseWriter, r *http.Request, _ a
 	if err != nil {
 		return err
 	}
-	counts := map[string]int64{"DRAFT": 0, "ACTIVE": 0, "SOLD_OUT": 0, "ARCHIVED": 0}
+	counts := map[string]int64{"DRAFT": 0, "COMING_SOON": 0, "ACTIVE": 0, "SOLD_OUT": 0, "ARCHIVED": 0}
 	countRows, err := s.q.CountProductsByStatus(r.Context())
 	if err != nil {
 		return err
@@ -171,7 +174,7 @@ type publishRequest struct {
 	Prices []products.ConfirmedPrice `json:"prices"`
 }
 
-// POST /api/admin/products/{id}/publish {prices}: DRAFT -> ACTIVE.
+// POST /api/admin/products/{id}/publish {prices}: DRAFT or COMING_SOON -> ACTIVE.
 func (s *Server) handleAdminPublish(w http.ResponseWriter, r *http.Request, admin auth.Admin) error {
 	id, err := idParam(r, "id")
 	if err != nil {
@@ -353,4 +356,99 @@ func (s *Server) handleAdminRemoveImage(w http.ResponseWriter, r *http.Request, 
 		return asAPIError(err)
 	}
 	return s.writeProduct(w, r, http.StatusOK, productID)
+}
+
+// POST /api/admin/products/{id}/coming-soon: DRAFT -> COMING_SOON.
+func (s *Server) handleAdminShowComingSoon(w http.ResponseWriter, r *http.Request, admin auth.Admin) error {
+	id, err := idParam(r, "id")
+	if err != nil {
+		return err
+	}
+	if err := products.ShowComingSoon(r.Context(), s.pool, id, admin.ID, s.now()); err != nil {
+		return asAPIError(err)
+	}
+	return s.writeProduct(w, r, http.StatusOK, id)
+}
+
+// POST /api/admin/products/{id}/hide: COMING_SOON -> DRAFT.
+func (s *Server) handleAdminHideComingSoon(w http.ResponseWriter, r *http.Request, admin auth.Admin) error {
+	id, err := idParam(r, "id")
+	if err != nil {
+		return err
+	}
+	if err := products.HideComingSoon(r.Context(), s.pool, id, admin.ID, s.now()); err != nil {
+		return asAPIError(err)
+	}
+	return s.writeProduct(w, r, http.StatusOK, id)
+}
+
+// maxInterestsListed: the admin list shows the newest sign-ups.
+const maxInterestsListed = 1000
+
+// GET /api/admin/products/{id}/interests: who said "I'm interested", the
+// goal and the count. Emails are only ever shown here, to the admin.
+func (s *Server) handleAdminInterests(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
+	id, err := idParam(r, "id")
+	if err != nil {
+		return err
+	}
+	p, err := s.q.GetAdminProduct(r.Context(), id)
+	if err != nil {
+		return asAPIError(products.NotFoundAsProduct(err))
+	}
+	rows, err := s.q.ListInterestsForProduct(r.Context(), db.ListInterestsForProductParams{ProductID: id, Limit: maxInterestsListed})
+	if err != nil {
+		return err
+	}
+	counts, err := s.q.CountInterestsForProducts(r.Context(), []int64{id})
+	if err != nil {
+		return err
+	}
+	set, err := settings.Load(r.Context(), s.q)
+	if err != nil {
+		return err
+	}
+	type item struct {
+		Name     string    `json:"name"`
+		District string    `json:"district"`
+		Email    string    `json:"email"`
+		At       time.Time `json:"at"`
+	}
+	items := make([]item, 0, len(rows))
+	for _, x := range rows {
+		items = append(items, item{x.Name, x.District, x.Email, x.CreatedAt})
+	}
+	var count int32
+	if len(counts) == 1 {
+		count = counts[0].Interested
+	}
+	goal := int32(set.DefaultInterestGoal)
+	if p.InterestGoal != nil {
+		goal = *p.InterestGoal
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"interests": items, "count": count, "goal": goal,
+		"ownGoal": p.InterestGoal, "defaultGoal": set.DefaultInterestGoal,
+	})
+	return nil
+}
+
+type interestGoalRequest struct {
+	Goal *int32 `json:"goal"` // null = the default_interest_goal setting
+}
+
+// PUT /api/admin/products/{id}/interest-goal {goal}
+func (s *Server) handleAdminInterestGoal(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
+	id, err := idParam(r, "id")
+	if err != nil {
+		return err
+	}
+	var in interestGoalRequest
+	if err := decodeJSON(w, r, &in); err != nil {
+		return err
+	}
+	if err := products.SetInterestGoal(r.Context(), s.q, id, in.Goal, s.now()); err != nil {
+		return asAPIError(err)
+	}
+	return s.handleAdminInterests(w, r, auth.Admin{})
 }

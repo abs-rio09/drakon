@@ -166,6 +166,10 @@ func buildQuote(lines []Line, rows []db.GetVariantsForCheckoutRow, set settings.
 
 		var p *Problem
 		switch {
+		case r.ProductStatus == db.ProductStatusCOMINGSOON:
+			// A demo: people can say "I'm interested", never buy it,
+			// whatever stock the admin typed.
+			p = &Problem{Code: ProblemUnavailable, Message: "This product is coming soon and cannot be ordered yet."}
 		case r.ProductStatus == db.ProductStatusSOLDOUT || r.ProductStatus == db.ProductStatusARCHIVED:
 			p = &Problem{Code: ProblemUnavailable, Message: "This run sold out and is in the archive."}
 		case r.Stock == 0:

@@ -50,7 +50,11 @@ WHERE slug = $1 AND status <> 'DRAFT';
 -- name: GetProductsByIDs :many
 SELECT p.id, p.slug, p.name, c.slug AS category_slug, p.kind, p.variant_kind,
        p.summary, p.story, p.status, p.is_limited, p.edition_size, p.purchase_limit,
-       p.sold_out_at, s.slug AS successor_slug
+       p.sold_out_at, s.slug AS successor_slug,
+       -- Coming soon: the product's own goal, else the settings default.
+       COALESCE(p.interest_goal,
+                (SELECT (value #>> '{}')::int FROM settings WHERE key = 'default_interest_goal'),
+                100)::int AS interest_goal
 FROM products p
 JOIN categories c ON c.id = p.category_id
 LEFT JOIN products s ON s.id = p.successor_id AND s.status <> 'DRAFT'

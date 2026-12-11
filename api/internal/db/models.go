@@ -319,6 +319,8 @@ const (
 	ProductEventTypeARCHIVE    ProductEventType = "ARCHIVE"
 	ProductEventTypeREACTIVATE ProductEventType = "REACTIVATE"
 	ProductEventTypePRICEFIX   ProductEventType = "PRICE_FIX"
+	ProductEventTypeCOMINGSOON ProductEventType = "COMING_SOON"
+	ProductEventTypeHIDE       ProductEventType = "HIDE"
 )
 
 func (e *ProductEventType) Scan(src interface{}) error {
@@ -359,10 +361,11 @@ func (ns NullProductEventType) Value() (driver.Value, error) {
 type ProductStatus string
 
 const (
-	ProductStatusDRAFT    ProductStatus = "DRAFT"
-	ProductStatusACTIVE   ProductStatus = "ACTIVE"
-	ProductStatusSOLDOUT  ProductStatus = "SOLD_OUT"
-	ProductStatusARCHIVED ProductStatus = "ARCHIVED"
+	ProductStatusDRAFT      ProductStatus = "DRAFT"
+	ProductStatusCOMINGSOON ProductStatus = "COMING_SOON"
+	ProductStatusACTIVE     ProductStatus = "ACTIVE"
+	ProductStatusSOLDOUT    ProductStatus = "SOLD_OUT"
+	ProductStatusARCHIVED   ProductStatus = "ARCHIVED"
 )
 
 func (e *ProductStatus) Scan(src interface{}) error {
@@ -693,6 +696,7 @@ type Product struct {
 	ArchivedAt    *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	InterestGoal  *int32
 }
 
 type ProductDetail struct {
@@ -723,6 +727,16 @@ type ProductImage struct {
 	ShortName string
 	Alt       string
 	SortOrder int32
+}
+
+type ProductInterest struct {
+	ID         int64
+	ProductID  int64
+	VisitorKey string
+	Name       string
+	District   string
+	Email      string
+	CreatedAt  time.Time
 }
 
 type ProductVariant struct {

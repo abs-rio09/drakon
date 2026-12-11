@@ -30,7 +30,7 @@ SELECT status, count(*) AS n FROM products GROUP BY status;
 SELECT p.id, p.slug, p.name, p.kind, p.variant_kind, p.summary, p.story, p.status, p.is_limited,
        p.edition_size, p.purchase_limit, p.featured_order, p.sold_out_at, p.archived_at,
        p.created_at, p.updated_at, c.slug AS category_slug, c.name AS category_name,
-       s.slug AS successor_slug
+       s.slug AS successor_slug, p.interest_goal
 FROM products p
 JOIN categories c ON c.id = p.category_id
 LEFT JOIN products s ON s.id = p.successor_id

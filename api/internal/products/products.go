@@ -50,6 +50,9 @@ func notFoundAs(err error, e *Error) error {
 	return err
 }
 
+// NotFoundAsProduct turns "no row" into the 404 "no product with this id".
+func NotFoundAsProduct(err error) error { return notFoundAs(err, errNoProduct) }
+
 // ---------- What the admin sees ----------
 
 type Image struct {
@@ -188,7 +191,7 @@ func Load(ctx context.Context, q *db.Queries, id int64) (*Product, error) {
 	if p.Movements, err = loadMovements(ctx, q, id, 0); err != nil {
 		return nil, err
 	}
-	if r.Status == db.ProductStatusDRAFT {
+	if r.Status == db.ProductStatusDRAFT || r.Status == db.ProductStatusCOMINGSOON {
 		p.PublishProblems = publishProblems(p)
 	}
 	return p, nil

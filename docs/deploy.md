@@ -106,7 +106,7 @@ Close the terminal when you are done (that forgets `$NEON_URL`).
    **Learned on launch day:** the name must be exactly `PROXY_SECRET` (not `DRAKON_PROXY_SECRET` or anything else). With `TRUSTED_PROXY=cloudflare` the server **refuses to start** when `PROXY_SECRET` is missing, so a wrong name shows up as a failed deploy in the Render logs.
 5. Create the service. The first build takes a few minutes. When it is "Live", Render shows your real address at the top of the page (ours: `https://drakon-api-uq0h.onrender.com`). Open `<that address>/api/health`: you should see `{"database":"ok","status":"ok"}`.
 
-The background sweep (auto-cancel after 48 h, auto-archive after 7 days) runs inside this server: when it starts and every 10 minutes while it is awake, and before the admin opens orders. A sleeping server misses nothing: the next request catches up.
+The background sweep (auto-cancel after 48 h, auto-archive after 7 days) runs inside this server: when it starts and every hour while it is awake (every 10 minutes before 2026-12-11; slowed down so the keep-awake ping does not keep Neon awake), and before the admin opens orders. A sleeping server misses nothing: the next request catches up.
 
 ## 5. Cloudflare: the website and the /api forwarder 🔑
 

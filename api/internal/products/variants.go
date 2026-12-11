@@ -120,7 +120,7 @@ func AddVariant(ctx context.Context, pool *pgxpool.Pool, productID int64, in Var
 		if problem := labelRepeatsKind(in.Label, p.VariantKind); problem != "" {
 			return invalid(map[string]string{"label": problem})
 		}
-		live := p.Status != db.ProductStatusDRAFT
+		live := priceLocked(p.Status)
 		if live {
 			switch {
 			case runes(in.Reason) < minReasonRunes:
@@ -175,7 +175,7 @@ func UpdateVariant(ctx context.Context, pool *pgxpool.Pool, variantID int64, in 
 		if problem := labelRepeatsKind(in.Label, p.VariantKind); problem != "" {
 			return invalid(map[string]string{"label": problem})
 		}
-		if p.Status != db.ProductStatusDRAFT {
+		if priceLocked(p.Status) {
 			if in.PricePaisa != v.PricePaisa {
 				return refuse("PRICE_LOCKED", "The price is locked because the product is live. Use “Owner price fix” with a reason.")
 			}
@@ -353,8 +353,8 @@ func PriceFix(ctx context.Context, pool *pgxpool.Pool, variantID int64, in Price
 			return err
 		}
 		switch {
-		case p.Status == db.ProductStatusDRAFT:
-			return refuse("NOT_LIVE", "This product is a draft: change the price in the variant itself.")
+		case !priceLocked(p.Status):
+			return refuse("NOT_LIVE", "This product is not on sale yet: change the price in the variant itself.")
 		case p.Status != db.ProductStatusACTIVE:
 			return refuse("NOT_LIVE", "A price fix is only for products on sale (ACTIVE).")
 		case in.PricePaisa == v.PricePaisa:
@@ -370,4 +370,11 @@ func PriceFix(ctx context.Context, pool *pgxpool.Pool, variantID int64, in Price
 		return q.TouchProduct(ctx, db.TouchProductParams{ID: v.ProductID, At: now})
 	})
 	return productID, err
+}
+
+// priceLocked: prices and SKUs are locked once a product is on sale (or was).
+// A COMING_SOON demo has no buyers yet, so its expected price may still
+// change like a draft's.
+func priceLocked(st db.ProductStatus) bool {
+	return st != db.ProductStatusDRAFT && st != db.ProductStatusCOMINGSOON
 }
