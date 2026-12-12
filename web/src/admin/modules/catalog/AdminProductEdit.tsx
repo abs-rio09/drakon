@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { FormMessage, LimitedTag, ProductStatusBadge } from '../../core/adminUi'
+import { AdminPanel, FormMessage, LimitedTag, ProductStatusBadge } from '../../core/adminUi'
 import { Loaded } from '../../../components/ui/LoadState'
 import { button, ghostButton, tapArea } from '../../../components/ui/styles'
 import {
@@ -20,6 +20,7 @@ import { formatTaka } from '../../../lib/money'
 import { clearApiCache, useApi } from '../../../lib/useApi'
 import { HistoryPanel, LifecyclePanel, StockBookPanel } from './product/LifecyclePanel'
 import { InterestPanel } from './product/InterestPanel'
+import { ActivityList } from '../../core/ActivityList'
 import { PhotosPanel } from './product/PhotosPanel'
 import { BasicsPanel, DetailsPanel, HomePanel, RulesPanel } from './product/ProductForm'
 import { VariantsPanel } from './product/VariantsPanel'
@@ -298,6 +299,9 @@ function EditProduct({ initial, categories, defaultLimit }: { initial: AdminProd
           <HomePanel {...props} />
           <HistoryPanel product={product} />
           <StockBookPanel product={product} />
+          <AdminPanel id="changes-h" title="All changes" aside="Every edit, with the old and new value">
+            <ActivityList filter={{ product: product.id }} watch={product} empty="No changes yet." />
+          </AdminPanel>
         </div>
       </div>
     </div>

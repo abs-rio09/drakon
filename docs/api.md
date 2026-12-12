@@ -511,7 +511,7 @@ Every change the Owner makes is saved by a database trigger (migration 00013) wi
 curl -s -b $J "$A/activity"                         # newest 50: {"entries":[…], "nextBefore":1234}
 curl -s -b $J "$A/activity?before=1234"             # the next 50 (nextBefore 0 = no more)
 curl -s -b $J "$A/activity?product=12"              # one product with its variants, photos, details
-curl -s -b $J "$A/activity?order=7"                 # one order with its items, payment, returns
+curl -s -b $J "$A/activity?order=DRK-AB2CDE"        # one order (number or id) with its items, payment, returns
 curl -s -b $J "$A/activity?table=settings&id=cod_confirm_hours"
 # entry: {"id":9,"at":"…","requestId":"3f…","action":"PUT /api/admin/settings","targetTable":"settings",
 #         "targetId":"cod_confirm_hours","targetLabel":"cod_confirm_hours","op":"UPDATE",

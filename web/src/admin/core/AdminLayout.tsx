@@ -8,6 +8,7 @@ import {
   ClockIcon,
   CloseIcon,
   DashboardIcon,
+  HistoryIcon,
   LayersIcon,
   LogOutIcon,
   MenuIcon,
@@ -33,6 +34,7 @@ const icons: Record<NavIcon, ComponentType<{ size?: number }>> = {
   chart: ChartIcon,
   sliders: SlidersIcon,
   truck: TruckIcon,
+  history: HistoryIcon,
 }
 
 // The orange bubble on Orders: how many wait for the confirmation call.

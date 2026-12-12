@@ -310,6 +310,13 @@ func TestActivityForOneProductOrOrder(t *testing.T) {
 	if len(entries) == 0 || entries[0].(map[string]any)["targetLabel"] != number {
 		t.Fatalf("order history: %v", body)
 	}
+	_, byNumber := c.do("GET", "/api/admin/activity?order="+strings.ToLower(number), nil)
+	if len(byNumber["entries"].([]any)) != len(entries) {
+		t.Fatalf("by order number: %v", byNumber)
+	}
+	if _, none := c.do("GET", "/api/admin/activity?order=DRK-ZZZZZZ", nil); len(none["entries"].([]any)) != 0 {
+		t.Fatalf("unknown order number: %v", none)
+	}
 	for _, bad := range []string{"?product=x", "?product=1&order=2", "?table=orders&order=2", "?order=0"} {
 		if status, _ := c.do("GET", "/api/admin/activity"+bad, nil); status != 400 {
 			t.Errorf("activity%s: %d", bad, status)

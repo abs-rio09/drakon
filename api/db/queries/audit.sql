@@ -13,3 +13,7 @@ WHERE (sqlc.arg('before_id')::bigint = 0 OR id < sqlc.arg('before_id')::bigint)
   AND (sqlc.arg('subject')::text = '' OR subject = sqlc.arg('subject')::text)
 ORDER BY id DESC
 LIMIT sqlc.arg('max_rows')::int;
+
+-- name: OrderIDByNumber :one
+-- For ?order=DRK-XXXXXX on the activity list (the admin pages know the number).
+SELECT id FROM orders WHERE order_number = $1;

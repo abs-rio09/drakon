@@ -84,3 +84,15 @@ func (q *Queries) ListAuditLog(ctx context.Context, arg ListAuditLogParams) ([]L
 	}
 	return items, nil
 }
+
+const orderIDByNumber = `-- name: OrderIDByNumber :one
+SELECT id FROM orders WHERE order_number = $1
+`
+
+// For ?order=DRK-XXXXXX on the activity list (the admin pages know the number).
+func (q *Queries) OrderIDByNumber(ctx context.Context, orderNumber string) (int64, error) {
+	row := q.db.QueryRow(ctx, orderIDByNumber, orderNumber)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}

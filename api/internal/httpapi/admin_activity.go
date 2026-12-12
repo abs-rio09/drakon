@@ -2,10 +2,14 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/abs-rio09/drakon/api/internal/auth"
 	"github.com/abs-rio09/drakon/api/internal/db"
@@ -36,7 +40,7 @@ type activityEntry struct {
 }
 
 // GET /api/admin/activity?table=settings&id=cod_confirm_hours&before=345
-// GET /api/admin/activity?product=12   (or ?order=7)
+// GET /api/admin/activity?product=12   (or ?order=7, or ?order=DRK-AB2CDE)
 // The audit log, newest first, 50 rows a page. table and id narrow it to one
 // table or one row; product / order to one product or order with its
 // variants, photos, items, payments and returns (the History panels).
@@ -56,8 +60,23 @@ func (s *Server) handleAdminActivity(w http.ResponseWriter, r *http.Request, _ a
 		if v == "" {
 			continue
 		}
+		if subject != "" || table != "" {
+			return errorf(http.StatusBadRequest, "BAD_TARGET", "Choose one product or one order.")
+		}
+		if kind == "order" && strings.HasPrefix(strings.ToUpper(v), "DRK-") {
+			// The order pages know the order number, not the id.
+			oid, err := s.q.OrderIDByNumber(r.Context(), strings.ToUpper(v))
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSON(w, http.StatusOK, map[string]any{"entries": []activityEntry{}, "nextBefore": 0})
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			v = strconv.FormatInt(oid, 10)
+		}
 		n, err := strconv.ParseInt(v, 10, 64)
-		if err != nil || n <= 0 || subject != "" || table != "" {
+		if err != nil || n <= 0 {
 			return errorf(http.StatusBadRequest, "BAD_TARGET", "Choose one product or one order.")
 		}
 		subject = kind + "s:" + strconv.FormatInt(n, 10)

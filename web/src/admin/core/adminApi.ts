@@ -3,6 +3,7 @@
 // adds the Origin header to every change, which the server checks.
 import { ApiError, apiFetch, type ApiInit } from '../../lib/api'
 import type {
+  ActivityPage,
   Admin,
   AdminCategory,
   AdminDelivery,
@@ -187,3 +188,19 @@ export type AreaInput = { label: string; hint: string; zoneId: number; isActive:
 export const createArea = (body: { district: string; label: string; hint: string; zoneId: number }) =>
   adminPost<AdminDelivery>('/delivery/areas', body)
 export const updateArea = (id: number, body: AreaInput) => adminFetch<AdminDelivery>(`/delivery/areas/${id}`, { method: 'PUT', body })
+
+// ---------- Activity (audit log) ----------
+
+// One of: everything, one product (with its variants, photos), one order
+// (by number), or one table. before = nextBefore of the last page.
+export type ActivityFilter = { product?: number; order?: string; table?: string; before?: number }
+
+export function getActivity(filter: ActivityFilter) {
+  const q = new URLSearchParams()
+  if (filter.product) q.set('product', String(filter.product))
+  if (filter.order) q.set('order', filter.order)
+  if (filter.table) q.set('table', filter.table)
+  if (filter.before) q.set('before', String(filter.before))
+  const qs = q.toString()
+  return adminFetch<ActivityPage>('/activity' + (qs ? '?' + qs : ''))
+}
