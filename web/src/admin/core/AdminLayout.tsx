@@ -1,30 +1,39 @@
-import { useState, type ComponentType, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Suspense, useState, type ComponentType, type ReactNode } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { useApi } from '../../lib/useApi'
+import {
+  BanIcon,
+  ChartIcon,
+  ClipboardIcon,
+  ClockIcon,
+  CloseIcon,
+  DashboardIcon,
+  LayersIcon,
+  LogOutIcon,
+  MenuIcon,
+  SlidersIcon,
+  TagIcon,
+  TruckIcon,
+} from '../../components/icons'
+import { ScrollManager } from '../../components/layout/ScrollManager'
+import { Loading } from '../../components/ui/LoadState'
 import { useAdmin } from './AdminContext'
 import { getDashboard } from './adminApi'
+import { activeItem, bottomBarItems, navGroups, type NavIcon, type NavItem } from './nav'
 import { useAutoRefresh } from './useAutoRefresh'
-import { useApi } from '../../lib/useApi'
-import { BanIcon, ChartIcon, ClipboardIcon, CloseIcon, DashboardIcon, LayersIcon, LogOutIcon, MenuIcon, SlidersIcon, TagIcon, TruckIcon } from '../../components/icons'
-import { ScrollManager } from '../../components/layout/ScrollManager'
 
-// One row per admin page, in menu order (docs/design/screens/AdminNav.dc.html).
-type NavItem = {
-  to: string
-  label: string
-  icon: ComponentType<{ size?: number }>
-  end?: boolean // only active on exactly this URL (the dashboard)
+// The menu itself (groups, labels, which item is lit) is in nav.ts.
+const icons: Record<NavIcon, ComponentType<{ size?: number }>> = {
+  dashboard: DashboardIcon,
+  clock: ClockIcon,
+  clipboard: ClipboardIcon,
+  ban: BanIcon,
+  tag: TagIcon,
+  layers: LayersIcon,
+  chart: ChartIcon,
+  sliders: SlidersIcon,
+  truck: TruckIcon,
 }
-
-const navItems: NavItem[] = [
-  { to: '/admin', label: 'Dashboard', icon: DashboardIcon, end: true },
-  { to: '/admin/orders', label: 'Orders', icon: ClipboardIcon },
-  { to: '/admin/products', label: 'Products', icon: TagIcon },
-  { to: '/admin/reports', label: 'Reports', icon: ChartIcon },
-  { to: '/admin/categories', label: 'Categories', icon: LayersIcon },
-  { to: '/admin/delivery', label: 'Delivery', icon: TruckIcon },
-  { to: '/admin/settings', label: 'Settings', icon: SlidersIcon },
-  { to: '/admin/blocked-phones', label: 'Blocked phones', icon: BanIcon },
-]
 
 // The orange bubble on Orders: how many wait for the confirmation call.
 function PendingBubble({ count }: { count: number }) {
@@ -51,27 +60,78 @@ function AdminLogo() {
   )
 }
 
-function NavLinks({ badges, onNavigate }: { badges: Record<string, ReactNode>; onNavigate?: () => void }) {
+function NavLinks({ badges, lit, onNavigate }: { badges: Record<string, ReactNode>; lit?: NavItem; onNavigate?: () => void }) {
   return (
-    <ul className="flex flex-col gap-1">
-      {navItems.map((item) => (
-        <li key={item.to}>
-          <NavLink
-            to={item.to}
-            end={item.end}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors duration-fast ease-out-drakon ' +
-              (isActive ? 'bg-field text-ink-strong' : 'text-ink-muted hover:bg-field hover:text-ink-strong')
-            }
-          >
-            <item.icon size={20} />
-            <span className="grow">{item.label}</span>
-            {badges[item.to]}
-          </NavLink>
-        </li>
+    <div className="flex flex-col gap-4">
+      {navGroups.map((group) => (
+        <div key={group.label} className="flex flex-col gap-1">
+          <h2 className="px-3 text-micro font-semibold text-ink-subtle">{group.label}</h2>
+          <ul className="flex flex-col gap-1">
+            {group.items.map((item) => {
+              const Icon = icons[item.icon]
+              const isActive = item === lit
+              return (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={onNavigate}
+                    className={
+                      'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-label transition-colors duration-fast ease-out-drakon ' +
+                      (isActive ? 'bg-field text-ink-strong' : 'text-ink-muted hover:bg-field hover:text-ink-strong')
+                    }
+                  >
+                    <Icon size={20} />
+                    <span className="grow">{item.label}</span>
+                    {badges[item.to]}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       ))}
-    </ul>
+    </div>
+  )
+}
+
+// Phone only: the 4 jobs you do most, plus More for the full menu.
+function BottomBar({ badges, lit, menuOpen, onMore }: { badges: Record<string, ReactNode>; lit?: NavItem; menuOpen: boolean; onMore: () => void }) {
+  const tab = 'flex min-h-14 flex-col items-center justify-center gap-1 text-micro transition-colors duration-fast ease-out-drakon '
+  return (
+    <nav
+      aria-label="Admin shortcuts"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface-raised pb-[env(safe-area-inset-bottom)] lg:hidden"
+    >
+      {bottomBarItems.map((item) => {
+        const Icon = icons[item.icon]
+        const isActive = item === lit && !menuOpen
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            aria-current={isActive ? 'page' : undefined}
+            className={tab + (isActive ? 'text-ink-strong' : 'text-ink-muted hover:text-ink-strong')}
+          >
+            <span className="relative">
+              <Icon size={20} />
+              {badges[item.to] && <span className="absolute -top-2 left-3">{badges[item.to]}</span>}
+            </span>
+            {item.short}
+          </Link>
+        )
+      })}
+      <button
+        type="button"
+        aria-expanded={menuOpen}
+        aria-controls="admin-menu"
+        onClick={onMore}
+        className={tab + (menuOpen ? 'text-ink-strong' : 'text-ink-muted hover:text-ink-strong')}
+      >
+        {menuOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
+        More
+      </button>
+    </nav>
   )
 }
 
@@ -99,21 +159,25 @@ function AccountBox() {
   )
 }
 
-// The frame around every admin page. Desktop: a menu on the left.
-// Phone: a bar on top with a Menu button (you confirm orders from your phone).
+// The frame around every admin page. Desktop: the grouped menu on the left.
+// Phone: the logo on top and a bottom bar with the 4 most used pages + More
+// (you run the shop from your phone).
 export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const lit = activeItem(pathname, search)
   // Counted again on every page change, so the bubble follows your work.
   const counts = useApi(`admin:nav:${pathname}`, getDashboard)
   // The waiting-orders badge stays true while a page is left open.
   useAutoRefresh(counts.refresh, 60_000)
   const pending = counts.data?.counts.PENDING ?? 0
   const badges: Record<string, ReactNode> = { '/admin/orders': <PendingBubble count={pending} /> }
-  // Close the phone menu whenever the page changes.
-  const [menuPath, setMenuPath] = useState(pathname)
-  if (menuPath !== pathname) {
-    setMenuPath(pathname)
+  // Close the phone menu whenever the page changes (also Products -> Coming soon,
+  // which is the same path with another ?status).
+  const here = pathname + search
+  const [menuPath, setMenuPath] = useState(here)
+  if (menuPath !== here) {
+    setMenuPath(here)
     setMenuOpen(false)
   }
 
@@ -124,42 +188,42 @@ export function AdminLayout() {
       {/* Desktop menu */}
       <nav
         aria-label="Admin"
-        className="sticky top-0 hidden h-screen flex-col gap-8 border-r border-line bg-surface-raised px-4 py-6 lg:flex"
+        className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto border-r border-line bg-surface-raised px-4 py-6 lg:flex"
       >
         <AdminLogo />
-        <NavLinks badges={badges} />
+        <NavLinks badges={badges} lit={lit} />
         <div className="mt-auto">
           <AccountBox />
         </div>
       </nav>
 
-      {/* Phone bar */}
+      {/* Phone: logo on top */}
       <div className="sticky top-0 z-30 border-b border-line bg-surface-raised lg:hidden">
-        <div className="flex min-h-16 items-center justify-between gap-4 px-2 sm:px-4">
+        <div className="flex min-h-16 items-center px-2 sm:px-4">
           <AdminLogo />
-          <button
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="admin-menu"
-            onClick={() => setMenuOpen((open) => !open)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-label text-ink-strong hover:bg-field"
-          >
-            {menuOpen ? <CloseIcon size={20} /> : <MenuIcon size={20} />}
-            Menu
-            {!menuOpen && badges['/admin/orders']}
-          </button>
         </div>
-        {menuOpen && (
-          <nav id="admin-menu" aria-label="Admin" className="flex flex-col gap-6 border-t border-line px-2 pt-4 pb-6 sm:px-4">
-            <NavLinks badges={badges} onNavigate={() => setMenuOpen(false)} />
-            <AccountBox />
-          </nav>
-        )}
       </div>
 
-      <main id="main" className="min-w-0 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-        <Outlet />
+      {/* Phone: the full menu, opened by More, between the top and bottom bars */}
+      {menuOpen && (
+        <nav
+          id="admin-menu"
+          aria-label="Admin"
+          className="fixed inset-x-0 top-16 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-6 overflow-y-auto bg-surface-raised px-2 pt-4 pb-6 sm:px-4 lg:hidden"
+        >
+          <NavLinks badges={badges} lit={lit} onNavigate={() => setMenuOpen(false)} />
+          <AccountBox />
+        </nav>
+      )}
+
+      <main id="main" className="min-w-0 px-4 pt-8 pb-28 sm:px-6 lg:px-10 lg:py-10">
+        {/* A module opened for the first time loads here; the menu stays put */}
+        <Suspense fallback={<Loading label="Opening the page" />}>
+          <Outlet />
+        </Suspense>
       </main>
+
+      <BottomBar badges={badges} lit={lit} menuOpen={menuOpen} onMore={() => setMenuOpen((open) => !open)} />
     </div>
   )
 }

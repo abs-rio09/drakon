@@ -1,20 +1,30 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
-import { AdminLayout } from './core/AdminLayout'
 import { Loading } from '../components/ui/LoadState'
 import { useAdmin } from './core/AdminContext'
-import { AdminProvider } from './core/AdminProvider'
-import AdminBlockedPhones from './modules/sell/AdminBlockedPhones'
-import AdminCategories from './modules/catalog/AdminCategories'
-import AdminDashboard from './modules/today/AdminDashboard'
-import AdminDelivery from './modules/setup/AdminDelivery'
+import { AdminLayout } from './core/AdminLayout'
 import AdminLogin from './core/AdminLogin'
-import AdminOrder from './modules/sell/AdminOrder'
-import AdminOrders from './modules/sell/AdminOrders'
-import AdminPackingSlip from './modules/sell/AdminPackingSlip'
-import AdminProductEdit from './modules/catalog/AdminProductEdit'
-import AdminProducts from './modules/catalog/AdminProducts'
-import AdminReports from './modules/insights/AdminReports'
-import AdminSettings from './modules/setup/AdminSettings'
+import { AdminProvider } from './core/AdminProvider'
+
+// Each module is its own download, fetched the first time you open one of its
+// pages, so the phone loads only what it shows.
+const today = () => import('./modules/today')
+const sell = () => import('./modules/sell')
+const catalog = () => import('./modules/catalog')
+const insights = () => import('./modules/insights')
+const setup = () => import('./modules/setup')
+
+const AdminDashboard = lazy(() => today().then((m) => ({ default: m.AdminDashboard })))
+const AdminOrders = lazy(() => sell().then((m) => ({ default: m.AdminOrders })))
+const AdminOrder = lazy(() => sell().then((m) => ({ default: m.AdminOrder })))
+const AdminPackingSlip = lazy(() => sell().then((m) => ({ default: m.AdminPackingSlip })))
+const AdminBlockedPhones = lazy(() => sell().then((m) => ({ default: m.AdminBlockedPhones })))
+const AdminProducts = lazy(() => catalog().then((m) => ({ default: m.AdminProducts })))
+const AdminProductEdit = lazy(() => catalog().then((m) => ({ default: m.AdminProductEdit })))
+const AdminCategories = lazy(() => catalog().then((m) => ({ default: m.AdminCategories })))
+const AdminReports = lazy(() => insights().then((m) => ({ default: m.AdminReports })))
+const AdminSettings = lazy(() => setup().then((m) => ({ default: m.AdminSettings })))
+const AdminDelivery = lazy(() => setup().then((m) => ({ default: m.AdminDelivery })))
 
 // Everything under /admin. Loaded only when someone opens /admin (a separate
 // file in the build), and never linked from the shop.
@@ -53,7 +63,11 @@ function RequireAdmin() {
   const location = useLocation()
   if (admin === undefined) return <Loading label="Checking your login" />
   if (admin === null) return <Navigate to="/admin/login" replace state={{ from: location.pathname + location.search }} />
-  return <Outlet />
+  return (
+    <Suspense fallback={<Loading label="Opening the page" />}>
+      <Outlet />
+    </Suspense>
+  )
 }
 
 function AdminNotFound() {
