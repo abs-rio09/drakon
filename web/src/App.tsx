@@ -22,7 +22,7 @@ import Shop from './pages/Shop'
 import SoldOut from './pages/SoldOut'
 
 // The admin is a separate download: shoppers never load its code.
-const AdminApp = lazy(() => import('./pages/admin/AdminApp'))
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 // Pages a buyer reaches later (checkout, track) are separate downloads too, so the first
 // page opens faster. The cart page fetches the checkout code ahead
