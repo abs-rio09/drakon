@@ -264,3 +264,12 @@ Migrations only add things, so the old API keeps working on the new database unt
 ## Coming soon products (added 2026-12-11)
 
 Admin → Products → New product (photo, summary, a variant with the expected price, stock can stay 0) → **Show as coming soon**. The shop shows it with "I'm interested" and a "37 of 100" bar. The goal is per product (Interested people panel) or the `default_interest_goal` setting. When it is ready to sell: add stock, then **Publish** as usual. **Copy emails** in the panel gives the addresses for one BCC email ("it is ready").
+
+## Visitor counter (added 2026-12-12)
+
+The Worker counts page views and time on page itself (`web/worker/events.ts`, `POST /api/e`): no cookies, no IP,
+no outside tracker. It writes to Workers Analytics Engine, dataset `drakon_events` (`web/wrangler.jsonc`,
+binding `EVENTS`). Free plan: 100,000 events a day. Nothing to set up: the dataset is created by the first event
+after the deploy. If that deploy fails with an Analytics Engine error, open Cloudflare, Workers & Pages,
+Analytics Engine once and press "Set up", then run the "Deploy website" workflow again.
+The admin Insights page that reads them comes in a later step.

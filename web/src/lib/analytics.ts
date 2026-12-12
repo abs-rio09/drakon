@@ -1,0 +1,166 @@
+// Visitor counting without cookies (automation plan, "Marketing analytics").
+// Pure logic only: no React, no window. features/analytics/tracker.ts uses it
+// in the browser; analytics.test.ts tests it with Node.
+//
+// What the shop learns, and what it never learns:
+// - which page was opened, how long it was visible, how far it was scrolled
+// - which site sent the visitor (only the site name, e.g. "google.com") or the
+//   ?src= tag of a link the owner shared
+// - whether this browser already visited today / on an earlier day. That is a
+//   single date in localStorage, not an id, so two visits cannot be joined.
+// - a random session id that lives in sessionStorage: it dies when the tab
+//   closes and is never sent to another site
+// Never: names, phones, IP addresses, cookies, order numbers, admin pages.
+
+// The smallest part of Storage that the helpers need (localStorage,
+// sessionStorage, or a Map-backed fake in tests).
+export interface KeyStore {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+export interface ViewEvent {
+  t: 'view'
+  path: string
+  ref: string // referrer site, '' = typed in / bookmark / same site
+  src: string // ?src= or ?utm_source= tag, '' = none
+  s: string // session id
+  nd: 0 | 1 // first page of this browser today (Bangladesh day)
+  rv: 0 | 1 // this browser came on an earlier day too
+}
+
+export interface TimeEvent {
+  t: 'time'
+  path: string
+  s: string
+  ms: number // time the page was visible on screen
+  sc: number // deepest scroll, 0 to 100 (%)
+}
+
+export type AnalyticsEvent = ViewEvent | TimeEvent
+
+export const sessionIdleMs = 30 * 60 * 1000 // 30 quiet minutes = a new session
+export const maxChunkMs = 30 * 60 * 1000 // one time report never counts more than this
+
+// Pages that are never counted: the admin is the owner, not a visitor.
+export function isTracked(path: string): boolean {
+  return !(path === '/admin' || path.startsWith('/admin/'))
+}
+
+// The path as it is stored. An order number is personal, so /order/DK-1042
+// becomes /order/:number. Query strings never go in (they can hold search
+// words or keys); trailing slashes are dropped so /shop and /shop/ count once.
+export function cleanPath(path: string): string {
+  let p = path.split(/[?#]/)[0] || '/'
+  if (!p.startsWith('/')) p = '/' + p
+  if (p.length > 1) p = p.replace(/\/+$/, '')
+  if (/^\/order\/[^/]+$/.test(p)) return '/order/:number'
+  return p.slice(0, 120)
+}
+
+// The ?src= tag of a shared link (or ?utm_source=), made safe: lowercase,
+// letters, digits, - and _ only, at most 40 characters.
+export function cleanSrc(search: string): string {
+  const q = new URLSearchParams(search)
+  const raw = q.get('src') ?? q.get('utm_source') ?? ''
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 40)
+}
+
+// Only the site name of the page that linked here, without "www.".
+// '' when there is none or it is this site itself.
+export function referrerHost(referrer: string, ownHost: string): string {
+  if (!referrer) return ''
+  let host: string
+  try {
+    host = new URL(referrer).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+  host = host.replace(/^www\./, '')
+  if (host === ownHost.toLowerCase().replace(/^www\./, '')) return ''
+  return host.slice(0, 60)
+}
+
+// The visitor asked not to be tracked (Global Privacy Control or the older
+// Do Not Track switch): then nothing is sent at all.
+export function trackingAllowed(nav: { doNotTrack?: string | null; globalPrivacyControl?: boolean }): boolean {
+  return !(nav.globalPrivacyControl === true || nav.doNotTrack === '1')
+}
+
+// The calendar day in Bangladesh, e.g. "2026-12-12". A day starts at
+// midnight in Dhaka, not in UTC, so the counts match the owner's day.
+export function dhakaDay(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(now)
+}
+
+const sessionKey = 'drakon_session'
+
+// The session id for this tab: kept while the visitor is active, new after
+// 30 quiet minutes. `random` makes the id (crypto.randomUUID in the browser).
+export function sessionId(store: KeyStore, now: number, random: () => string): string {
+  let id = ''
+  try {
+    const saved = JSON.parse(store.getItem(sessionKey) ?? 'null') as { id?: unknown; last?: unknown } | null
+    if (saved && typeof saved.id === 'string' && typeof saved.last === 'number' && now - saved.last < sessionIdleMs) {
+      id = saved.id
+    }
+  } catch {
+    // broken value: start a new session
+  }
+  if (!id) id = random().replace(/[^a-zA-Z0-9-]/g, '').slice(0, 36)
+  store.setItem(sessionKey, JSON.stringify({ id, last: now }))
+  return id
+}
+
+const dayKey = 'drakon_day'
+
+// nd: first page of this browser today. rv: it was here on an earlier day.
+// Only the date of the last visit is kept, nothing else.
+export function dayFlags(store: KeyStore, today: string): { nd: 0 | 1; rv: 0 | 1 } {
+  const last = store.getItem(dayKey)
+  store.setItem(dayKey, today)
+  if (last === today) return { nd: 0, rv: 0 }
+  return { nd: 1, rv: last ? 1 : 0 }
+}
+
+// Counts how long a page is visible. pause() when the tab is hidden,
+// resume() when it is back, take() reads and restarts the count.
+export class VisibleTimer {
+  private total = 0
+  private since: number | null
+
+  constructor(now: number, visible = true) {
+    this.since = visible ? now : null
+  }
+
+  pause(now: number): void {
+    if (this.since !== null) {
+      this.total += Math.max(0, now - this.since)
+      this.since = null
+    }
+  }
+
+  resume(now: number): void {
+    if (this.since === null) this.since = now
+  }
+
+  take(now: number): number {
+    const running = this.since !== null
+    this.pause(now)
+    const ms = Math.min(this.total, maxChunkMs)
+    this.total = 0
+    if (running) this.since = now
+    return Math.round(ms)
+  }
+}
+
+// Deepest scroll as a whole percent of the page, 0 to 100. A page shorter
+// than the screen counts as fully seen.
+export function scrollPercent(scrollY: number, viewport: number, pageHeight: number): number {
+  if (pageHeight <= viewport) return 100
+  const p = ((scrollY + viewport) / pageHeight) * 100
+  return Math.max(0, Math.min(100, Math.round(p)))
+}
