@@ -6,7 +6,7 @@ description: The DRAKON rules for prices, totals, refunds and stock (integer pai
 # Money and stock in DRAKON
 
 ## Money
-- Always integer **paisa** (`int64` in Go, `BIGINT *_paisa` in SQL, `number` in TS). ৳599.50 = 59950. Format to ৳ only in the UI (`web/src/lib/money.ts` `formatTaka`). Admin price inputs are parsed as text (`features/admin/format.ts` `parseTaka`), never with float maths.
+- Always integer **paisa** (`int64` in Go, `BIGINT *_paisa` in SQL, `number` in TS). ৳599.50 = 59950. Format to ৳ only in the UI (`web/src/lib/money.ts` `formatTaka`). Admin price inputs are parsed as text (`web/src/admin/core/format.ts` `parseTaka`), never with float maths.
 - The server decides every price, delivery charge, total and limit from the database (`internal/orders/quote.go`). The browser sends only `variantId` + `qty`; unknown JSON fields (like `pricePaisa`) are refused.
 - Limits on sums: compare with what is **left**, not with a sum that can overflow. Right: `refund > paid - before`. Wrong: `before + refund > paid` (a huge number wraps around int64 and looks small; see `TestAdminRefundCannotOverflow`).
 - Orders keep snapshots (name, option label, unit price, delivery charge, zone). Never recompute an old order from today's product.

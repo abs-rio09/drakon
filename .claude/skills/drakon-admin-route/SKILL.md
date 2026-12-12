@@ -1,6 +1,6 @@
 ---
 name: drakon-admin-route
-description: Checklist for adding or changing a DRAKON admin API endpoint (/api/admin/...) in Go and the admin web page that calls it. Use when building any admin feature in api/internal/httpapi or web/src/pages/admin.
+description: Checklist for adding or changing a DRAKON admin API endpoint (/api/admin/...) in Go and the admin web page that calls it. Use when building any admin feature in api/internal/httpapi or web/src/admin (core/ + modules/<group>/).
 ---
 
 # A new DRAKON admin route
@@ -20,6 +20,6 @@ description: Checklist for adding or changing a DRAKON admin API endpoint (/api/
 `s := newTestServer(t, true)`, `c := loginOwner(t, s)`, `c.do("POST", path, body)`, `errorCode(body)`, `queryInt(t, sql, args...)`. Add: the happy path, every refusal code, odd input (the route is picked up by `TestEveryBodyRouteRefusesBadBodies`), and two requests at the same moment if it changes stock or status.
 
 ## Web (web/src/)
-API call in `features/admin/adminApi.ts` (`adminFetch` / `adminPost`); button actions through `useAction().run(...)` so busy and error states look the same everywhere; tap targets at least 44 px; check at 390 px wide.
+API call in `web/src/admin/core/adminApi.ts` (`adminFetch` / `adminPost`); button actions through `useAction().run(...)` so busy and error states look the same everywhere; tap targets at least 44 px; check at 390 px wide.
 
 Run: `cd api && make check` and `cd web && npm run build && npm run lint` (with `set -o pipefail` if you pipe the output).
