@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/auth"
 	"github.com/abs-rio09/drakon/api/internal/settings"
 	"github.com/abs-rio09/drakon/api/internal/words"
@@ -73,6 +74,13 @@ func (s *Server) adminOnly(h adminHandlerFunc) http.HandlerFunc {
 		if err != nil {
 			return err
 		}
+		// From here on, every database change this request makes is written
+		// to admin_audit_log with this admin and route (internal/audit).
+		// The request id is also sent back (X-Request-Id), so one admin action
+		// can be found in the Activity page.
+		reqID := audit.NewRequestID()
+		w.Header().Set("X-Request-Id", reqID)
+		r = r.WithContext(audit.WithActor(r.Context(), audit.Actor{AdminID: admin.ID, Action: r.Pattern, RequestID: reqID}))
 		return h(w, r, admin)
 	})
 }

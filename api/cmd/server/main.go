@@ -14,8 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
+	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/config"
 	"github.com/abs-rio09/drakon/api/internal/httpapi"
 	"github.com/abs-rio09/drakon/api/internal/jobs"
@@ -49,7 +48,8 @@ func run(logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	// audit.NewPool: admin changes are written to admin_audit_log (internal/audit).
+	pool, err := audit.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return err
 	}

@@ -504,6 +504,21 @@ curl -s -b $J -X PUT -H "$O" -H "$H" -d '{"isActive":false}' $A/delivery/suggest
 
 A zone that still has areas cannot be turned off (`409 ZONE_IN_USE`). A district with two or more areas asks the buyer to choose. The shop uses new values on its next request; placed orders keep their charge.
 
+### Activity (audit log)
+
+Every change the Owner makes is saved by a database trigger (migration 00013) with the route, the old and the new values. Nothing writes it by hand and nothing can change or delete it. Every admin answer carries `X-Request-Id`; the rows of one action share it.
+```zsh
+curl -s -b $J "$A/activity"                         # newest 50: {"entries":[…], "nextBefore":1234}
+curl -s -b $J "$A/activity?before=1234"             # the next 50 (nextBefore 0 = no more)
+curl -s -b $J "$A/activity?product=12"              # one product with its variants, photos, details
+curl -s -b $J "$A/activity?order=7"                 # one order with its items, payment, returns
+curl -s -b $J "$A/activity?table=settings&id=cod_confirm_hours"
+# entry: {"id":9,"at":"…","requestId":"3f…","action":"PUT /api/admin/settings","targetTable":"settings",
+#         "targetId":"cod_confirm_hours","targetLabel":"cod_confirm_hours","op":"UPDATE",
+#         "before":{"value":48},"after":{"value":36}}
+```
+`before`/`after` hold only the changed columns (the whole row for INSERT / DELETE). Errors: `400 BAD_TABLE`, `BAD_TARGET`, `BAD_PAGE`. The sweep's automatic cancels and the shop's own changes are not in it (orders keep their own history).
+
 ## Not built yet (on purpose)
 
 Customer accounts, email, online payments, photo uploads (Cloudflare R2), a Turnstile check. See `docs/open-questions.md`.

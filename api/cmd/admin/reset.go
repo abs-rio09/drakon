@@ -23,7 +23,9 @@ import (
 var resetTables = []string{
 	"return_items", "returns", "payments", "order_status_history", "order_items", "orders",
 	"blocked_phones", "inventory_movements", "product_events",
-	"product_variants", "product_images", "product_details", "products", "categories",
+	"product_interests", "product_variants", "product_images", "product_details", "products", "categories",
+	// The audit log points at those rows by id, and the ids start again at 1.
+	"admin_audit_log",
 }
 
 // resetTarget checks that dbURL is a database on this computer and returns
@@ -59,7 +61,9 @@ func resetScript(seed string) (string, error) {
 	if strings.Count(seed, begin) != 1 || !strings.Contains(seed, "\nCOMMIT;") {
 		return "", errors.New("the seed file must have exactly one BEGIN; ... COMMIT; block")
 	}
-	truncate := "TRUNCATE " + strings.Join(resetTables, ", ") + " RESTART IDENTITY;\n"
+	// drakon.audit_wipe lets this one transaction empty the append-only
+	// audit log (migration 00013). reset-dev only ever runs on localhost.
+	truncate := "SELECT set_config('drakon.audit_wipe', 'on', true);\nTRUNCATE " + strings.Join(resetTables, ", ") + " RESTART IDENTITY;\n"
 	return strings.Replace(seed, begin, begin+truncate, 1), nil
 }
 
@@ -72,7 +76,7 @@ func resetDev(ctx context.Context, pool *pgxpool.Pool, dbURL string, in io.Reade
 		return err
 	}
 	fmt.Printf("This deletes EVERY order, return and product in the database %q and loads the sample catalogue again.\n", name)
-	fmt.Println("Kept: the admin account, settings, delivery zones and areas.")
+	fmt.Println("Kept: the admin account, settings, delivery zones and areas. Also emptied: the audit log (its rows point at the old ids).")
 	fmt.Printf("Type   reset %s   and press Enter to go on (anything else stops): ", name)
 	if !confirmed(in, name) {
 		return errors.New("not confirmed; nothing was changed")

@@ -26,6 +26,15 @@ func TestMain(m *testing.M) {
 	}
 	testDB = db
 	code := m.Run()
+	// Every admin change route must have written an audit row in some test
+	// (admin_audit_test.go). Checked only when the whole suite ran.
+	if missing := missingAuditCoverage(); code == 0 && len(missing) > 0 {
+		fmt.Fprintln(os.Stderr, "These admin change routes never wrote an audit row in any test:")
+		for _, m := range missing {
+			fmt.Fprintln(os.Stderr, "  ", m)
+		}
+		code = 1
+	}
 	db.Close()
 	os.Exit(code)
 }
