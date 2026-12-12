@@ -8,6 +8,8 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type ActorType string
@@ -570,6 +572,18 @@ type Category struct {
 	ImageUrl  string
 	SortOrder int32
 	IsActive  bool
+}
+
+type DailyStat struct {
+	Day         pgtype.Date
+	Kind        string
+	Key         string
+	Views       int64
+	Visitors    int64
+	VisibleMs   int64
+	TimeReports int64
+	ScrollSum   int64
+	UpdatedAt   time.Time
 }
 
 type DeliveryArea struct {

@@ -3,6 +3,8 @@
 //     and their stock goes back
 //   - SOLD_OUT products older than archive_after_days move to ARCHIVED
 //   - dead admin sessions (expired or idle too long) are deleted
+//   - visit counts for yesterday and today are copied from Cloudflare into
+//     daily_stats (internal/visits), when the Analytics settings are set
 //
 // The free Render server sleeps when nobody visits, so instead of a fixed
 // clock time the sweep runs when the server starts and then every 10
@@ -25,6 +27,7 @@ import (
 	"github.com/abs-rio09/drakon/api/internal/db"
 	"github.com/abs-rio09/drakon/api/internal/orders"
 	"github.com/abs-rio09/drakon/api/internal/settings"
+	"github.com/abs-rio09/drakon/api/internal/visits"
 	"github.com/abs-rio09/drakon/api/internal/words"
 )
 
@@ -42,6 +45,9 @@ type Sweeper struct {
 	log  *slog.Logger
 	// Now returns the current time. Tests set a fixed clock.
 	Now func() time.Time
+	// Visits is where visit counts come from (Cloudflare Analytics Engine).
+	// nil = the visit rollup is off (ANALYTICS_* not set, and in tests).
+	Visits visits.Source
 }
 
 func NewSweeper(pool *pgxpool.Pool, logger *slog.Logger) *Sweeper {
@@ -53,6 +59,7 @@ type Result struct {
 	Cancelled       int // orders auto-cancelled
 	Archived        int // products moved to ARCHIVED
 	SessionsRemoved int // dead admin sessions deleted
+	VisitRows       int // daily_stats rows written by the visit rollup
 }
 
 // RunOnce does one full sweep. A step that fails does not stop the others:
@@ -127,6 +134,15 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 	res.SessionsRemoved = int(removed)
 	if err != nil {
 		failed = append(failed, err)
+	}
+
+	// 4. Visit counts. A Cloudflare problem never stops the steps above.
+	if s.Visits != nil {
+		n, err := visits.Rollup(ctx, s.pool, s.Visits, now)
+		res.VisitRows = n
+		if err != nil {
+			failed = append(failed, err)
+		}
 	}
 	return res, errors.Join(failed...)
 }

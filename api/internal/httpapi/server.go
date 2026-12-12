@@ -41,6 +41,7 @@ type Options struct {
 	AllowedOrigins []string // sites allowed to send admin changes
 	TrustedProxy   string   // "" or "cloudflare": who may tell us the visitor's IP
 	ProxySecret    string   // proves a request came through our Worker
+	VisitsOn       bool     // the sweep copies visit counts from Cloudflare (internal/visits)
 }
 
 func NewServer(pool *pgxpool.Pool, logger *slog.Logger, opts Options) *Server {

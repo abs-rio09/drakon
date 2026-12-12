@@ -110,3 +110,25 @@ func TestLoadTrustedProxy(t *testing.T) {
 		t.Fatal("an unknown TRUSTED_PROXY was accepted")
 	}
 }
+
+func TestLoadAnalytics(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("ANALYTICS_ACCOUNT_ID", "")
+	t.Setenv("ANALYTICS_API_TOKEN", "")
+	cfg, err := Load()
+	if err != nil || cfg.AnalyticsAccountID != "" {
+		t.Fatalf("off by default: %v %+v", err, cfg)
+	}
+	t.Setenv("ANALYTICS_ACCOUNT_ID", "0123456789abcdef0123456789abcdef")
+	if _, err := Load(); err == nil {
+		t.Fatal("an account id without a token must be refused")
+	}
+	t.Setenv("ANALYTICS_API_TOKEN", "tok")
+	if cfg, err := Load(); err != nil || cfg.AnalyticsToken != "tok" {
+		t.Fatalf("both set: %v", err)
+	}
+	t.Setenv("ANALYTICS_ACCOUNT_ID", "not-an-id")
+	if _, err := Load(); err == nil {
+		t.Fatal("a bad account id must be refused")
+	}
+}

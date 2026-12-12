@@ -178,6 +178,8 @@ If login does not stick (you land on the login page again): `ALLOWED_ORIGINS` or
 | `PROXY_SECRET` (exactly this name) | Render **and** the Worker (`npx wrangler secret put PROXY_SECRET`) | `openssl rand -hex 32` | **yes** |
 | `PORT` | set by Render itself | `10000` | no |
 | `API_ORIGIN` | `web/wrangler.jsonc` (`vars`) | `https://drakon-api-uq0h.onrender.com` | no |
+| `ANALYTICS_ACCOUNT_ID` | Render (optional, both or neither) | your 32-character Cloudflare account id | no |
+| `ANALYTICS_API_TOKEN` | Render (optional) | a token with only *Account Analytics: Read* | **yes** |
 | `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD` | only your PC's `.env` (dev) | made by `make dev-owner` | yes, never on a server |
 
 ## Product photos for now
@@ -273,3 +275,20 @@ binding `EVENTS`). Free plan: 100,000 events a day. Nothing to set up: the datas
 after the deploy. If that deploy fails with an Analytics Engine error, open Cloudflare, Workers & Pages,
 Analytics Engine once and press "Set up", then run the "Deploy website" workflow again.
 The admin Insights page that reads them comes in a later step.
+
+### Show the visits in Admin > Insights > Business (added 2026-12-12)
+
+The API copies yesterday's and today's visit counts from Cloudflare into the
+`daily_stats` table once an hour (the sweep, `api/internal/visits`). It needs
+a read-only Cloudflare token:
+
+1. Cloudflare → My Profile → API Tokens → **Create Token** → **Create Custom Token**.
+   Name it `drakon-analytics-read`. Permissions: **Account → Account Analytics → Read**,
+   nothing else. Account resources: your account. Create, and copy the token once.
+2. Render → the API service → Environment: add `ANALYTICS_ACCOUNT_ID` (Workers & Pages
+   overview, right side) and `ANALYTICS_API_TOKEN` (the token). Save: Render restarts.
+3. Run migration `00014_daily_stats.sql` on Neon **before** the merge that adds it,
+   like 00011/00012.
+
+Without the two variables everything still works; the Business page then shows
+only the interest numbers and says visit counting is off.

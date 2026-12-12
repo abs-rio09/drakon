@@ -34,7 +34,13 @@ export const navGroups: NavGroup[] = [
       { to: '/admin/categories', label: 'Categories', icon: 'layers' },
     ],
   },
-  { label: 'Insights', items: [{ to: '/admin/reports', label: 'Reports', icon: 'chart' }] },
+  {
+    label: 'Insights',
+    items: [
+      { to: '/admin/insights', label: 'Business', icon: 'chart' },
+      { to: '/admin/reports', label: 'Reports', icon: 'chart' },
+    ],
+  },
   {
     label: 'Setup',
     items: [

@@ -3,6 +3,7 @@ package jobs
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/abs-rio09/drakon/api/internal/orders"
 	"github.com/abs-rio09/drakon/api/internal/testdb"
+	"github.com/abs-rio09/drakon/api/internal/visits"
 )
 
 var testDB *testdb.DB
@@ -384,5 +386,34 @@ func TestAutoCancelReasonWithOneHour(t *testing.T) {
 	}
 	if r := queryString(t, "SELECT cancel_reason FROM orders WHERE order_number = $1", number); r != "Not confirmed by phone within 1 hour" {
 		t.Errorf("reason = %q, want \"... within 1 hour\"", r)
+	}
+}
+
+type fakeVisits struct{ err error }
+
+func (f fakeVisits) RowsSince(context.Context, string) ([]visits.Row, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return []visits.Row{{Day: "2026-10-16", Type: "view", Path: "/", Device: "phone", N: 7, FirstOf: 3}}, nil
+}
+
+func TestSweepCopiesVisitCounts(t *testing.T) {
+	s := setup(t)
+	s.Visits = fakeVisits{}
+	res, err := s.RunOnce(context.Background())
+	if err != nil || res.VisitRows == 0 {
+		t.Fatalf("sweep: %+v %v", res, err)
+	}
+	var views int
+	if err := testDB.Pool.QueryRow(context.Background(),
+		"SELECT views FROM daily_stats WHERE day = '2026-10-16' AND kind = 'total'").Scan(&views); err != nil || views != 7 {
+		t.Fatalf("views = %d, %v", views, err)
+	}
+
+	// Cloudflare down: the error is reported, the other steps still ran.
+	s.Visits = fakeVisits{err: errors.New("cloudflare down")}
+	if _, err := s.RunOnce(context.Background()); err == nil || !strings.Contains(err.Error(), "cloudflare down") {
+		t.Fatalf("want the Cloudflare error, got %v", err)
 	}
 }

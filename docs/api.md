@@ -304,6 +304,22 @@ curl -s -b $J $A/dashboard
 ```
 "Today" starts at midnight Bangladesh time. Sales = DELIVERED orders, by their delivery time.
 
+#### `GET /api/admin/insights?days=7|30|90`
+The Business page. Visits come from `daily_stats` (copied hourly from Cloudflare Analytics Engine by the sweep,
+`api/internal/visits`); the interest board comes from `product_interests`. The period ends today (Bangladesh day).
+`configured` is false when `ANALYTICS_*` is not set on the API. `ratePct` is null under 30 product page views.
+Other `days`: `400 BAD_QUERY`.
+```zsh
+curl -s -b $J "$A/insights?days=7"
+# {"configured":true,"updatedAt":"2026-12-12T13:05:00Z","from":"2026-12-06","to":"2026-12-12",
+#  "days":[{"date":"2026-12-06","views":40,"visitors":18,"avgTimeMs":90000}, ...],
+#  "totals":{"views":497,"visitors":215,"avgTimeMs":83000,"avgScroll":57},"previous":{...},
+#  "pages":[{"key":"/","views":210,"visitors":0,"avgTimeMs":40000}],"sources":[{"key":"whatsapp",...}],
+#  "devices":[...],"cities":[...],
+#  "board":[{"id":3,"name":"…","slug":"…","status":"COMING_SOON","goal":100,"interested":65,"last7":35,
+#            "perDay":5,"daysToGoal":7,"views":140,"ratePct":10}]}
+```
+
 #### `GET /api/admin/reports/summary?from=&to=`
 The simple sales numbers. `from` and `to` are Bangladesh calendar days like `2026-11-01`, both included, at most 366 days; no dates = the last 30 days. Bad dates: `400 BAD_QUERY`.
 ```zsh

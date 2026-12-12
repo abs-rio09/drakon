@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 )
 
@@ -36,7 +37,15 @@ type Config struct {
 	// ProxySecret is shared by the Worker and the API (TRUSTED_PROXY=cloudflare
 	// only). A request that does not carry it is treated like a direct one.
 	ProxySecret string
+	// AnalyticsAccountID and AnalyticsToken let the sweep read the visit
+	// counts from Cloudflare Analytics Engine (internal/visits). Both empty =
+	// off. The token needs only "Account Analytics: Read".
+	AnalyticsAccountID string
+	AnalyticsToken     string
 }
+
+// accountIDPattern: a Cloudflare account id is 32 hex characters.
+var accountIDPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 // TrustedProxyCloudflare is the only proxy we know today.
 const TrustedProxyCloudflare = "cloudflare"
@@ -64,6 +73,14 @@ func Load() (Config, error) {
 		cfg.CookieSecure = false
 	default:
 		return cfg, errors.New("COOKIE_SECURE must be true or false")
+	}
+	cfg.AnalyticsAccountID = strings.TrimSpace(os.Getenv("ANALYTICS_ACCOUNT_ID"))
+	cfg.AnalyticsToken = strings.TrimSpace(os.Getenv("ANALYTICS_API_TOKEN"))
+	if (cfg.AnalyticsAccountID == "") != (cfg.AnalyticsToken == "") {
+		return cfg, errors.New("set both ANALYTICS_ACCOUNT_ID and ANALYTICS_API_TOKEN, or neither")
+	}
+	if cfg.AnalyticsAccountID != "" && !accountIDPattern.MatchString(cfg.AnalyticsAccountID) {
+		return cfg, errors.New("ANALYTICS_ACCOUNT_ID must be the 32-character Cloudflare account id")
 	}
 	origins, err := ParseOrigins(os.Getenv("ALLOWED_ORIGINS"))
 	if err != nil {
