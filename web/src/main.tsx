@@ -4,11 +4,13 @@ import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
+import { PageTracker } from './features/analytics/PageTracker'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
+        <PageTracker />
         <App />
       </BrowserRouter>
     </ErrorBoundary>

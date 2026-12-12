@@ -55,6 +55,14 @@ curl -s localhost:8080/api/health
 # {"database":"ok","status":"ok"}
 ```
 
+### `POST /api/e` (visitor counter, answered by the Cloudflare Worker)
+
+Never reaches the Go API. The shop pages send `{"t":"view","path","ref","src","s","nd","rv"}` when a page opens and
+`{"t":"time","path","s","ms","sc"}` when it is left or hidden (`web/src/lib/analytics.ts`). The Worker
+(`web/worker/events.ts`) checks the shape, drops bots and other sites, adds country, city and phone/tablet/desktop,
+and writes one row to Workers Analytics Engine (dataset `drakon_events`). No IP, cookie or user agent is stored.
+Always `204` with no body (`405` for anything but POST).
+
 ## Catalog
 
 ### `GET /api/categories`

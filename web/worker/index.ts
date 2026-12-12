@@ -9,7 +9,11 @@
 //   14 minutes, so Render's free server never falls asleep (it sleeps after
 //   15 quiet minutes and then needs about a minute to wake up).
 // - /product/<slug>, /sitemap.xml, /robots.txt: worker/seo.ts.
+//
+// Added 2026-12-12: POST /api/e, the cookie-free visitor counter
+// (worker/events.ts). Answered here, never sent on to the Go API.
 
+import { handleEvent, type EventSink, type Place } from './events.ts'
 import { robotsTxt, sitemapXml, withProductMeta, type ProductMeta, type SitemapCategory, type SitemapProduct } from './seo.ts'
 
 interface Env {
@@ -18,6 +22,9 @@ interface Env {
   // Shared with the Go API (Render: PROXY_SECRET, TRUSTED_PROXY=cloudflare).
   // A Worker secret, never in wrangler.jsonc: npx wrangler secret put PROXY_SECRET
   PROXY_SECRET?: string
+  // Workers Analytics Engine dataset (wrangler.jsonc "analytics_engine_datasets").
+  // Missing in local dev: then events are accepted and dropped.
+  EVENTS?: EventSink
 }
 
 // How long the Worker waits for the API when it only adds extras (product
@@ -77,6 +84,10 @@ export default {
       if (url.pathname === '/sitemap.xml') return sitemap(request, env)
       const product = url.pathname.match(/^\/product\/([^/]+)\/?$/)
       if (product) return productPage(request, env, decodeURIComponent(product[1]))
+    }
+    if (url.pathname === '/api/e') {
+      const place = (request as Request & { cf?: Place }).cf ?? {}
+      return handleEvent(request, env.EVENTS, place)
     }
     if (!url.pathname.startsWith('/api/')) {
       return env.ASSETS.fetch(request) // the website itself

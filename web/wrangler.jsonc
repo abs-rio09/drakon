@@ -7,6 +7,7 @@
 //   so the admin cookie is a normal first-party cookie.
 // - /product/*, /sitemap.xml and /robots.txt also run it first, for link
 //   previews and search engines (worker/seo.ts).
+// - POST /api/e is the cookie-free visitor counter (worker/events.ts).
 // - A cron every 14 minutes pings the API so Render's free server stays
 //   awake (it sleeps after 15 quiet minutes).
 // Deploy: automatic from GitHub on every push to main
@@ -26,6 +27,10 @@
     // Every 14 minutes: just inside Render's 15 quiet minutes.
     "crons": ["*/14 * * * *"]
   },
+  // Visitor counter (worker/events.ts, POST /api/e): page views and time on
+  // page, no cookies, no IP. Free plan: 100,000 events a day. The dataset is
+  // created by the first write.
+  "analytics_engine_datasets": [{ "binding": "EVENTS", "dataset": "drakon_events" }],
   "vars": {
     // The Go API on Render. Replace with your service address, no trailing slash.
     "API_ORIGIN": "https://drakon-api-uq0h.onrender.com"

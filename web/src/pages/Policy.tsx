@@ -142,6 +142,19 @@ export function PrivacyPolicy() {
           ),
         },
         {
+          heading: 'Visit counting',
+          body: (
+            <p>
+              To learn which pages and products people like, the shop counts page visits itself: which page, how long
+              it was on screen, how far it was scrolled, the website that linked here, your city and whether you use a
+              phone or a computer. It uses no cookies and no outside tracking services, and it never saves your IP
+              address. The browser keeps only the date of your last visit and a random number for the current tab,
+              which is forgotten when the tab closes. If your browser asks sites not to track you (Do Not Track or
+              Global Privacy Control), nothing is counted.
+            </p>
+          ),
+        },
+        {
           heading: 'Sharing',
           body: <p>We share your name, phone and address only with the courier who delivers your order.</p>,
         },
