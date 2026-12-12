@@ -57,20 +57,21 @@ const countAdminOrders = `-- name: CountAdminOrders :one
 SELECT count(*)
 FROM orders o
 WHERE ($1::order_status IS NULL OR o.status = $1)
-  AND ($2::text IS NULL
-       OR o.order_number ILIKE $2
-       OR o.name ILIKE $2
-       OR o.phone LIKE $3)
+  AND ($2::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM generate_subscripts($2::text[], 1) AS i
+                      WHERE NOT (o.order_number ILIKE ($2::text[])[i]
+                                 OR o.name ILIKE ($2::text[])[i]
+                                 OR o.phone LIKE ($3::text[])[i])))
 `
 
 type CountAdminOrdersParams struct {
-	Status       *OrderStatus
-	Pattern      *string
-	PhonePattern *string
+	Status        *OrderStatus
+	Patterns      []string
+	PhonePatterns []string
 }
 
 func (q *Queries) CountAdminOrders(ctx context.Context, arg CountAdminOrdersParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countAdminOrders, arg.Status, arg.Pattern, arg.PhonePattern)
+	row := q.db.QueryRow(ctx, countAdminOrders, arg.Status, arg.Patterns, arg.PhonePatterns)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -283,20 +284,21 @@ SELECT o.order_number, o.status, o.name, o.phone, o.district, o.district_area, o
        (SELECT COALESCE(sum(i.qty), 0) FROM order_items i WHERE i.order_id = o.id)::int AS item_count
 FROM orders o
 WHERE ($1::order_status IS NULL OR o.status = $1)
-  AND ($2::text IS NULL
-       OR o.order_number ILIKE $2
-       OR o.name ILIKE $2
-       OR o.phone LIKE $3)
+  AND ($2::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM generate_subscripts($2::text[], 1) AS i
+                      WHERE NOT (o.order_number ILIKE ($2::text[])[i]
+                                 OR o.name ILIKE ($2::text[])[i]
+                                 OR o.phone LIKE ($3::text[])[i])))
 ORDER BY o.created_at DESC, o.id DESC
 LIMIT $5 OFFSET $4
 `
 
 type ListAdminOrdersParams struct {
-	Status       *OrderStatus
-	Pattern      *string
-	PhonePattern *string
-	Offset       int32
-	Limit        int32
+	Status        *OrderStatus
+	Patterns      []string
+	PhonePatterns []string
+	Offset        int32
+	Limit         int32
 }
 
 type ListAdminOrdersRow struct {
@@ -319,13 +321,14 @@ type ListAdminOrdersRow struct {
 	ItemCount    int32
 }
 
-// status and pattern are optional (NULL = all). pattern is already a LIKE
-// pattern; phone_pattern is the same text with the phone cleaned up.
+// status and patterns are optional (NULL = all). patterns: one LIKE pattern
+// per search word; phone_patterns: the same words cleaned up as a phone.
+// Every word must be in the order number, the name or the phone.
 func (q *Queries) ListAdminOrders(ctx context.Context, arg ListAdminOrdersParams) ([]ListAdminOrdersRow, error) {
 	rows, err := q.db.Query(ctx, listAdminOrders,
 		arg.Status,
-		arg.Pattern,
-		arg.PhonePattern,
+		arg.Patterns,
+		arg.PhonePatterns,
 		arg.Offset,
 		arg.Limit,
 	)

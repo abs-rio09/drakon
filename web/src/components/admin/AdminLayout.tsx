@@ -2,6 +2,7 @@ import { useState, type ComponentType, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAdmin } from '../../features/admin/AdminContext'
 import { getDashboard } from '../../features/admin/adminApi'
+import { useAutoRefresh } from '../../features/admin/useAutoRefresh'
 import { useApi } from '../../lib/useApi'
 import { BanIcon, ChartIcon, ClipboardIcon, CloseIcon, DashboardIcon, LayersIcon, LogOutIcon, MenuIcon, SlidersIcon, TagIcon, TruckIcon } from '../icons'
 import { ScrollManager } from '../layout/ScrollManager'
@@ -105,6 +106,8 @@ export function AdminLayout() {
   const { pathname } = useLocation()
   // Counted again on every page change, so the bubble follows your work.
   const counts = useApi(`admin:nav:${pathname}`, getDashboard)
+  // The waiting-orders badge stays true while a page is left open.
+  useAutoRefresh(counts.refresh, 60_000)
   const pending = counts.data?.counts.PENDING ?? 0
   const badges: Record<string, ReactNode> = { '/admin/orders': <PendingBubble count={pending} /> }
   // Close the phone menu whenever the page changes.

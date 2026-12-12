@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AdminPageHeader } from '../../components/admin/AdminLayout'
 import { StatusBadge } from '../../components/admin/adminUi'
@@ -7,6 +7,7 @@ import { inputClass } from '../../components/ui/Field'
 import { Loaded } from '../../components/ui/LoadState'
 import { button, ghostButton, tapArea } from '../../components/ui/styles'
 import { getCallList, getDashboard, getOrders } from '../../features/admin/adminApi'
+import { useAutoRefresh } from '../../features/admin/useAutoRefresh'
 import { formatPhone, timeLeft, zoneName } from '../../features/admin/format'
 import type { AdminOrderRow, OrderStatus } from '../../features/admin/types'
 import { formatDateTime } from '../../lib/dates'
@@ -49,11 +50,16 @@ export default function AdminOrders() {
   const status = (params.get('status') ?? '') as OrderStatus | ''
   const q = params.get('q') ?? ''
   const offset = Number(params.get('offset') ?? 0) || 0
-  const [search, setSearch] = useState(q)
 
   const list = useApi(`admin:orders:${status}:${q}:${offset}`, () => getOrders({ status, q, limit: pageSize, offset }))
   const dashboard = useApi('admin:dashboard', getDashboard)
   const calls = useApi('admin:call-list', getCallList)
+  // New orders show up, and the time left to call stays true, while the list is open.
+  useAutoRefresh(() => {
+    list.refresh()
+    dashboard.refresh()
+    calls.refresh()
+  }, 60_000)
 
   function update(next: { status?: string; q?: string; offset?: number }) {
     const p = new URLSearchParams(params)
@@ -65,9 +71,12 @@ export default function AdminOrders() {
     setParams(p)
   }
 
-  function onSearch(e: SubmitEvent) {
+  // The box is read on submit, not kept in state: with key={q} below it
+  // starts over from the URL, so Back / Forward show the words of that list.
+  function onSearch(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
-    update({ q: search.trim() })
+    const text = new FormData(e.currentTarget).get('q')
+    update({ q: typeof text === 'string' ? text.trim() : '' })
   }
 
   const hours = calls.data?.codConfirmHours
@@ -84,9 +93,10 @@ export default function AdminOrders() {
             <SearchIcon size={16} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-subtle" />
             <input
               id="o-search"
+              name="q"
               type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              key={q}
+              defaultValue={q}
               placeholder="Order number, name or phone"
               className={inputClass + ' pl-10'}
             />
@@ -131,10 +141,7 @@ export default function AdminOrders() {
           <button
             type="button"
             className={ghostButton}
-            onClick={() => {
-              setSearch('')
-              update({ q: '' })
-            }}
+            onClick={() => update({ q: '' })}
           >
             Clear search
           </button>
@@ -144,7 +151,15 @@ export default function AdminOrders() {
       <Loaded state={list}>
         {(page) =>
           page.orders.length === 0 ? (
-            <p className="py-16 text-center text-body text-ink-muted">No orders here.</p>
+            <div className="flex flex-col items-center gap-4 py-16 text-center">
+              <p className="text-body text-ink-muted">No orders here.</p>
+              {/* A later page can empty out (orders on it were confirmed meanwhile). */}
+              {page.offset > 0 && (
+                <button type="button" className={button('secondary')} onClick={() => update({ offset: 0 })}>
+                  Back to the newest
+                </button>
+              )}
+            </div>
           ) : (
             <>
               <OrdersTable orders={page.orders} />
@@ -177,10 +192,9 @@ export default function AdminOrders() {
 function CallBanner({ count, oldest }: { count: number; oldest: { orderNumber: string; cancelsAt: string } }) {
   const left = timeLeft(oldest.cancelsAt)
   return (
-    <div
-      role="status"
-      className="mb-8 flex flex-col gap-4 rounded-2xl border border-line-strong bg-surface-raised p-5 sm:flex-row sm:items-center sm:justify-between"
-    >
+    // Not a live region: the list refreshes every minute and the time left
+    // changes with it; a screen reader would read it out every minute.
+    <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-line-strong bg-surface-raised p-5 sm:flex-row sm:items-center sm:justify-between">
       <span className="flex items-start gap-3 text-body text-ink">
         <ClockIcon size={20} className="mt-0.5 shrink-0 text-accent-text" />
         <span>

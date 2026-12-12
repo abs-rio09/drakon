@@ -28,8 +28,14 @@ import (
 	"github.com/abs-rio09/drakon/api/internal/words"
 )
 
-// Interval between sweeps while the server is awake.
-const Interval = 10 * time.Minute
+// Interval between sweeps while the server is awake. One hour, not 10
+// minutes: the Worker's keep-awake ping (web/worker/index.ts) keeps the
+// server running all day, and a sweep every 10 minutes would then wake the
+// Neon database every 10 minutes (it sleeps after 5 idle minutes; the free
+// plan has 100 compute hours a month). Auto-cancel after 48 h and
+// auto-archive after 7 days do not need minute precision, and the admin's
+// orders page still sweeps first, so the owner always sees fresh data.
+const Interval = time.Hour
 
 type Sweeper struct {
 	pool *pgxpool.Pool

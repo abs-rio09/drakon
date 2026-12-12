@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { CheckIcon, ChevronDownIcon } from '../icons'
-import { exactOption, filterOptions, type ComboboxOption } from './comboboxFilter'
+import { exactOption, filterOptions, listStatus, type ComboboxOption } from './comboboxFilter'
 import { inputClass } from './Field'
 
 // A text box with a list to choose from (WAI-ARIA "combobox with listbox
@@ -237,9 +237,9 @@ export function Combobox({
           </p>
         )}
       </div>
-      {/* Screen readers hear when nothing matches. */}
+      {/* Screen readers hear how many choices match, or that none does. */}
       <span role="status" className="sr-only">
-        {visible && shown.length === 0 ? noMatchText : ''}
+        {listStatus(visible, shown.length, noMatchText)}
       </span>
     </div>
   )

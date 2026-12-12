@@ -22,10 +22,14 @@ export function prefetchApi<T>(key: string, load: () => Promise<T>) {
     .finally(() => pending.delete(key))
 }
 
+// reload: start again from "loading" (the Try again button).
+// refresh: ask again quietly; the answer on screen stays until the new one
+// arrives, and stays if the new one fails (an admin list kept up to date).
+type Actions = { reload: () => void; refresh: () => void }
 export type ApiState<T> =
-  | { status: 'loading'; data: undefined; error: undefined; reload: () => void }
-  | { status: 'error'; data: undefined; error: Error; reload: () => void }
-  | { status: 'ready'; data: T; error: undefined; reload: () => void }
+  | ({ status: 'loading'; data: undefined; error: undefined } & Actions)
+  | ({ status: 'error'; data: undefined; error: Error } & Actions)
+  | ({ status: 'ready'; data: T; error: undefined } & Actions)
 
 // Loads data for a component: const products = useApi('featured', getFeatured)
 // `key` names the request; when it changes (another slug), it loads again.
@@ -62,11 +66,12 @@ export function useApi<T>(key: string, load: () => Promise<T>): ApiState<T> {
     setResult({ key })
     setAttempt((n) => n + 1)
   }, [key])
+  const refresh = useCallback(() => setAttempt((n) => n + 1), [])
 
   // While the key is changing, show the remembered answer for the new key, if any.
   const data = result.key === key ? result.data : (cache.get(key) as T | undefined)
   const error = result.key === key ? result.error : undefined
-  if (data !== undefined) return { status: 'ready', data, error: undefined, reload }
-  if (error) return { status: 'error', data: undefined, error, reload }
-  return { status: 'loading', data: undefined, error: undefined, reload }
+  if (data !== undefined) return { status: 'ready', data, error: undefined, reload, refresh }
+  if (error) return { status: 'error', data: undefined, error, reload, refresh }
+  return { status: 'loading', data: undefined, error: undefined, reload, refresh }
 }

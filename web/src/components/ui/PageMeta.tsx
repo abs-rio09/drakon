@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { canonicalUrl } from '../../lib/structuredData'
 
 // The default description in index.html (also what crawlers without
 // JavaScript read). Pages replace it while they are open.
@@ -20,7 +21,12 @@ export function PageMeta({ title, description, noindex = false }: { title: strin
   return (
     <>
       <title>{title}</title>
-      {noindex && <meta name="robots" content="noindex" />}
+      {noindex ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        // One address per page for search engines (shared links carry ?fbclid=…).
+        <link rel="canonical" href={canonicalUrl(window.location.href)} />
+      )}
     </>
   )
 }

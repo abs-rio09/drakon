@@ -6,7 +6,7 @@ Premium dark collectible & lifestyle brand — e-commerce website (Bangladesh, �
 |---|---|
 | `web/` | Frontend — Vite + React + TypeScript + Tailwind. All customer pages and the admin panel (`/admin`). Reads everything from the Go API. `web/worker/` + `wrangler.jsonc`: the Cloudflare Worker. |
 | `api/` | Backend — Go `net/http` + pgx + sqlc + goose. Catalog, checkout quote, Cash on Delivery orders, tracking, cancel, background sweep, admin login and the admin API. `api/Dockerfile` for Render. |
-| `docs/` | Blueprint, brand vision, open questions, design reference, progress logs, `api.md` (every endpoint), `deploy.md` (going live) |
+| `docs/` | Blueprint, brand vision, open questions, design reference, progress logs, `api.md` (every endpoint), `deploy.md` (going live), `admin-guide.md` (running the shop day to day) |
 
 ## Live
 
@@ -80,4 +80,4 @@ Open the database: `docker compose exec db psql -U drakon -d drakon`
 
 ## Status
 
-Roadmap steps 1–10 are done: frontend, database, Go API, real Cash on Delivery checkout, tracking and cancel, auto-cancel and auto-archive, and the admin panel (login with lockout, orders with the call list, products with the price lock and stock book, categories, settings, delivery zones, blocked phones, returns), per-IP rate limits on login, orders, track and cancel, the VOID payment status for cancelled orders, sales reports, a running-low list, Area / Thana suggestions, a printable packing slip and changing the password in the panel. Deployed on 2026-10-30 (see **Live** above and `docs/deploy.md`). See `docs/blueprint.md` (part 10), `docs/api.md` and `docs/progress/`.
+Roadmap steps 1–10 are done: frontend, database, Go API, real Cash on Delivery checkout, tracking and cancel, auto-cancel and auto-archive, and the admin panel (login with lockout, orders with the call list, products with the price lock and stock book, categories, settings, delivery zones, blocked phones, returns), per-IP rate limits on login, orders, track and cancel, the VOID payment status for cancelled orders, sales reports, a running-low list, Area / Thana suggestions, a printable packing slip and changing the password in the panel. Since then (2026-11-03): search by several words, swipeable product photos, product structured data for search engines, a "Track order" marker when a saved order has news, "Copy for courier" and self-refreshing admin lists (`docs/LONG_LOG.md`, `docs/admin-guide.md`). Deployed on 2026-10-30 (see **Live** above and `docs/deploy.md`). See `docs/blueprint.md` (part 10), `docs/api.md` and `docs/progress/`.

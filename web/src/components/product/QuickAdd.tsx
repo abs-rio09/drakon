@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useCart } from '../../features/cart/useCart'
 import { useSite } from '../../features/site/SiteContext'
-import { maxQuantity } from '../../lib/catalog'
+import { cartFullText, maxQuantity, purchaseLimit } from '../../lib/catalog'
+import { withArticle } from '../../lib/text'
 import type { Product } from '../../lib/types'
 import { CheckIcon, PlusIcon } from '../icons'
 import { pressable } from '../ui/styles'
@@ -32,7 +33,7 @@ export function QuickAdd({ product }: { product: Product }) {
     return (
       <Link
         to={`/product/${product.slug}`}
-        aria-label={`Choose a ${product.variantKind.toLowerCase()} for ${product.name}`}
+        aria-label={`Choose ${withArticle(product.variantKind.toLowerCase())} for ${product.name}`}
         className={roundButton + ' hover:border-line-strong hover:bg-field'}
       >
         <PlusIcon size={18} />
@@ -48,7 +49,11 @@ export function QuickAdd({ product }: { product: Product }) {
       <button
         type="button"
         disabled={full}
-        aria-label={full ? `${product.name}, limit reached in your cart` : `Add ${product.name} to cart`}
+        aria-label={
+          full
+            ? `${product.name}, ${cartFullText(purchaseLimit(product, settings), cart.qtyOf(variant.id), variant.stock, cart.qtyOf(variant.id)).toLowerCase()}`
+            : `Add ${product.name} to cart`
+        }
         onClick={() => {
           cart.add(variant.id, 1)
           setJustAdded(true)

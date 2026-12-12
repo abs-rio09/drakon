@@ -78,11 +78,13 @@ Open decisions: `docs/open-questions.md` — **do not build anything marked 🟡
 - api: `cd api && make run` (http://localhost:8080); checks: `make check` (gofmt + vet + test)
 - sqlc: `cd api && make sqlc` after changing `api/db/queries/*.sql` or a migration
 - tests use the `drakon_test` database (auto-created, wiped per run). Never point tests at `drakon`.
+- Never run two `go test` commands at the same time (e.g. `-race` in the background plus another): they share `drakon_test`, wipe it under each other and hang.
 - web: `cd web && npm run dev` (http://localhost:5173); checks: `npm run build`, `npm run lint` and `npm test`
 - web unit tests: `npm test` = `node --test 'src/**/*.test.ts' 'worker/**/*.test.ts'` (Node's own runner, no package). Tests import the file under test with its `.ts` extension. A source file that a test loads may import other source files at run time only with the `.ts` extension (e.g. `lib/catalog.ts` imports `./money.ts`); extensionless imports work only as `import type` (Node strips types, it does not resolve extensionless imports). Keep React out of tested files: put pure logic in its own file (e.g. `features/cart/quoteLines.ts`). Type-checked by `npm run build` via `tsconfig.test.json`.
 - Go tools live in `$(go env GOPATH)/bin` (goose, sqlc)
 - admin: `cd api && make dev-owner` (local only; password saved in repo-root `.env` as `DEV_ADMIN_PASSWORD`, never print it), `make create-owner EMAIL=…`, `make reset-password EMAIL=…` (`cmd/admin`, password typed hidden)
 - admin web: http://localhost:5173/admin (never link it from the shop). Every new `/api/admin` route goes into `api/internal/httpapi/admin_routes.go` AND the table in `TestEveryAdminRouteNeedsASession`
+- Admin lists that should stay current use `useApi(...).refresh` (quiet: keeps what is shown) with `useAutoRefresh` (pauses when the tab is hidden or idle 10 min, to spare the free Render/Neon hours). `reload` is only for Try again.
 - admin curl: changes need `-H 'Origin: http://localhost:5173'` and a cookie jar (`-c`/`-b`); see `docs/api.md`
 - deploy: `docs/deploy.md` (`api/Dockerfile`, `web/wrangler.jsonc`, `web/worker/index.ts`)
 - Endpoints: `docs/api.md`

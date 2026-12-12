@@ -6,6 +6,7 @@ const FOOTER_GROUPS = [
     title: 'Shop',
     links: [
       { label: 'All products', href: '/shop' },
+      { label: 'Coming soon', href: '/coming-soon' },
       { label: 'Collections', href: '/#collections' },
       { label: 'Sold out archive', href: '/sold-out' },
     ],

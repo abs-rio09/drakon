@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { CashIcon, CheckIcon, LockIcon, ReturnIcon, TruckIcon } from '../components/icons'
 import { LimitedBadge, SoldOutBadge } from '../components/product/Badge'
 import { ProductGrid, type ProductLinkState } from '../components/product/ProductCard'
+import { photoForKey, stepPhoto, swipeStep } from '../components/product/gallery'
+import { NewerEdition } from '../components/product/NewerEdition'
 import { productPhotoName } from '../components/product/photoName'
 import { ProductPhoto } from '../components/product/ProductPhoto'
 import { VariantPicker } from '../components/product/VariantPicker'
@@ -14,19 +16,23 @@ import { useCart } from '../features/cart/useCart'
 import { useSite } from '../features/site/SiteContext'
 import { ApiError, getCategories, getProduct } from '../lib/api'
 import {
+  cartFullText,
+  chosenVariantNote,
   isArchived,
   metaLine,
   priceLabel,
   purchaseLimit,
-  stockFact,
-  totalStock,
+  totalStockLabel,
   variantName,
 } from '../lib/catalog'
-import { deliveryText, deliveryWords } from '../lib/delivery'
+import { deliveryText, deliveryWords, freeDeliveryText } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
-import { countOf, pluralKind, shortDescription } from '../lib/text'
+import { wordsFromSlug } from '../lib/search'
+import { jsonLdText, productJsonLd } from '../lib/structuredData'
+import { countOf, shortDescription } from '../lib/text'
 import type { Product as ProductType, PublicSettings, Variant } from '../lib/types'
 import { useApi } from '../lib/useApi'
+import { ComingSoonProduct } from './ComingSoonProduct'
 import NotFound from './NotFound'
 
 // /product/:slug — laid out from Product.dc.html (sizes) and
@@ -38,14 +44,21 @@ export default function Product() {
   const from = useLocation().state as ProductLinkState | null
 
   // Unknown slug, or a DRAFT product (the API hides those).
-  if (page.status === 'error' && page.error instanceof ApiError && page.error.status === 404) return <NotFound />
+  if (page.status === 'error' && page.error instanceof ApiError && page.error.status === 404) return <NotFound searchFor={wordsFromSlug(slug)} />
 
   return (
     <Loaded state={page} loading={<ProductSkeleton slug={slug} photo={from?.photo} />}>
       {/* `key` makes React start fresh (new state) when we move to another product. */}
       {({ product, related }) =>
-        // A product needs at least one variant (price) to be shown.
-        product.variants.length === 0 ? <NotFound /> : <ProductView key={product.id} product={product} related={related} />
+        // A coming-soon demo: "I'm interested", never Add to cart.
+        product.status === 'COMING_SOON' ? (
+          <ComingSoonProduct key={product.id} product={product} related={related} />
+        ) : // A product on sale needs at least one variant (price) to be shown.
+        product.variants.length === 0 ? (
+          <NotFound />
+        ) : (
+          <ProductView key={product.id} product={product} related={related} />
+        )
       }
     </Loaded>
   )
@@ -90,6 +103,8 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
   const [variantId, setVariantId] = useState(firstInStock.id)
   const [qty, setQty] = useState(1)
   const [imageIndex, setImageIndex] = useState(0)
+  // Where a finger touched the big photo (null: no touch going on).
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
   // What was just added, for the "Added to your cart" message.
   const [added, setAdded] = useState<{ qty: number; name: string } | null>(null)
   // The button shows a check for a moment after each add (a new number
@@ -125,6 +140,8 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
   return (
     <>
       <PageMeta title={`${product.name}: Drakon`} description={shortDescription(product.summary)} />
+      {/* For search engines: name, photos, price in BDT, in stock or not (lib/structuredData.ts). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(productJsonLd(product, window.location.href)) }} />
 
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className={container + ' pt-8 pb-6'}>
@@ -157,7 +174,23 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
       <section className={container + ' grid items-start gap-10 pb-20 sm:pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20'}>
         {/* Gallery */}
         <div className="flex flex-col gap-3">
-          <div className="relative">
+          {/* On a phone, a sideways swipe on the big photo shows the next or
+              previous one. touch-action pan-y: the browser still scrolls
+              the page up and down, sideways moves come to us. */}
+          <div
+            className={'relative' + (product.images.length > 1 ? ' touch-pan-y' : '')}
+            onPointerDown={(e) => {
+              swipeStart.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY }
+            }}
+            onPointerCancel={() => (swipeStart.current = null)}
+            onPointerUp={(e) => {
+              const start = swipeStart.current
+              swipeStart.current = null
+              if (!start || product.images.length < 2) return
+              const step = swipeStep(e.clientX - start.x, e.clientY - start.y)
+              if (step !== 0) setImageIndex((i) => stepPhoto(i, step, product.images.length))
+            }}
+          >
             <ProductPhoto
               key={image.src}
               src={image.src}
@@ -177,8 +210,17 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
           </div>
           {product.images.length > 1 && (
             <div
-              role="group"
+              // One Tab stop for the whole row; the arrow keys (and Home,
+              // End) move between photos, as in any toolbar.
+              role="toolbar"
               aria-label="Product photos"
+              onKeyDown={(e) => {
+                const next = photoForKey(e.key, imageIndex, product.images.length)
+                if (next === null) return
+                e.preventDefault()
+                setImageIndex(next)
+                e.currentTarget.querySelectorAll('button')[next]?.focus()
+              }}
               className={
                 'grid gap-2 sm:gap-3 ' + (product.images.length > 4 ? 'grid-cols-5' : 'grid-cols-4')
               }
@@ -189,6 +231,7 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
                   type="button"
                   aria-label={`Show photo: ${img.name}`}
                   aria-pressed={i === imageIndex}
+                  tabIndex={i === imageIndex ? 0 : -1}
                   onClick={() => setImageIndex(i)}
                   className={
                     'aspect-square overflow-hidden rounded-xl border bg-field transition-[border-color,opacity] duration-fast ease-out-drakon hover:opacity-100 ' +
@@ -227,7 +270,7 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
           <p className="max-w-130 text-body-lg text-ink-muted">{product.summary}</p>
 
           {archived ? (
-            <ArchivedNote />
+            <ArchivedNote successorSlug={product.successorSlug} />
           ) : (
             <>
               {product.variants.length > 1 && (
@@ -245,7 +288,7 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
                     }
                   />
                   {!product.variants.some((v) => v.note) && (
-                    <span className="text-caption text-ink-muted tabular-nums">{variantNote(product, variant, settings)}</span>
+                    <span className="text-caption text-ink-muted tabular-nums">{chosenVariantNote(product, variant, settings)}</span>
                   )}
                 </div>
               )}
@@ -284,7 +327,7 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
                       Added
                     </span>
                   ) : (
-                    <span>{!canBuy ? 'Out of stock' : canAdd ? 'Add to cart' : 'Limit reached in your cart'}</span>
+                    <span>{!canBuy ? 'Out of stock' : canAdd ? 'Add to cart' : cartFullText(limit, inCartForProduct, variant.stock, inCart)}</span>
                   )}
                   {canAdd && (
                     <span className="tabular-nums">{formatTaka(variant.pricePaisa * Math.min(qty, remaining))}</span>
@@ -358,27 +401,14 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
   )
 }
 
-function totalStockLabel(product: ProductType, settings: PublicSettings): string {
-  // For a run of known size the fact counts the whole run; otherwise all variants.
-  if (product.editionSize || product.variants.length === 1) return stockFact(product, settings)
-  const left = totalStock(product)
-  if (left === 0) return stockFact(product, settings)
-  return `${left} left in all ${pluralKind(product.variantKind)}`
-}
-
-function variantNote(product: ProductType, variant: Variant, settings: PublicSettings): string {
-  const name = `${product.variantKind.toLowerCase()} ${variant.label}`
-  if (variant.stock === 0) return `Sold out in ${name}`
-  if (variant.stock <= settings.lowStockThreshold) return `Only ${variant.stock} left in ${name}`
-  return 'In stock'
-}
-
-function ArchivedNote() {
+function ArchivedNote({ successorSlug }: { successorSlug: string | null }) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface-raised px-4 py-3">
       <p className="text-label font-normal text-ink">
         This run sold out and is kept in the archive. Limited pieces are never made again.
       </p>
+      {/* Buyers often arrive here from an old post: point them to the newer edition. */}
+      {successorSlug && <NewerEdition slug={successorSlug} className="text-label" />}
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <Link to="/sold-out" className={textLink + ' text-label text-ink-strong'}>
           See the archive
@@ -396,6 +426,7 @@ function Promises({ product, settings }: { product: ProductType; settings: Publi
   const { delivery } = useSite()
   const words = deliveryWords(delivery)
   const deliveryTitle = words ? `Delivery ${deliveryText(words)}` : 'Delivery across Bangladesh'
+  const free = freeDeliveryText(delivery) // rule 6, only while it is on
   const items = [
     {
       icon: <CashIcon size={18} />,
@@ -405,7 +436,7 @@ function Promises({ product, settings }: { product: ProductType; settings: Publi
     {
       icon: <TruckIcon size={18} />,
       title: deliveryTitle,
-      text: <>Set at checkout from your district.</>,
+      text: <>Set at checkout from your district.{free && ` ${free}.`}</>,
     },
     {
       icon: <ReturnIcon size={18} />,

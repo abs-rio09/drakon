@@ -25,3 +25,14 @@ export function LimitedBadge({
     </span>
   )
 }
+
+// A demo people can sign up for, not on sale yet. Hollow dot: not a run
+// (Limited has the filled one). Ember stays for the one main action.
+export function ComingSoonBadge({ position = 'top-3 left-3' }: { position?: string }) {
+  return (
+    <span className={`absolute ${position} inline-flex items-center gap-2 rounded-full border border-line bg-surface-glass px-3 py-1 text-micro text-ink-strong backdrop-blur-xl`}>
+      <span aria-hidden="true" className="size-1.5 rounded-full border border-ink-strong" />
+      Coming soon
+    </span>
+  )
+}

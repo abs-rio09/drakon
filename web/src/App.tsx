@@ -8,6 +8,7 @@ import { SiteProvider } from './features/site/SiteProvider'
 import { loadCheckout } from './pages/loadCheckout'
 import About from './pages/About'
 import Cart from './pages/Cart'
+import ComingSoon from './pages/ComingSoon'
 import Contact from './pages/Contact'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
@@ -67,6 +68,7 @@ function App() {
           <Route path="product/:slug" element={<Product />} />
           <Route path="search" element={<Search />} />
           <Route path="sold-out" element={<SoldOut />} />
+          <Route path="coming-soon" element={<ComingSoon />} />
           <Route path="cart" element={<Cart />} />
           <Route path="order/:number" element={<OrderConfirmation />} />
           <Route path="track" element={<Later><Track /></Later>} />

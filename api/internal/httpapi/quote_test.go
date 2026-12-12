@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -175,5 +176,29 @@ func TestQuoteOutOfStockLineDoesNotCountTowardsLimit(t *testing.T) {
 	}
 	if num(body["subtotalPaisa"]) != 90000 {
 		t.Fatalf("subtotal = %v", body["subtotalPaisa"])
+	}
+}
+
+// An empty option says what the product page says (rule 9): "Sold out." for
+// a limited run (it never comes back), "Out of stock." for one that restocks.
+func TestQuoteEmptyOptionWords(t *testing.T) {
+	s := newTestServer(t, true)
+	_, body := do(t, s, http.MethodPost, "/api/checkout/quote", map[string]any{"items": []map[string]any{
+		{"variantId": variantID(t, "DF01-PKEY"), "qty": 1}, // limited card, stock 0
+		{"variantId": variantID(t, "TEE-S"), "qty": 1},     // ordinary tee, stock 0
+	}})
+	got := map[string]string{}
+	for _, p := range list(body, "problems") {
+		p := p.(map[string]any)
+		got[fmt.Sprint(num(p["variantId"]))] = p["code"].(string) + " " + p["message"].(string)
+	}
+	want := map[string]string{
+		fmt.Sprint(variantID(t, "DF01-PKEY")): "OUT_OF_STOCK Sold out.",
+		fmt.Sprint(variantID(t, "TEE-S")):     "OUT_OF_STOCK Out of stock.",
+	}
+	for id, w := range want {
+		if got[id] != w {
+			t.Errorf("variant %s: %q, want %q", id, got[id], w)
+		}
 	}
 }

@@ -64,7 +64,7 @@ export default function Search() {
                 </p>
                 {total === 0 && (
                   <p className="text-body text-ink-muted">
-                    Search covers pieces on sale now. Try a shorter word,{' '}
+                    Search covers pieces on sale now. Try fewer or shorter words,{' '}
                     <Link to="/shop" className={inlineLink}>
                       browse everything on sale
                     </Link>

@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/abs-rio09/drakon/api/internal/db"
+	"github.com/abs-rio09/drakon/api/internal/money"
 	"github.com/abs-rio09/drakon/api/internal/settings"
 	"github.com/abs-rio09/drakon/api/internal/words"
 )
@@ -199,7 +200,7 @@ func RecordReturn(ctx context.Context, pool *pgxpool.Pool, number string, in Ret
 		// could wrap around int64 and look small.
 		if in.RefundPaisa > pay.AmountPaisa-before {
 			return &ReturnError{Code: "REFUND_TOO_HIGH", Message: fmt.Sprintf(
-				"The refund cannot be more than was paid: ৳%s paid, ৳%s already refunded.", taka(pay.AmountPaisa), taka(before))}
+				"The refund cannot be more than was paid: %s paid, %s already refunded.", money.Taka(pay.AmountPaisa), money.Taka(before))}
 		}
 
 		var method *db.RefundMethod
@@ -265,14 +266,6 @@ func RecordReturn(ctx context.Context, pool *pgxpool.Pool, number string, in Ret
 		}
 		return nil
 	})
-}
-
-// taka: 41000 -> "410" (for messages only; the web formats real prices).
-func taka(paisa int64) string {
-	if paisa%100 == 0 {
-		return fmt.Sprintf("%d", paisa/100)
-	}
-	return fmt.Sprintf("%d.%02d", paisa/100, paisa%100)
 }
 
 // Return is one recorded return, as the admin order page shows it.

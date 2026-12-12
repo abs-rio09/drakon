@@ -3,11 +3,13 @@ import { AdminPanel, FormMessage } from '../../components/admin/adminUi'
 import { Field, inputClass } from '../../components/ui/Field'
 import { button } from '../../components/ui/styles'
 import { changePassword } from '../../features/admin/adminApi'
+import { useAdmin } from '../../features/admin/AdminContext'
 import { useAction } from '../../features/admin/useAction'
 
 // Part of /admin/settings. The server checks every rule again; the "type it
 // again" box only catches a typing mistake, so it stays in the browser.
 export function ChangePassword() {
+  const { admin } = useAdmin()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [again, setAgain] = useState('')
@@ -34,6 +36,8 @@ export function ChangePassword() {
   return (
     <AdminPanel id="password-h" title="Your password" aside="Other browsers will need to log in again">
       <form onSubmit={onSubmit} aria-label="Change your password" className="flex max-w-100 flex-col gap-4">
+        {/* For password managers: which account the new password belongs to (not shown, not sent). */}
+        <input type="text" name="username" autoComplete="username" value={admin?.email ?? ''} readOnly hidden />
         <Field id="pw-current" label="Current password" error={error?.fields?.currentPassword}>
           <input id="pw-current" type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} />
         </Field>

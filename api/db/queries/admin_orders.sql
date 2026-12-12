@@ -16,18 +16,20 @@ FROM orders
 WHERE status = 'DELIVERED' AND delivered_at >= sqlc.arg('since');
 
 -- name: ListAdminOrders :many
--- status and pattern are optional (NULL = all). pattern is already a LIKE
--- pattern; phone_pattern is the same text with the phone cleaned up.
+-- status and patterns are optional (NULL = all). patterns: one LIKE pattern
+-- per search word; phone_patterns: the same words cleaned up as a phone.
+-- Every word must be in the order number, the name or the phone.
 SELECT o.order_number, o.status, o.name, o.phone, o.district, o.district_area, o.zone_code,
        o.total_paisa, o.currency, o.created_at, o.confirmed_at, o.shipped_at, o.delivered_at,
        o.cancelled_at, o.cancel_reason, o.courier_name,
        (SELECT COALESCE(sum(i.qty), 0) FROM order_items i WHERE i.order_id = o.id)::int AS item_count
 FROM orders o
 WHERE (sqlc.narg('status')::order_status IS NULL OR o.status = sqlc.narg('status'))
-  AND (sqlc.narg('pattern')::text IS NULL
-       OR o.order_number ILIKE sqlc.narg('pattern')
-       OR o.name ILIKE sqlc.narg('pattern')
-       OR o.phone LIKE sqlc.narg('phone_pattern'))
+  AND (sqlc.narg('patterns')::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM generate_subscripts(sqlc.narg('patterns')::text[], 1) AS i
+                      WHERE NOT (o.order_number ILIKE (sqlc.narg('patterns')::text[])[i]
+                                 OR o.name ILIKE (sqlc.narg('patterns')::text[])[i]
+                                 OR o.phone LIKE (sqlc.narg('phone_patterns')::text[])[i])))
 ORDER BY o.created_at DESC, o.id DESC
 LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 
@@ -35,10 +37,11 @@ LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 SELECT count(*)
 FROM orders o
 WHERE (sqlc.narg('status')::order_status IS NULL OR o.status = sqlc.narg('status'))
-  AND (sqlc.narg('pattern')::text IS NULL
-       OR o.order_number ILIKE sqlc.narg('pattern')
-       OR o.name ILIKE sqlc.narg('pattern')
-       OR o.phone LIKE sqlc.narg('phone_pattern'));
+  AND (sqlc.narg('patterns')::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM generate_subscripts(sqlc.narg('patterns')::text[], 1) AS i
+                      WHERE NOT (o.order_number ILIKE (sqlc.narg('patterns')::text[])[i]
+                                 OR o.name ILIKE (sqlc.narg('patterns')::text[])[i]
+                                 OR o.phone LIKE (sqlc.narg('phone_patterns')::text[])[i])));
 
 -- name: ListCallList :many
 -- Orders waiting for the confirmation call, the oldest (most urgent) first.

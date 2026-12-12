@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { countOf, pluralKind, shortDescription } from './text.ts'
+import { countOf, pluralKind, shortDescription, withArticle } from './text.ts'
 
 test('shortDescription: one line, at most 160 letters, cut at a word', () => {
   assert.equal(shortDescription('  A  deck\nof cards. '), 'A deck of cards.')
@@ -34,4 +34,12 @@ test('countOf: singular only for exactly 1', () => {
   assert.equal(countOf(0, 'day'), '0 days')
   assert.equal(countOf(1, 'piece'), '1 piece')
   assert.equal(countOf(2, 'box', 'boxes'), '2 boxes')
+})
+
+test('withArticle: "an" before a vowel, "a" otherwise', () => {
+  assert.equal(withArticle('edition'), 'an edition')
+  assert.equal(withArticle('Edition'), 'an Edition')
+  assert.equal(withArticle('size'), 'a size')
+  assert.equal(withArticle('material'), 'a material')
+  assert.equal(withArticle(' option '), 'an option')
 })

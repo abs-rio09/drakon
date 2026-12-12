@@ -18,7 +18,7 @@ type ConfirmedPrice struct {
 	PricePaisa int64 `json:"pricePaisa"`
 }
 
-// Publish moves a DRAFT to ACTIVE (on sale). It needs at least one photo
+// Publish moves a DRAFT or a COMING_SOON product to ACTIVE (on sale). It needs at least one photo
 // and one active variant with a price, and the prices the admin confirmed
 // must be exactly today's prices (if anything changed in between, the
 // admin has to look again). After this, the prices are locked.
@@ -29,8 +29,8 @@ func Publish(ctx context.Context, pool *pgxpool.Pool, productID int64, confirmed
 		if err != nil {
 			return notFoundAs(err, errNoProduct)
 		}
-		if p.Status != db.ProductStatusDRAFT {
-			return refuse("NOT_DRAFT", "Only a draft can be published.")
+		if p.Status != db.ProductStatusDRAFT && p.Status != db.ProductStatusCOMINGSOON {
+			return refuse("NOT_DRAFT", "Only a draft or a coming-soon product can be published.")
 		}
 		full, err := Load(ctx, q, productID)
 		if err != nil {
@@ -63,7 +63,7 @@ func Publish(ctx context.Context, pool *pgxpool.Pool, productID int64, confirmed
 			return err
 		}
 		return event(ctx, q, productID, db.ProductEventTypePUBLISH, priceList(full),
-			strp(string(db.ProductStatusDRAFT)), strp(string(db.ProductStatusACTIVE)), adminID, now)
+			strp(string(p.Status)), strp(string(db.ProductStatusACTIVE)), adminID, now)
 	})
 }
 
@@ -143,4 +143,64 @@ func Reactivate(ctx context.Context, pool *pgxpool.Pool, productID int64, reason
 		return event(ctx, q, productID, db.ProductEventTypeREACTIVATE, reason,
 			strp(string(db.ProductStatusARCHIVED)), strp(string(db.ProductStatusACTIVE)), adminID, now)
 	})
+}
+
+// ShowComingSoon moves a DRAFT to COMING_SOON: the shop shows it with an
+// "I'm interested" button and no way to buy it (migration 00011). It needs
+// a photo; a price is optional (shown as the expected price).
+func ShowComingSoon(ctx context.Context, pool *pgxpool.Pool, productID int64, adminID int64, now time.Time) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		p, err := q.LockProduct(ctx, productID)
+		if err != nil {
+			return notFoundAs(err, errNoProduct)
+		}
+		if p.Status != db.ProductStatusDRAFT {
+			return refuse("NOT_DRAFT", "Only a draft can be shown as coming soon.")
+		}
+		full, err := Load(ctx, q, productID)
+		if err != nil {
+			return err
+		}
+		if len(full.Images) == 0 {
+			return refuse("CANNOT_SHOW", "Add at least one photo.")
+		}
+		if err := q.SetProductStatus(ctx, db.SetProductStatusParams{ID: productID, Status: db.ProductStatusCOMINGSOON, At: now}); err != nil {
+			return err
+		}
+		return event(ctx, q, productID, db.ProductEventTypeCOMINGSOON, "Shown as coming soon",
+			strp(string(db.ProductStatusDRAFT)), strp(string(db.ProductStatusCOMINGSOON)), adminID, now)
+	})
+}
+
+// HideComingSoon takes a COMING_SOON demo back to DRAFT (not in the shop
+// any more). Its sign-ups are kept.
+func HideComingSoon(ctx context.Context, pool *pgxpool.Pool, productID int64, adminID int64, now time.Time) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		p, err := q.LockProduct(ctx, productID)
+		if err != nil {
+			return notFoundAs(err, errNoProduct)
+		}
+		if p.Status != db.ProductStatusCOMINGSOON {
+			return refuse("NOT_COMING_SOON", "Only a coming-soon product can be hidden.")
+		}
+		if err := q.SetProductStatus(ctx, db.SetProductStatusParams{ID: productID, Status: db.ProductStatusDRAFT, At: now}); err != nil {
+			return err
+		}
+		return event(ctx, q, productID, db.ProductEventTypeHIDE, "Hidden from the shop",
+			strp(string(db.ProductStatusCOMINGSOON)), strp(string(db.ProductStatusDRAFT)), adminID, now)
+	})
+}
+
+// SetInterestGoal sets how many sign-ups the owner wants before making the
+// product. nil = the default_interest_goal setting.
+func SetInterestGoal(ctx context.Context, q *db.Queries, productID int64, goal *int32, now time.Time) error {
+	if goal != nil && (*goal < 1 || *goal > 100000) {
+		return invalid(map[string]string{"interestGoal": "Use 1 to 100000 people, or leave it empty for the default."})
+	}
+	if _, err := q.GetAdminProduct(ctx, productID); err != nil {
+		return notFoundAs(err, errNoProduct)
+	}
+	return q.SetInterestGoal(ctx, db.SetInterestGoalParams{Goal: goal, At: now, ID: productID})
 }

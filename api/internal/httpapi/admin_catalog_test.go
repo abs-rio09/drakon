@@ -94,7 +94,7 @@ func TestAdminSettings(t *testing.T) {
 
 	status, body := c.do("GET", "/api/admin/settings", nil)
 	list := body["settings"].([]any)
-	if status != 200 || len(list) != 19 {
+	if status != 200 || len(list) != 22 {
 		t.Fatalf("settings: %d %d", status, len(list))
 	}
 	first := list[0].(map[string]any)

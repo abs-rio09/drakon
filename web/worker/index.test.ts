@@ -44,3 +44,50 @@ test('when the API cannot be reached the answer is the API error shape', async (
   assert.equal(body.error.code, 'API_UNREACHABLE')
   assert.ok(body.error.message.length > 0)
 })
+
+test('a POST keeps its body and cookie, and Set-Cookie comes back to the browser', async () => {
+  let sent: { method?: string; body?: string; cookie?: string | null; redirect?: string } = {}
+  globalThis.fetch = async (_input, init) => {
+    sent = {
+      method: init?.method,
+      body: await new Response(init?.body).text(),
+      cookie: new Headers(init?.headers).get('Cookie'),
+      redirect: init?.redirect,
+    }
+    return new Response('{}', { headers: { 'Set-Cookie': 'drakon_admin=abc; HttpOnly; Secure; Path=/' } })
+  }
+  const request = new Request('https://shop.example/api/admin/login', {
+    method: 'POST',
+    headers: { Cookie: 'drakon_admin=old', 'Content-Type': 'application/json' },
+    body: '{"email":"owner@example.com"}',
+  })
+  const res = await worker.fetch(request, env)
+  assert.deepEqual(sent, { method: 'POST', body: '{"email":"owner@example.com"}', cookie: 'drakon_admin=old', redirect: 'manual' })
+  assert.equal(res.headers.get('Set-Cookie'), 'drakon_admin=abc; HttpOnly; Secure; Path=/')
+})
+
+test('without the secret set, a visitor still cannot pass fake proxy headers', async () => {
+  let headers = new Headers()
+  globalThis.fetch = async (_input, init) => {
+    headers = new Headers(init?.headers)
+    return new Response('{}')
+  }
+  const fake = { 'X-Drakon-Client-IP': '1.1.1.1', 'X-Drakon-Proxy-Secret': 'guess' }
+  const noSecret = { ASSETS: env.ASSETS, API_ORIGIN: env.API_ORIGIN }
+  await worker.fetch(new Request('https://shop.example/api/orders/track', { headers: { ...fake, 'CF-Connecting-IP': '203.0.113.7' } }), noSecret)
+  assert.equal(headers.get('X-Drakon-Client-IP'), null)
+  assert.equal(headers.get('X-Drakon-Proxy-Secret'), null)
+  assert.equal(headers.get('X-Forwarded-For'), '203.0.113.7')
+  // No CF-Connecting-IP (not through Cloudflare): nothing is passed on either.
+  await worker.fetch(new Request('https://shop.example/api/orders/track', { headers: fake }), env)
+  assert.equal(headers.get('X-Drakon-Client-IP'), null)
+  assert.equal(headers.get('X-Drakon-Proxy-Secret'), null)
+})
+
+test('only /api/ goes to the API: /api itself and /apiary are website paths', async () => {
+  globalThis.fetch = async () => assert.fail('the API must not be called')
+  for (const path of ['/api', '/apiary', '/product/api']) {
+    const res = await worker.fetch(new Request('https://shop.example' + path), env)
+    assert.equal(await res.text(), 'the website', path)
+  }
+})

@@ -39,6 +39,9 @@ var Rules = []Rule{
 	{Key: "rate_track_minutes", Label: "Order lookups (track): window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
 	{Key: "rate_cancel_tries", Label: "Customer cancels per IP address", Kind: "int", Min: 1, Max: 1000, Unit: "tries"},
 	{Key: "rate_cancel_minutes", Label: "Customer cancels: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
+	{Key: "default_interest_goal", Label: "Interested people wanted before making a coming-soon product", Kind: "int", Min: 1, Max: 100000, Unit: "people"},
+	{Key: "rate_interest_tries", Label: "“I'm interested” sign-ups per IP address", Kind: "int", Min: 1, Max: 1000, Unit: "tries"},
+	{Key: "rate_interest_minutes", Label: "“I'm interested”: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
 }
 
 // RuleFor returns the rule of a key.

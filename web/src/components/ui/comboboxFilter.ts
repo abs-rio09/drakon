@@ -32,3 +32,12 @@ export function exactOption(options: readonly ComboboxOption[], text: string): C
   if (q === '') return undefined
   return options.find((o) => [o.label, ...(o.aliases ?? [])].some((n) => n.toLowerCase() === q))
 }
+
+// What the hidden status line tells screen readers while the list is open:
+// how many choices match ("3 matches"), or the no-match text. Nothing while
+// the list is closed.
+export function listStatus(open: boolean, matches: number, noMatchText = ''): string {
+  if (!open) return ''
+  if (matches === 0) return noMatchText
+  return matches === 1 ? '1 match' : `${matches} matches`
+}

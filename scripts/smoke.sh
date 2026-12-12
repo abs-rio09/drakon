@@ -74,6 +74,11 @@ check "SITE delivery areas are listed"          body_has areas '"districts"'
 fetch settings "$SITE/api/settings/public"
 check "SITE GET /api/settings/public is 200"    status_is settings 200
 
+# Search by several words (every word must match): the query runs.
+fetch search "$SITE/api/products?q=dragon%20card&limit=1"
+check "SITE GET /api/products?q=two words is 200" status_is search 200
+check "SITE search answer lists products"       body_has search '"products"'
+
 fetch admin "$SITE/admin/login"
 check "SITE GET /admin/login is 200"            status_is admin 200
 check "SITE /admin noindex"                     header_has admin x-robots-tag noindex

@@ -38,6 +38,13 @@ type Variant struct {
 	ImageIndex *int32 `json:"imageIndex"`
 }
 
+// Interest is the "I'm interested" progress of a COMING_SOON product:
+// "37 of 100 interested". Only the count is public, never who signed up.
+type Interest struct {
+	Count int32 `json:"count"`
+	Goal  int32 `json:"goal"`
+}
+
 type Product struct {
 	ID            int64      `json:"id"`
 	Slug          string     `json:"slug"`
@@ -56,6 +63,7 @@ type Product struct {
 	Variants      []Variant  `json:"variants"`
 	SoldOutAt     *time.Time `json:"soldOutAt"`
 	SuccessorSlug *string    `json:"successorSlug"`
+	Interest      *Interest  `json:"interest"` // only for COMING_SOON, else null
 }
 
 // ListCategories returns the active categories in menu order.
@@ -72,7 +80,8 @@ func ListCategories(ctx context.Context, q *db.Queries) ([]Category, error) {
 }
 
 // LoadProducts returns full products for the given ids, in the same order.
-// Ids of DRAFT or unknown products are skipped. It runs 4 queries in total,
+// Ids of DRAFT or unknown products are skipped. It runs 4 queries in total
+// (5 when a coming-soon product is among them),
 // however many products there are (not 4 per product).
 func LoadProducts(ctx context.Context, q *db.Queries, ids []int64) ([]Product, error) {
 	out := []Product{}
@@ -84,6 +93,7 @@ func LoadProducts(ctx context.Context, q *db.Queries, ids []int64) ([]Product, e
 		return nil, err
 	}
 	byID := make(map[int64]*Product, len(rows))
+	comingSoon := []int64{}
 	for _, r := range rows {
 		story := r.Story
 		if story == nil {
@@ -95,6 +105,21 @@ func LoadProducts(ctx context.Context, q *db.Queries, ids []int64) ([]Product, e
 			EditionSize: r.EditionSize, Status: string(r.Status), PurchaseLimit: r.PurchaseLimit,
 			Summary: r.Summary, Story: story, SoldOutAt: r.SoldOutAt, SuccessorSlug: r.SuccessorSlug,
 			Details: []Detail{}, Images: []Image{}, Variants: []Variant{},
+		}
+		if r.Status == db.ProductStatusCOMINGSOON {
+			byID[r.ID].Interest = &Interest{Goal: r.InterestGoal}
+			comingSoon = append(comingSoon, r.ID)
+		}
+	}
+	if len(comingSoon) > 0 {
+		counts, err := q.CountInterestsForProducts(ctx, comingSoon)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range counts {
+			if p := byID[c.ProductID]; p != nil && p.Interest != nil {
+				p.Interest.Count = c.Interested
+			}
 		}
 	}
 

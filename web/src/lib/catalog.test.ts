@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isArchived, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, variantName, variantStockFact } from './catalog.ts'
+import { cartFullText, chosenVariantNote, interestPercent, isArchived, isComingSoon, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, totalStockLabel, variantName, variantStockFact } from './catalog.ts'
 import type { Product, PublicSettings, Variant } from './types.ts'
 
 const settings = { defaultPurchaseLimit: 5, lowStockThreshold: 5 } as PublicSettings
@@ -68,4 +68,48 @@ test('sold out and archived both count as archived', () => {
 test('a size reads Size M, other options read as they are', () => {
   assert.equal(variantName(product({}), variant(1)), 'Size M')
   assert.equal(variantName(product({ variantKind: 'Finish' }), variant(1)), 'M')
+})
+
+test('the chosen option note follows the limited and restock rules', () => {
+  const sized = (isLimited: boolean, stock: number) =>
+    chosenVariantNote(product({ isLimited, variantKind: 'Size' }), { ...variant(stock), label: 'M' } as Variant, settings)
+  // An ordinary product at 0 can come back: "Out of stock", as the picker says (rule 9).
+  assert.equal(sized(false, 0), 'Out of stock in size M')
+  assert.equal(sized(true, 0), 'Sold out in size M')
+  assert.equal(sized(false, 3), 'Only 3 left in size M')
+  assert.equal(sized(true, 9), 'In stock')
+})
+
+test('the total stock line counts all options, or the whole run', () => {
+  const sizes = [variant(4), variant(8)]
+  assert.equal(totalStockLabel(product({ variants: sizes }), settings), '12 left in all sizes')
+  assert.equal(totalStockLabel(product({ variants: [variant(0), variant(0)] }), settings), 'Out of stock')
+  assert.equal(totalStockLabel(product({ isLimited: true, variants: [variant(0), variant(0)] }), settings), 'Sold out')
+  // A run of known size counts the whole run.
+  assert.equal(totalStockLabel(product({ isLimited: true, editionSize: 100, variants: sizes }), settings), '12 of 100 left')
+  // One option: the plain fact.
+  assert.equal(totalStockLabel(product({ variants: [variant(9)] }), settings), 'In stock')
+})
+
+test('a full cart says why: the limit, or every piece left is in it', () => {
+  // Limit 5, 3 in stock, all 3 in the cart: stock is the reason.
+  assert.equal(cartFullText(5, 3, 3, 3), 'All 3 left are in your cart')
+  assert.equal(cartFullText(5, 1, 1, 1), 'The last one is in your cart')
+  // Limit 2 reached (any options of the product together).
+  assert.equal(cartFullText(2, 2, 10, 1), 'Limit reached in your cart')
+  // Both at once: the limit is the rule the buyer cannot change.
+  assert.equal(cartFullText(2, 2, 2, 2), 'Limit reached in your cart')
+})
+
+test('a coming-soon demo shows interest, not stock, and an expected price', () => {
+  const demo = product({ status: 'COMING_SOON', variants: [variant(0, 35000), variant(0, 0)], interest: { count: 37, goal: 100 } })
+  assert.equal(stockFact(demo, settings), '37 of 100 interested')
+  assert.equal(priceLabel(demo), 'Expected ৳350')
+  assert.equal(priceLabel(product({ status: 'COMING_SOON', variants: [] })), 'Price soon')
+  assert.equal(metaLine(product({ status: 'COMING_SOON', kind: 'Keyring' })), 'Keyring, coming soon')
+  assert.equal(metaLine(product({ status: 'COMING_SOON', kind: 'Keyring', editionSize: 30 })), 'Keyring, first run of 30')
+  assert.equal(stockFact(product({ status: 'COMING_SOON', interest: { count: 104, goal: 100 } }), settings), 'Goal reached: 104 interested')
+  assert.equal(interestPercent(demo), 37)
+  assert.equal(interestPercent(product({ status: 'COMING_SOON', interest: { count: 250, goal: 100 } })), 100)
+  assert.equal(isComingSoon(demo), true)
 })

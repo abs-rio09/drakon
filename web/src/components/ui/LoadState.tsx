@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { ApiState } from '../../lib/useApi'
 import { button } from './styles'
 
@@ -60,6 +60,25 @@ export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
   )
 }
 
+// After a few quiet seconds of loading, say why: the free API server may
+// have been asleep and needs up to a minute to wake (the Worker's cron
+// keeps it awake, but a deploy or a restart still means one slow start).
+const slowAfterMs = 5000
+
+export function SlowHint() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), slowAfterMs)
+    return () => window.clearTimeout(timer)
+  }, [])
+  if (!slow) return null
+  return (
+    <p role="status" className="py-4 text-center text-caption text-ink-subtle motion-safe:animate-fade-in">
+      Waking up the shop. The first visit after a quiet time can take up to a minute.
+    </p>
+  )
+}
+
 // Renders children(data) when ready; otherwise the loading or error state.
 export function Loaded<T>({
   state,
@@ -72,5 +91,10 @@ export function Loaded<T>({
 }) {
   if (state.status === 'ready') return <>{children(state.data)}</>
   if (state.status === 'error') return <LoadError error={state.error} onRetry={state.reload} />
-  return <>{loading ?? <Loading />}</>
+  return (
+    <>
+      {loading ?? <Loading />}
+      <SlowHint />
+    </>
+  )
 }

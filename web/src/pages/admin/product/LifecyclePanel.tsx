@@ -12,6 +12,7 @@ type Props = { product: AdminProduct; onChange: (p: AdminProduct) => void }
 
 const steps: { status: ProductStatus; label: string; note: string }[] = [
   { status: 'DRAFT', label: 'Draft', note: 'Hidden; the price can change' },
+  { status: 'COMING_SOON', label: 'Coming soon (optional)', note: 'In the shop for “I’m interested”; cannot be bought, the price can change' },
   { status: 'ACTIVE', label: 'Active', note: 'On sale; the price is locked' },
   { status: 'SOLD_OUT', label: 'Sold out', note: 'Back to Active if stock returns' },
   { status: 'ARCHIVED', label: 'Archived', note: 'In the Sold Out archive' },
@@ -131,6 +132,8 @@ const eventNames: Record<ProductEvent['type'], string> = {
   ARCHIVE: 'Archived',
   REACTIVATE: 'Brought back',
   PRICE_FIX: 'Price fixed',
+  COMING_SOON: 'Shown as coming soon',
+  HIDE: 'Hidden (back to draft)',
 }
 
 function eventText(e: ProductEvent) {

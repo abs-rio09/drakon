@@ -110,7 +110,7 @@ function EditCategory({ category, onDone, onCancel }: { category: AdminCategory;
           <input id={`c-name-${category.id}`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className={inputClass} />
         </Field>
         <Field id={`c-img-${category.id}`} label="Tile photo" optional error={error?.fields.image} hint="A 4:5 photo, like /img/cat-tech.webp">
-          <input id={`c-img-${category.id}`} value={image} onChange={(e) => setImage(e.target.value)} className={inputClass} />
+          <input id={`c-img-${category.id}`} value={image} maxLength={500} onChange={(e) => setImage(e.target.value)} className={inputClass} />
         </Field>
       </div>
       <label className="flex items-start gap-3 text-label font-normal text-ink">
@@ -165,7 +165,7 @@ function NewCategory({ onChange }: { onChange: (c: AdminCategory[]) => void }) {
           <input id="nc-slug" value={slug} maxLength={60} onChange={(e) => setSlug(e.target.value.toLowerCase())} placeholder="board-games" className={inputClass} />
         </Field>
         <Field id="nc-img" label="Tile photo" optional error={error?.fields.image}>
-          <input id="nc-img" value={image} onChange={(e) => setImage(e.target.value)} placeholder="/img/cat-board-games.webp" className={inputClass} />
+          <input id="nc-img" value={image} maxLength={500} onChange={(e) => setImage(e.target.value)} placeholder="/img/cat-board-games.webp" className={inputClass} />
         </Field>
         <button type="submit" disabled={busy || name.trim().length < 2} className={button('secondary', 'md')}>
           <PlusIcon size={16} />

@@ -16,18 +16,19 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.status = 'ACTIVE'
   AND ($1::text IS NULL OR c.slug = $1)
-  AND ($2::text IS NULL
-       OR p.name ILIKE $2 OR p.kind ILIKE $2)
+  AND ($2::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest($2::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern OR p.kind ILIKE w.pattern)))
 `
 
 type CountShopProductsParams struct {
 	Category *string
-	Pattern  *string
+	Patterns []string
 }
 
 // Same filters as ListShopProducts, for "total" in the paginated answer.
 func (q *Queries) CountShopProducts(ctx context.Context, arg CountShopProductsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countShopProducts, arg.Category, arg.Pattern)
+	row := q.db.QueryRow(ctx, countShopProducts, arg.Category, arg.Patterns)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -48,7 +49,11 @@ func (q *Queries) GetProductIDBySlug(ctx context.Context, slug string) (int64, e
 const getProductsByIDs = `-- name: GetProductsByIDs :many
 SELECT p.id, p.slug, p.name, c.slug AS category_slug, p.kind, p.variant_kind,
        p.summary, p.story, p.status, p.is_limited, p.edition_size, p.purchase_limit,
-       p.sold_out_at, s.slug AS successor_slug
+       p.sold_out_at, s.slug AS successor_slug,
+       -- Coming soon: the product's own goal, else the settings default.
+       COALESCE(p.interest_goal,
+                (SELECT (value #>> '{}')::int FROM settings WHERE key = 'default_interest_goal'),
+                100)::int AS interest_goal
 FROM products p
 JOIN categories c ON c.id = p.category_id
 LEFT JOIN products s ON s.id = p.successor_id AND s.status <> 'DRAFT'
@@ -70,6 +75,7 @@ type GetProductsByIDsRow struct {
 	PurchaseLimit *int32
 	SoldOutAt     *time.Time
 	SuccessorSlug *string
+	InterestGoal  int32
 }
 
 func (q *Queries) GetProductsByIDs(ctx context.Context, ids []int64) ([]GetProductsByIDsRow, error) {
@@ -96,6 +102,7 @@ func (q *Queries) GetProductsByIDs(ctx context.Context, ids []int64) ([]GetProdu
 			&i.PurchaseLimit,
 			&i.SoldOutAt,
 			&i.SuccessorSlug,
+			&i.InterestGoal,
 		); err != nil {
 			return nil, err
 		}
@@ -275,25 +282,27 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE p.status = 'ACTIVE'
   AND ($1::text IS NULL OR c.slug = $1)
-  AND ($2::text IS NULL
-       OR p.name ILIKE $2 OR p.kind ILIKE $2)
+  AND ($2::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest($2::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern OR p.kind ILIKE w.pattern)))
 ORDER BY p.featured_order NULLS LAST, p.id
 LIMIT $4 OFFSET $3
 `
 
 type ListShopProductsParams struct {
 	Category *string
-	Pattern  *string
+	Patterns []string
 	Offset   int32
 	Limit    int32
 }
 
-// Products on sale. category and q are optional (NULL = no filter).
-// q is already a LIKE pattern (the Go code escapes % and _).
+// Products on sale. category and patterns are optional (NULL = no filter).
+// patterns: one LIKE pattern per search word (the Go code escapes % and _);
+// every word must be in the name or the kind, in any order.
 func (q *Queries) ListShopProducts(ctx context.Context, arg ListShopProductsParams) ([]int64, error) {
 	rows, err := q.db.Query(ctx, listShopProducts,
 		arg.Category,
-		arg.Pattern,
+		arg.Patterns,
 		arg.Offset,
 		arg.Limit,
 	)

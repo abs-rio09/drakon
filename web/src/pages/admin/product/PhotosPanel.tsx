@@ -124,10 +124,10 @@ function ImageForm({ product, image, onDone, onCancel }: { product: AdminProduct
       <p className="text-label text-ink-strong">{image ? 'Edit photo' : 'Add a photo'}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id={`i-url-${key}`} label="Photo address" required error={f.url} hint="Copy the file to web/public/img, then type /img/the-file.webp">
-          <input id={`i-url-${key}`} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="/img/p-my-product.webp" className={inputClass} />
+          <input id={`i-url-${key}`} value={url} maxLength={500} onChange={(e) => setUrl(e.target.value)} placeholder="/img/p-my-product.webp" className={inputClass} />
         </Field>
         <Field id={`i-thumb-${key}`} label="Small version" optional error={f.thumbUrl} hint="A small square crop, like /img/t-p-my-product.webp. Empty = the same photo.">
-          <input id={`i-thumb-${key}`} value={thumbUrl} onChange={(e) => setThumbUrl(e.target.value)} className={inputClass} />
+          <input id={`i-thumb-${key}`} value={thumbUrl} maxLength={500} onChange={(e) => setThumbUrl(e.target.value)} className={inputClass} />
         </Field>
         <Field id={`i-alt-${key}`} label="What the photo shows" required error={f.alt} hint="Read aloud to people who cannot see it.">
           <input id={`i-alt-${key}`} value={alt} maxLength={200} onChange={(e) => setAlt(e.target.value)} placeholder="Black hoodie, front, with the ember logo" className={inputClass} />

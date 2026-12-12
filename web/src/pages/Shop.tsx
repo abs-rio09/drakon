@@ -9,6 +9,7 @@ import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, textLink } from '../components/ui/styles'
 import { ApiError, getCategories, getProducts, getShopFirstPage, shopKey, shopPageSize } from '../lib/api'
 import type { Product } from '../lib/types'
+import { wordsFromSlug } from '../lib/search'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
 
@@ -25,7 +26,7 @@ export default function Shop() {
   const category = categorySlug ? categories.find((c) => c.slug === categorySlug) : undefined
 
   // A collection name in the URL that does not exist
-  if (categorySlug && cats.status === 'ready' && !category) return <NotFound />
+  if (categorySlug && cats.status === 'ready' && !category) return <NotFound searchFor={wordsFromSlug(categorySlug)} />
 
   const title = category ? category.name : categorySlug ? '' : 'All products'
 

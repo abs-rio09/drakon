@@ -117,7 +117,7 @@ const getAdminProduct = `-- name: GetAdminProduct :one
 SELECT p.id, p.slug, p.name, p.kind, p.variant_kind, p.summary, p.story, p.status, p.is_limited,
        p.edition_size, p.purchase_limit, p.featured_order, p.sold_out_at, p.archived_at,
        p.created_at, p.updated_at, c.slug AS category_slug, c.name AS category_name,
-       s.slug AS successor_slug
+       s.slug AS successor_slug, p.interest_goal
 FROM products p
 JOIN categories c ON c.id = p.category_id
 LEFT JOIN products s ON s.id = p.successor_id
@@ -144,6 +144,7 @@ type GetAdminProductRow struct {
 	CategorySlug  string
 	CategoryName  string
 	SuccessorSlug *string
+	InterestGoal  *int32
 }
 
 func (q *Queries) GetAdminProduct(ctx context.Context, id int64) (GetAdminProductRow, error) {
@@ -169,6 +170,7 @@ func (q *Queries) GetAdminProduct(ctx context.Context, id int64) (GetAdminProduc
 		&i.CategorySlug,
 		&i.CategoryName,
 		&i.SuccessorSlug,
+		&i.InterestGoal,
 	)
 	return i, err
 }
@@ -425,16 +427,17 @@ FROM products p
 JOIN categories c ON c.id = p.category_id
 WHERE ($1::product_status IS NULL OR p.status = $1)
   AND ($2::text IS NULL OR c.slug = $2)
-  AND ($3::text IS NULL
-       OR p.name ILIKE $3
-       OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.sku ILIKE $3))
+  AND ($3::text[] IS NULL
+       OR NOT EXISTS (SELECT 1 FROM unnest($3::text[]) AS w(pattern)
+                      WHERE NOT (p.name ILIKE w.pattern
+                                 OR EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.sku ILIKE w.pattern))))
 ORDER BY p.updated_at DESC, p.id DESC
 `
 
 type ListAdminProductsParams struct {
 	Status   *ProductStatus
 	Category *string
-	Pattern  *string
+	Patterns []string
 }
 
 type ListAdminProductsRow struct {
@@ -459,9 +462,10 @@ type ListAdminProductsRow struct {
 // Admin product queries. Products are never deleted: there is no DELETE
 // for products or variants here, on purpose.
 // Every product in any status, with its stock and price range.
-// status, category and pattern are optional (NULL = all).
+// status, category and patterns are optional (NULL = all). patterns: one
+// LIKE pattern per search word; each must be in the name or a SKU.
 func (q *Queries) ListAdminProducts(ctx context.Context, arg ListAdminProductsParams) ([]ListAdminProductsRow, error) {
-	rows, err := q.db.Query(ctx, listAdminProducts, arg.Status, arg.Category, arg.Pattern)
+	rows, err := q.db.Query(ctx, listAdminProducts, arg.Status, arg.Category, arg.Patterns)
 	if err != nil {
 		return nil, err
 	}
@@ -549,7 +553,7 @@ func (q *Queries) ListAdminVariants(ctx context.Context, productID int64) ([]Lis
 }
 
 const listLowStock = `-- name: ListLowStock :many
-SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited
+SELECT v.id AS variant_id, v.sku, v.label, v.stock, p.id AS product_id, p.name AS product_name, p.is_limited, p.variant_kind
 FROM product_variants v
 JOIN products p ON p.id = v.product_id
 WHERE p.status = 'ACTIVE' AND v.is_active AND v.stock <= $1
@@ -566,6 +570,7 @@ type ListLowStockRow struct {
 	ProductID   int64
 	ProductName string
 	IsLimited   bool
+	VariantKind string
 }
 
 // Options on sale that are running out, the emptiest first. An empty option
@@ -587,6 +592,7 @@ func (q *Queries) ListLowStock(ctx context.Context, threshold int32) ([]ListLowS
 			&i.ProductID,
 			&i.ProductName,
 			&i.IsLimited,
+			&i.VariantKind,
 		); err != nil {
 			return nil, err
 		}
