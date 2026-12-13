@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/abs-rio09/drakon/api/internal/agent"
 	"github.com/abs-rio09/drakon/api/internal/auth"
 	"github.com/abs-rio09/drakon/api/internal/db"
 	"github.com/abs-rio09/drakon/api/internal/images"
@@ -37,12 +38,13 @@ type Server struct {
 
 // Options are the security settings from the config (internal/config).
 type Options struct {
-	CookieSecure   bool     // "Secure" flag on the admin cookie
-	AllowedOrigins []string // sites allowed to send admin changes
-	TrustedProxy   string   // "" or "cloudflare": who may tell us the visitor's IP
-	ProxySecret    string   // proves a request came through our Worker
-	VisitsOn       bool     // the sweep copies visit counts from Cloudflare (internal/visits)
-	TOTPKey        []byte   // encrypts the 2-step secret (TOTP_KEY); nil = 2-step cannot be turned on
+	CookieSecure   bool          // "Secure" flag on the admin cookie
+	AllowedOrigins []string      // sites allowed to send admin changes
+	TrustedProxy   string        // "" or "cloudflare": who may tell us the visitor's IP
+	ProxySecret    string        // proves a request came through our Worker
+	VisitsOn       bool          // the sweep copies visit counts from Cloudflare (internal/visits)
+	AI             *agent.Client // the AI Advisor's model; nil = not set up (no AI_API_TOKEN)
+	TOTPKey        []byte        // encrypts the 2-step secret (TOTP_KEY); nil = 2-step cannot be turned on
 }
 
 func NewServer(pool *pgxpool.Pool, logger *slog.Logger, opts Options) *Server {

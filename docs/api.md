@@ -258,6 +258,18 @@ Sent by `web/src/lib/errorReport.ts`. `{"message":"TypeError: …","page":"/cart
 
 ### `PUT /api/admin/reports/{id}` (admin) `{"status":"DONE","adminNote":"Sent the right size"}` → `{"report": CustomerReport}`
 
+## AI Advisor (admin, `internal/httpapi/agent.go`, migration 00020)
+
+The Advisor only reads. Go builds a short "site snapshot" (visits, coming-soon race, orders, problems, plus plain-English findings) and sends it with the question to an OpenAI-compatible model (default: Cloudflare Workers AI free tier, env `AI_API_TOKEN` + `AI_ACCOUNT_ID`, see `docs/deploy.md`). The model may call read-only tools: `get_visits`, `get_sales`, `get_problems`, `get_low_stock`, `get_shop_rules`. Customer contacts are never sent. Settings: `agent_enabled`, `agent_model`, `agent_deep_model`, `agent_daily_runs`.
+
+### `GET /api/admin/agent`
+`{"configured":true,"enabled":true,"model":"@cf/zai-org/glm-4.7-flash","deepModel":"@cf/openai/gpt-oss-120b","usedToday":3,"dailyLimit":20,"tokensToday":9000,"chats":[{"conversationId","question","kind","createdAt"}]}` (`configured` = the server has an AI key.)
+
+### `GET /api/admin/agent/chats/{id}` → `{"runs":[AgentRun]}` (oldest first)
+
+### `POST /api/admin/agent/ask` `{"conversationId":"<uuid>","question":"How is the shop doing?","deep":false}` → `{"run": AgentRun}`
+`AgentRun = {"id","conversationId","kind","deep","model","question","answer","toolsUsed":["get_sales"],"status":"OK|FAILED|LIMIT","error","promptTokens","completionTokens","ms","createdAt"}`. Can take up to about 90 s. Refusals: `422 VALIDATION` (question 1–2000 chars, conversationId 8–64 of `A-Za-z0-9-`), `409 AGENT_NOT_SET_UP` (no key on the server), `409 AGENT_OFF`, `409 AGENT_NO_MODEL`. When today's `agent_daily_runs` are used, or the free AI allowance is used up, the answer is `200` with `status: "LIMIT"` and a reason in `error` (LIMIT runs do not count toward the daily number).
+
 ## Background sweep (no endpoint)
 
 Runs when the server starts and every 10 minutes:

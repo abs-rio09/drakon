@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "initial-canvas",
+      "displayName": "Initial Canvas",
+      "description": "A learning demo with a counter and agent-callable actions.",
+      "actions": [
+        {
+          "name": "increment",
+          "description": "Increment the demo counter.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

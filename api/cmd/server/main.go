@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/abs-rio09/drakon/api/internal/agent"
 	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/config"
 	"github.com/abs-rio09/drakon/api/internal/digest"
@@ -65,7 +66,9 @@ func run(logger *slog.Logger) error {
 	api := httpapi.NewServer(pool, logger, httpapi.Options{
 		CookieSecure: cfg.CookieSecure, AllowedOrigins: cfg.AllowedOrigins,
 		TrustedProxy: cfg.TrustedProxy, ProxySecret: cfg.ProxySecret,
-		VisitsOn: cfg.AnalyticsAccountID != "", TOTPKey: cfg.TOTPKey,
+		VisitsOn: cfg.AnalyticsAccountID != "",
+		AI:       aiClient(cfg),
+		TOTPKey:  cfg.TOTPKey,
 	})
 	if cfg.TOTPKey == nil {
 		logger.Info("2-step login cannot be turned on (TOTP_KEY not set)")
@@ -133,4 +136,12 @@ func run(logger *slog.Logger) error {
 	jobsDone.Wait() // let a running sweep finish before the pool closes
 	logger.Info("bye")
 	return nil
+}
+
+// aiClient: the AI Advisor's model, or nil when AI_API_TOKEN is not set.
+func aiClient(cfg config.Config) *agent.Client {
+	if cfg.AIToken == "" {
+		return nil
+	}
+	return agent.NewClient(cfg.AIURL, cfg.AIToken)
 }

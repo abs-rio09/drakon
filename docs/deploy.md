@@ -184,6 +184,9 @@ If login does not stick (you land on the login page again): `ALLOWED_ORIGINS` or
 | `DIGEST_EMAIL` | Render (optional) | your own email: the Monday digest goes there | no (but keep it out of git) |
 | `DIGEST_FROM` | Render (optional) | sender; empty = `DRAKON <onboarding@resend.dev>` | no |
 | `TOTP_KEY` | Render (optional, needed for 2-step login) | `openssl rand -hex 32`; never change it once 2-step login is on | **yes** |
+| `AI_API_TOKEN` | Render (optional; empty = AI Advisor off) | a Cloudflare token with only *Workers AI: Read* (free plan: 10,000 neurons a day) | **yes** |
+| `AI_ACCOUNT_ID` | Render (optional) | the Cloudflare account id for Workers AI; empty = `ANALYTICS_ACCOUNT_ID` | no |
+| `AI_API_URL` | Render (optional) | another OpenAI-compatible Chat Completions URL (e.g. Gemini, Groq); empty = Workers AI | no |
 | `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD` | only your PC's `.env` (dev) | made by `make dev-owner` | yes, never on a server |
 
 ## 2-step login (authenticator app)

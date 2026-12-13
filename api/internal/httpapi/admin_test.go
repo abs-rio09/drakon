@@ -403,6 +403,9 @@ func TestEveryAdminRouteNeedsASession(t *testing.T) {
 		{"GET", "/api/admin/activity"},
 		{"GET", "/api/admin/problems"},
 		{"PUT", "/api/admin/reports/1"},
+		{"GET", "/api/admin/agent"},
+		{"GET", "/api/admin/agent/chats/abcdefgh"},
+		{"POST", "/api/admin/agent/ask"},
 	}
 
 	c := newAdminClient(t, s)

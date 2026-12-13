@@ -10,6 +10,7 @@ import {
   DashboardIcon,
   HistoryIcon,
   AlertIcon,
+  SparkIcon,
   LockIcon,
   LayersIcon,
   LogOutIcon,
@@ -39,6 +40,7 @@ const icons: Record<NavIcon, ComponentType<{ size?: number }>> = {
   history: HistoryIcon,
   lock: LockIcon,
   alert: AlertIcon,
+  spark: SparkIcon,
 }
 
 // The orange bubble on Orders: how many wait for the confirmation call.

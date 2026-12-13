@@ -85,6 +85,11 @@ func (s *Server) adminRoutes() []adminRoute {
 		// Problems on the site (problems.go, migration 00019)
 		{"GET", "/api/admin/problems", s.handleAdminProblems},
 		{"PUT", "/api/admin/reports/{id}", s.handleAdminUpdateReport},
+
+		// AI Advisor (agent.go, migration 00020)
+		{"GET", "/api/admin/agent", s.handleAdminAgent},
+		{"GET", "/api/admin/agent/chats/{id}", s.handleAdminAgentChat},
+		{"POST", "/api/admin/agent/ask", s.handleAdminAgentAsk},
 	}
 }
 

@@ -2,7 +2,7 @@
 // One table for the desktop sidebar, the phone menu and the phone bottom bar.
 // Pure data + logic (no React), so nav.test.ts can check it with node --test.
 
-export type NavIcon = 'dashboard' | 'clock' | 'clipboard' | 'ban' | 'tag' | 'layers' | 'chart' | 'sliders' | 'truck' | 'history' | 'lock' | 'alert'
+export type NavIcon = 'dashboard' | 'clock' | 'clipboard' | 'ban' | 'tag' | 'layers' | 'chart' | 'sliders' | 'truck' | 'history' | 'lock' | 'alert' | 'spark'
 
 export type NavItem = {
   to: string // may carry a query, e.g. /admin/products?status=COMING_SOON
@@ -37,6 +37,7 @@ export const navGroups: NavGroup[] = [
   {
     label: 'Insights',
     items: [
+      { to: '/admin/advisor', label: 'AI Advisor', icon: 'spark' },
       { to: '/admin/insights', label: 'Business', icon: 'chart' },
       { to: '/admin/reports', label: 'Reports', icon: 'chart' },
       { to: '/admin/problems', label: 'Problems', icon: 'alert' },
