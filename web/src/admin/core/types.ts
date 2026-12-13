@@ -191,7 +191,29 @@ export type InterestList = {
   goal: number
   ownGoal: number | null // null = the default from Settings
   defaultGoal: number
+  districts: { district: string; interested: number }[] // most first; '' = not given
+  district: string | null // the filter in use (null = every district)
 }
+
+// GET /api/admin/launch: every coming-soon product, closest to its goal first.
+export type LaunchRow = {
+  id: number
+  slug: string
+  name: string
+  thumb: string
+  isLimited: boolean
+  interested: number
+  recent: number // sign-ups in the last `paceDays` days
+  goal: number
+  ownGoal: number | null
+  minPricePaisa: number
+  maxPricePaisa: number
+}
+
+export type LaunchRace = { products: LaunchRow[]; paceDays: number; defaultGoal: number }
+
+// POST /api/admin/products/{id}/start-batch
+export type BatchLine = { variantId: number; pricePaisa: number; pieces: number }
 
 // One row of GET /api/admin/products
 export type AdminProductRow = {

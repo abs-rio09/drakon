@@ -474,6 +474,22 @@ curl -s -b $J -H "$O" -H "$H" -d '{"reason":"Collectors asked for a second batch
 ```
 Publish needs a photo and an active priced variant (and stock for a limited run): `409 CANNOT_PUBLISH`; the confirmed prices must match: `409 PRICES_CHANGED`.
 
+### Launch (coming-soon race, interest list, first batch)
+```zsh
+# Every COMING_SOON product, closest to its goal first, with sign-ups of the last 7 days
+curl -s -b $J $A/launch
+# Who signed up; ?district=Dhaka filters, ?district=- = people who gave no district
+curl -s -b $J "$A/products/11/interests?district=Dhaka"
+# The same list as a CSV file (UTF-8 with BOM for Excel; never cached)
+curl -s -b $J -o interested.csv "$A/products/11/interests.csv?district=Dhaka"
+# COMING_SOON -> ACTIVE: final price and pieces made for every active variant
+curl -s -b $J -H "$O" -H "$H" -d '{"lines":[{"variantId":31,"pricePaisa":170000,"pieces":30}]}' $A/products/11/start-batch
+```
+- `GET /launch` → `{products:[{id,slug,name,thumb,isLimited,interested,recent,goal,ownGoal,minPricePaisa,maxPricePaisa}], paceDays, defaultGoal}`. Order: share of the goal (a reached goal counts as 100 %), then most sign-ups.
+- `GET /products/{id}/interests` also returns `districts:[{district,interested}]` (most first, `""` = not given) and `district` (the filter in use, or `null`).
+- CSV cells that start with `= + - @` get a leading `'`, so a typed formula never runs in a spreadsheet.
+- `start-batch` runs in one transaction: sets each price, adds the pieces to the stock book (`RESTOCK`, note "First batch"), then the Publish checks and a `PUBLISH` record ending "(first batch: N pieces)". Every active variant must be listed once (`409 BATCH_CHANGED`), at least one piece in total and prices above ৳0 (`422`), and only from COMING_SOON (`409 NOT_COMING_SOON`).
+
 ### Categories
 
 ```zsh

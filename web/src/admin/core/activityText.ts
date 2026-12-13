@@ -19,6 +19,7 @@ export const actionNames: Record<string, string> = {
   'POST /api/admin/products/{id}/coming-soon': 'Showed a product as Coming soon',
   'POST /api/admin/products/{id}/hide': 'Hid a Coming soon product',
   'PUT /api/admin/products/{id}/interest-goal': 'Changed an interest goal',
+  'POST /api/admin/products/{id}/start-batch': 'Started the first batch (Coming soon → on sale)',
   'POST /api/admin/products/{id}/archive': 'Archived a product',
   'POST /api/admin/products/{id}/reactivate': 'Brought a product back on sale',
   'POST /api/admin/products/{id}/variants': 'Added a variant',

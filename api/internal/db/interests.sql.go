@@ -42,6 +42,40 @@ func (q *Queries) AddInterest(ctx context.Context, arg AddInterestParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const countInterestDistricts = `-- name: CountInterestDistricts :many
+SELECT district, count(*)::int AS interested
+FROM product_interests
+WHERE product_id = $1
+GROUP BY district
+ORDER BY interested DESC, district
+`
+
+type CountInterestDistrictsRow struct {
+	District   string
+	Interested int32
+}
+
+// Admin: how many sign-ups per district, most first (” = not given).
+func (q *Queries) CountInterestDistricts(ctx context.Context, productID int64) ([]CountInterestDistrictsRow, error) {
+	rows, err := q.db.Query(ctx, countInterestDistricts, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountInterestDistrictsRow
+	for rows.Next() {
+		var i CountInterestDistrictsRow
+		if err := rows.Scan(&i.District, &i.Interested); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countInterestsForProducts = `-- name: CountInterestsForProducts :many
 SELECT product_id, count(*)::int AS interested
 FROM product_interests
@@ -126,13 +160,15 @@ const listInterestsForProduct = `-- name: ListInterestsForProduct :many
 SELECT id, name, district, email, created_at
 FROM product_interests
 WHERE product_id = $1
+  AND ($2::text IS NULL OR district = $2)
 ORDER BY created_at DESC, id DESC
-LIMIT $2
+LIMIT $3
 `
 
 type ListInterestsForProductParams struct {
 	ProductID int64
-	Limit     int32
+	District  *string
+	MaxRows   int32
 }
 
 type ListInterestsForProductRow struct {
@@ -144,8 +180,9 @@ type ListInterestsForProductRow struct {
 }
 
 // Admin: newest first. The email is shown only to the admin, never public.
+// district is optional (NULL = every district; ” = people who left it empty).
 func (q *Queries) ListInterestsForProduct(ctx context.Context, arg ListInterestsForProductParams) ([]ListInterestsForProductRow, error) {
-	rows, err := q.db.Query(ctx, listInterestsForProduct, arg.ProductID, arg.Limit)
+	rows, err := q.db.Query(ctx, listInterestsForProduct, arg.ProductID, arg.District, arg.MaxRows)
 	if err != nil {
 		return nil, err
 	}
@@ -159,6 +196,65 @@ func (q *Queries) ListInterestsForProduct(ctx context.Context, arg ListInterests
 			&i.District,
 			&i.Email,
 			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLaunchRace = `-- name: ListLaunchRace :many
+SELECT p.id, p.slug, p.name, p.interest_goal, p.is_limited,
+       COALESCE((SELECT i.thumb_url FROM product_images i WHERE i.product_id = p.id ORDER BY i.sort_order, i.id LIMIT 1), '')::text AS thumb,
+       COALESCE((SELECT min(v.price_paisa) FROM product_variants v WHERE v.product_id = p.id AND v.is_active), 0)::bigint AS min_price_paisa,
+       COALESCE((SELECT max(v.price_paisa) FROM product_variants v WHERE v.product_id = p.id AND v.is_active), 0)::bigint AS max_price_paisa,
+       (SELECT count(*) FROM product_interests x WHERE x.product_id = p.id)::int AS interested,
+       (SELECT count(*) FROM product_interests x WHERE x.product_id = p.id AND x.created_at >= $1)::int AS recent
+FROM products p
+WHERE p.status = 'COMING_SOON'
+ORDER BY p.id
+`
+
+type ListLaunchRaceRow struct {
+	ID            int64
+	Slug          string
+	Name          string
+	InterestGoal  *int32
+	IsLimited     bool
+	Thumb         string
+	MinPricePaisa int64
+	MaxPricePaisa int64
+	Interested    int32
+	Recent        int32
+}
+
+// Admin Launch page: every coming-soon product with its sign-ups, the
+// sign-ups since `since` (for the pace), its price range and stock.
+// The Go side sorts by how close each one is to its goal.
+func (q *Queries) ListLaunchRace(ctx context.Context, since time.Time) ([]ListLaunchRaceRow, error) {
+	rows, err := q.db.Query(ctx, listLaunchRace, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLaunchRaceRow
+	for rows.Next() {
+		var i ListLaunchRaceRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.InterestGoal,
+			&i.IsLimited,
+			&i.Thumb,
+			&i.MinPricePaisa,
+			&i.MaxPricePaisa,
+			&i.Interested,
+			&i.Recent,
 		); err != nil {
 			return nil, err
 		}
