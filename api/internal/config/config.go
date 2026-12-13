@@ -49,6 +49,17 @@ type Config struct {
 	ResendKey   string
 	DigestEmail string
 	DigestFrom  string
+	// The AI Advisor (internal/agent). AI_API_TOKEN empty = the Advisor is
+	// off. AI_API_URL is any OpenAI-compatible Chat Completions URL; empty =
+	// Cloudflare Workers AI of AI_ACCOUNT_ID (or ANALYTICS_ACCOUNT_ID, the
+	// same Cloudflare account). The token needs "Workers AI: Read".
+	AIURL   string
+	AIToken string
+}
+
+// workersAIURL is Cloudflare's OpenAI-compatible endpoint for one account.
+func workersAIURL(accountID string) string {
+	return "https://api.cloudflare.com/client/v4/accounts/" + accountID + "/ai/v1/chat/completions"
 }
 
 // DefaultDigestFrom is Resend's shared test sender.
@@ -106,6 +117,21 @@ func Load() (Config, error) {
 	}
 	if cfg.DigestFrom == "" {
 		cfg.DigestFrom = DefaultDigestFrom
+	}
+	cfg.AIToken = strings.TrimSpace(os.Getenv("AI_API_TOKEN"))
+	cfg.AIURL = strings.TrimSpace(os.Getenv("AI_API_URL"))
+	if cfg.AIToken != "" && cfg.AIURL == "" {
+		account := strings.TrimSpace(os.Getenv("AI_ACCOUNT_ID"))
+		if account == "" {
+			account = cfg.AnalyticsAccountID
+		}
+		if !accountIDPattern.MatchString(account) {
+			return cfg, errors.New("AI_API_TOKEN needs AI_ACCOUNT_ID (the 32-character Cloudflare account id) or AI_API_URL")
+		}
+		cfg.AIURL = workersAIURL(account)
+	}
+	if cfg.AIURL != "" && !strings.HasPrefix(cfg.AIURL, "https://") {
+		return cfg, errors.New("AI_API_URL must start with https://")
 	}
 	origins, err := ParseOrigins(os.Getenv("ALLOWED_ORIGINS"))
 	if err != nil {

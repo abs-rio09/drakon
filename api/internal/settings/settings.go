@@ -41,6 +41,11 @@ type Settings struct {
 	RateReportMinutes int
 	RateErrorTries    int
 	RateErrorMinutes  int
+	// The AI Advisor (migration 00020).
+	AgentEnabled   bool
+	AgentModel     string
+	AgentDeepModel string
+	AgentDailyRuns int
 }
 
 // Querier is the one sqlc method Load needs. *db.Queries has it, inside or
@@ -90,6 +95,10 @@ func Load(ctx context.Context, q Querier) (Settings, error) {
 		{"rate_report_minutes", &s.RateReportMinutes},
 		{"rate_error_tries", &s.RateErrorTries},
 		{"rate_error_minutes", &s.RateErrorMinutes},
+		{"agent_enabled", &s.AgentEnabled},
+		{"agent_model", &s.AgentModel},
+		{"agent_deep_model", &s.AgentDeepModel},
+		{"agent_daily_runs", &s.AgentDailyRuns},
 	}
 	for _, f := range fields {
 		value, ok := raw[f.key]

@@ -46,6 +46,10 @@ var Rules = []Rule{
 	{Key: "rate_report_minutes", Label: "“Something wrong?”: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
 	{Key: "rate_error_tries", Label: "Browser error reports per IP address", Kind: "int", Min: 1, Max: 1000, Unit: "tries"},
 	{Key: "rate_error_minutes", Label: "Browser error reports: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
+	{Key: "agent_enabled", Label: "AI Advisor answers questions", Kind: "bool"},
+	{Key: "agent_model", Label: "AI Advisor model (everyday)", Kind: "text"},
+	{Key: "agent_deep_model", Label: "AI Advisor model (Think deeper)", Kind: "text"},
+	{Key: "agent_daily_runs", Label: "AI Advisor questions per day", Kind: "int", Min: 1, Max: 200, Unit: "questions"},
 }
 
 // RuleFor returns the rule of a key.

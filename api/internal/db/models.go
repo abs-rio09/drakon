@@ -579,6 +579,24 @@ type AdminSession struct {
 	ConfirmedAt *time.Time
 }
 
+type AgentRun struct {
+	ID               int64
+	ConversationID   string
+	Kind             string
+	Deep             bool
+	Model            string
+	Question         string
+	Answer           string
+	ToolsUsed        []string
+	Status           string
+	Error            string
+	PromptTokens     int32
+	CompletionTokens int32
+	Ms               int32
+	AdminID          *int64
+	CreatedAt        time.Time
+}
+
 type AreaSuggestion struct {
 	ID         int64
 	District   string

@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/abs-rio09/drakon/api/internal/agent"
 	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/config"
 	"github.com/abs-rio09/drakon/api/internal/digest"
@@ -66,6 +67,7 @@ func run(logger *slog.Logger) error {
 		CookieSecure: cfg.CookieSecure, AllowedOrigins: cfg.AllowedOrigins,
 		TrustedProxy: cfg.TrustedProxy, ProxySecret: cfg.ProxySecret,
 		VisitsOn: cfg.AnalyticsAccountID != "",
+		AI:       aiClient(cfg),
 	})
 	if cfg.TrustedProxy == "" {
 		logger.Info("rate limits count the direct connection IP (TRUSTED_PROXY not set). Behind the Cloudflare Worker, set TRUSTED_PROXY=cloudflare and PROXY_SECRET.")
@@ -130,4 +132,12 @@ func run(logger *slog.Logger) error {
 	jobsDone.Wait() // let a running sweep finish before the pool closes
 	logger.Info("bye")
 	return nil
+}
+
+// aiClient: the AI Advisor's model, or nil when AI_API_TOKEN is not set.
+func aiClient(cfg config.Config) *agent.Client {
+	if cfg.AIToken == "" {
+		return nil
+	}
+	return agent.NewClient(cfg.AIURL, cfg.AIToken)
 }
