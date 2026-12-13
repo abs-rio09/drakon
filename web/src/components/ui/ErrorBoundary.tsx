@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { reportError } from '../../lib/errorReport'
 import { button } from './styles'
 
 // The last safety net: without it, a crash while drawing a page leaves a
@@ -15,6 +16,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Page crashed', error, info.componentStack)
+    reportError(error) // counted on the admin Problems page
   }
 
   render() {
@@ -31,6 +33,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
           </button>
           <a href="/" className={button('secondary', 'md')}>
             Home page
+          </a>
+          <a href={'/report?from=' + encodeURIComponent(window.location.pathname)} className={button('secondary', 'md')}>
+            Tell us what happened
           </a>
         </div>
       </main>

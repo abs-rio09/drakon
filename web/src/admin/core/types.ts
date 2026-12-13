@@ -444,3 +444,36 @@ export type SecurityInfo = {
   logins: { at: string; kind: LoginKind; emailTried: string; ip: string; userAgent: string }[]
   confirmedUntil: string | null
 }
+
+// GET /api/admin/problems (migration 00019)
+export type ReportStatus = 'NEW' | 'SEEN' | 'DONE'
+export type CustomerReport = {
+  id: number
+  topic: 'order' | 'delivery' | 'product' | 'website' | 'other'
+  message: string
+  page: string
+  contact: string
+  device: '' | 'phone' | 'tablet' | 'desktop'
+  status: ReportStatus
+  adminNote: string
+  createdAt: string
+  updatedAt: string
+}
+export type SiteError = {
+  source: 'web' | 'api'
+  place: string
+  message: string
+  hits: number
+  days: number
+  firstSeen: string
+  lastSeen: string
+}
+export type Problems = {
+  days: number
+  health: { databaseMs: number; checkedAt: string }
+  errors: SiteError[]
+  errorDays: { date: string; web: number; api: number }[]
+  reports: CustomerReport[]
+  reportCounts: Record<ReportStatus, number>
+  topicCounts: Record<string, number>
+}

@@ -240,6 +240,24 @@ curl -s -X POST localhost:8080/api/orders/cancel -H 'Content-Type: application/j
 # {"order": OrderView with "status":"CANCELLED", "cancelReason":"Cancelled by the buyer: Ordered the wrong size"}
 ```
 
+## Problems on the site (migration 00019)
+
+### `POST /api/reports` ("Report a problem", rate limited: `rate_report_*`, default 5 per 60 min)
+`topic` is one of `order`, `delivery`, `product`, `website`, `other`; `message` 5–1000 letters; `page` (a path like `/track`, optional) and `contact` (email or phone, optional, max 120).
+```zsh
+curl -s -X POST localhost:8080/api/reports -H 'Content-Type: application/json' \
+  -d '{"topic":"delivery","message":"My parcel did not come","page":"/track"}'
+# 201 {"ok":true}     422 VALIDATION with "fields" for a bad form
+```
+
+### `POST /api/errors` (browser crash, rate limited: `rate_error_*`, default 30 per 10 min)
+Sent by `web/src/lib/errorReport.ts`. `{"message":"TypeError: …","page":"/cart"}` → `204`. The server counts each (day, page, message) once and raises `hits`; `/admin/...` pages are stored as `/admin`; emails and 6+ digit numbers become `[email]` / `[number]`. API 500s and panics are counted the same way with `source = 'api'` and the route pattern as the place.
+
+### `GET /api/admin/problems?status=NEW|SEEN|DONE` (admin; empty = every report not DONE)
+`{"days":7,"health":{"databaseMs":12,...},"errors":[{"source","place","message","hits","days","firstSeen","lastSeen"}],"errorDays":[{"date","web","api"}],"reports":[CustomerReport],"reportCounts":{"NEW":2,"SEEN":0,"DONE":1},"topicCounts":{"order":1}}`
+
+### `PUT /api/admin/reports/{id}` (admin) `{"status":"DONE","adminNote":"Sent the right size"}` → `{"report": CustomerReport}`
+
 ## Background sweep (no endpoint)
 
 Runs when the server starts and every 10 minutes:

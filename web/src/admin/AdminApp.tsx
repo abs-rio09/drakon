@@ -27,6 +27,7 @@ const AdminProductEdit = lazy(() => catalog().then((m) => ({ default: m.AdminPro
 const AdminCategories = lazy(() => catalog().then((m) => ({ default: m.AdminCategories })))
 const AdminReports = lazy(() => insights().then((m) => ({ default: m.AdminReports })))
 const AdminInsights = lazy(() => insights().then((m) => ({ default: m.AdminInsights })))
+const AdminProblems = lazy(() => insights().then((m) => ({ default: m.AdminProblems })))
 const AdminSettings = lazy(() => setup().then((m) => ({ default: m.AdminSettings })))
 const AdminDelivery = lazy(() => setup().then((m) => ({ default: m.AdminDelivery })))
 const AdminActivity = lazy(() => setup().then((m) => ({ default: m.AdminActivity })))
@@ -55,6 +56,7 @@ export default function AdminApp() {
             <Route path="categories" element={<AdminCategories />} />
             <Route path="insights" element={<AdminInsights />} />
             <Route path="reports" element={<AdminReports />} />
+            <Route path="problems" element={<AdminProblems />} />
             <Route path="delivery" element={<AdminDelivery />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="activity" element={<AdminActivity />} />

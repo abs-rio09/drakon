@@ -36,6 +36,11 @@ type Settings struct {
 	DefaultInterestGoal int
 	RateInterestTries   int
 	RateInterestMinutes int
+	// Problems on the site (migration 00019).
+	RateReportTries   int
+	RateReportMinutes int
+	RateErrorTries    int
+	RateErrorMinutes  int
 }
 
 // Querier is the one sqlc method Load needs. *db.Queries has it, inside or
@@ -81,6 +86,10 @@ func Load(ctx context.Context, q Querier) (Settings, error) {
 		{"default_interest_goal", &s.DefaultInterestGoal},
 		{"rate_interest_tries", &s.RateInterestTries},
 		{"rate_interest_minutes", &s.RateInterestMinutes},
+		{"rate_report_tries", &s.RateReportTries},
+		{"rate_report_minutes", &s.RateReportMinutes},
+		{"rate_error_tries", &s.RateErrorTries},
+		{"rate_error_minutes", &s.RateErrorMinutes},
 	}
 	for _, f := range fields {
 		value, ok := raw[f.key]
