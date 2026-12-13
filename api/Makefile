@@ -4,7 +4,7 @@
 GOBIN := $(shell go env GOPATH)/bin
 PSQL   = docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-.PHONY: db-up migrate migrate-status seed sqlc run test check dev-owner create-owner reset-password reset-dev smoke
+.PHONY: db-up migrate migrate-status seed sqlc run test check dev-owner create-owner reset-password reset-2fa reset-dev smoke
 
 # Start the local PostgreSQL container and wait until it is healthy.
 db-up:
@@ -46,6 +46,10 @@ create-owner:
 
 reset-password:
 	go run ./cmd/admin reset-password --email "$(EMAIL)"
+
+# A lost phone and no backup codes: turns 2-step login off (make reset-2fa EMAIL=you@example.com).
+reset-2fa:
+	go run ./cmd/admin reset-2fa --email "$(EMAIL)"
 
 # Tests use the separate drakon_test database (created automatically).
 test:

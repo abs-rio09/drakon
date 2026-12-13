@@ -14,6 +14,12 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"GET", "/api/admin/confirm", s.handleAdminConfirmStatus},
 		{"POST", "/api/admin/confirm", s.handleAdminConfirm},
 		{"POST", "/api/admin/sessions/logout-others", s.handleAdminLogoutOthers},
+		// 2-step login (admin_twostep.go)
+		{"GET", "/api/admin/two-step", s.handleAdminTwoStep},
+		{"POST", "/api/admin/two-step/setup", s.handleAdminTwoStepSetup},
+		{"POST", "/api/admin/two-step/enable", s.handleAdminTwoStepEnable},
+		{"POST", "/api/admin/two-step/disable", s.handleAdminTwoStepDisable},
+		{"POST", "/api/admin/two-step/backup-codes", s.handleAdminBackupCodes},
 
 		// Orders (admin_orders.go)
 		{"GET", "/api/admin/dashboard", s.handleAdminDashboard},
@@ -91,4 +97,8 @@ var needsConfirm = map[string]bool{
 	"PUT /api/admin/settings":                    true, // the shop's rules (delivery, limits, lockout)
 	"POST /api/admin/blocked-phones/unblock":     true, // a blocked buyer may order again
 	"POST /api/admin/sessions/logout-others":     true, // a stolen session could lock the owner out
+	"POST /api/admin/two-step/setup":             true, // 2-step login changes
+	"POST /api/admin/two-step/enable":            true,
+	"POST /api/admin/two-step/disable":           true,
+	"POST /api/admin/two-step/backup-codes":      true,
 }

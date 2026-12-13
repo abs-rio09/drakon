@@ -31,6 +31,10 @@ var notAudited = map[string]string{
 	"POST /api/admin/logout":                 "deletes a session (admin_sessions); logins have their own log (admin_login_events)",
 	"POST /api/admin/confirm":                "marks the session confirmed (admin_sessions); a wrong password goes to admin_login_events",
 	"POST /api/admin/sessions/logout-others": "deletes sessions; recorded in admin_login_events",
+	"POST /api/admin/two-step/setup":         "changes the admins row (an encrypted secret is never copied into a log)",
+	"POST /api/admin/two-step/enable":        "admins row + backup codes; recorded in admin_login_events",
+	"POST /api/admin/two-step/disable":       "admins row + backup codes; recorded in admin_login_events",
+	"POST /api/admin/two-step/backup-codes":  "backup code hashes are never copied into a log",
 	"POST /api/admin/password":               "changes the admins row (a password hash is never copied into a log)",
 }
 
@@ -94,7 +98,7 @@ func TestEveryBusinessTableIsAudited(t *testing.T) {
 	// Tables without the trigger, on purpose. A new table must be added to
 	// auditedTables (and get the trigger in a migration) or to this list.
 	skip := []string{
-		"admins", "admin_sessions", // passwords and session tokens
+		"admins", "admin_sessions", "admin_backup_codes", // passwords, session tokens, 2-step secrets (turning it on/off is in admin_login_events)
 		"admin_login_events",                                            // the login history is its own log (migration 00017)
 		"admin_audit_log",                                               // the log itself
 		"order_status_history", "inventory_movements", "product_events", // already a history with by_admin_id

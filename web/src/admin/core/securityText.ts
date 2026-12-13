@@ -46,4 +46,31 @@ export const loginKindText: Record<LoginKind, { text: string; warn: boolean }> =
   UNKNOWN_EMAIL: { text: 'Tried an email that has no account', warn: true },
   CONFIRM_FAILED: { text: 'Wrong password when asked again', warn: true },
   LOGOUT_OTHERS: { text: 'Logged out the other devices', warn: false },
+  CODE_WRONG: { text: 'Right password, wrong 2-step code', warn: true },
+  BACKUP_CODE_USED: { text: 'Logged in with a backup code', warn: true },
+  TWO_STEP_ON: { text: '2-step login turned on', warn: false },
+  TWO_STEP_OFF: { text: '2-step login turned off', warn: true },
+}
+
+// What the code box keeps while typing: an app code is 6 digits, a backup
+// code is "abcde-12345". Spaces are dropped (apps show "123 456").
+export function codeInput(typed: string): string {
+  return typed.replace(/\s+/g, '').slice(0, 11)
+}
+
+// True when the box holds something worth sending: 6 digits or a backup code.
+export function codeLooksComplete(code: string): boolean {
+  return /^\d{6}$/.test(code) || /^[a-z0-9]{5}-?[a-z0-9]{5}$/i.test(code)
+}
+
+// The text file of backup codes the owner saves (one per line, with a note).
+export function backupCodesFile(codes: string[], madeAt: Date): string {
+  const day = madeAt.toISOString().slice(0, 10)
+  return [
+    `DRAKON admin backup codes (made ${day})`,
+    'Each code logs in once, in place of the app code. Keep this file off this computer.',
+    '',
+    ...codes,
+    '',
+  ].join('\n')
 }

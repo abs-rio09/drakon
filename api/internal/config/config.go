@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"github.com/abs-rio09/drakon/api/internal/totp"
 	"net/url"
 	"os"
 	"regexp"
@@ -49,6 +50,10 @@ type Config struct {
 	ResendKey   string
 	DigestEmail string
 	DigestFrom  string
+	// TOTPKey encrypts the authenticator-app secret (admin 2-step login,
+	// internal/totp). TOTP_KEY = 64 hex characters (openssl rand -hex 32).
+	// Empty = 2-step login cannot be turned on.
+	TOTPKey []byte
 }
 
 // DefaultDigestFrom is Resend's shared test sender.
@@ -107,6 +112,11 @@ func Load() (Config, error) {
 	if cfg.DigestFrom == "" {
 		cfg.DigestFrom = DefaultDigestFrom
 	}
+	totpKey, err := totp.ParseKey(strings.TrimSpace(os.Getenv("TOTP_KEY")))
+	if err != nil {
+		return cfg, err
+	}
+	cfg.TOTPKey = totpKey
 	origins, err := ParseOrigins(os.Getenv("ALLOWED_ORIGINS"))
 	if err != nil {
 		return cfg, err
