@@ -23,6 +23,7 @@ import type {
   CallListRow,
   Dashboard,
   Today,
+  SecurityInfo,
   OrderPage,
   OrderReturn,
   OrderStatus,
@@ -41,13 +42,36 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
 }
 
+// Called when a risky action answers 403 CONFIRM_PASSWORD (the password
+// was not typed in the last 10 minutes). It shows the password box and
+// resolves true once the password is confirmed, false on Cancel.
+// AdminProvider sets it.
+let askPassword: () => Promise<boolean> = async () => false
+
+export function setConfirmHandler(handler: () => Promise<boolean>) {
+  askPassword = handler
+}
+
 export async function adminFetch<T>(path: string, init?: ApiInit): Promise<T> {
   try {
     return await apiFetch<T>('/api/admin' + path, init)
   } catch (err) {
     if (err instanceof ApiError && err.status === 401 && path !== '/login') onUnauthorized()
+    // A risky action: ask for the password once, then send it again.
+    if (err instanceof ApiError && err.status === 403 && err.code === 'CONFIRM_PASSWORD' && (await askPassword())) {
+      return apiFetch<T>('/api/admin' + path, init)
+    }
     throw err
   }
+}
+
+// For a plain link (the CSV download), which cannot answer a 403 with the
+// password box: ask the server first, and show the box when needed.
+// A confirmation that ends in under 30 seconds is asked again now.
+export async function ensureConfirmed(): Promise<boolean> {
+  const { confirmedUntil } = await adminFetch<{ confirmedUntil: string | null }>('/confirm')
+  if (confirmedUntil && Date.parse(confirmedUntil) - Date.now() > 30_000) return true
+  return askPassword()
 }
 
 export const adminPost = <T>(path: string, body: unknown = {}) => adminFetch<T>(path, { method: 'POST', body })
@@ -60,6 +84,12 @@ export const login = (email: string, password: string) =>
   adminPost<{ admin: Admin }>('/login', { email, password }).then((d) => d.admin)
 
 export const logout = () => adminPost<{ ok: boolean }>('/logout')
+
+// ---------- Security ----------
+
+export const confirmPassword = (password: string) => adminPost<{ confirmedUntil: string }>('/confirm', { password })
+export const getSecurity = () => adminFetch<SecurityInfo>('/security')
+export const logoutOtherDevices = () => adminPost<SecurityInfo>('/sessions/logout-others')
 
 // ---------- Orders ----------
 

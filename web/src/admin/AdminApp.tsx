@@ -30,6 +30,7 @@ const AdminInsights = lazy(() => insights().then((m) => ({ default: m.AdminInsig
 const AdminSettings = lazy(() => setup().then((m) => ({ default: m.AdminSettings })))
 const AdminDelivery = lazy(() => setup().then((m) => ({ default: m.AdminDelivery })))
 const AdminActivity = lazy(() => setup().then((m) => ({ default: m.AdminActivity })))
+const AdminSecurity = lazy(() => setup().then((m) => ({ default: m.AdminSecurity })))
 
 // Everything under /admin. Loaded only when someone opens /admin (a separate
 // file in the build), and never linked from the shop.
@@ -57,6 +58,7 @@ export default function AdminApp() {
             <Route path="delivery" element={<AdminDelivery />} />
             <Route path="settings" element={<AdminSettings />} />
             <Route path="activity" element={<AdminActivity />} />
+            <Route path="security" element={<AdminSecurity />} />
             <Route path="blocked-phones" element={<AdminBlockedPhones />} />
             <Route path="*" element={<AdminNotFound />} />
           </Route>

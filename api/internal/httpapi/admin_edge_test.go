@@ -381,7 +381,8 @@ func TestEveryBodyRouteRefusesBadBodies(t *testing.T) {
 		{"POST", "/api/orders/cancel"}, {"POST", "/api/admin/login"},
 	}
 	for _, rt := range s.adminRoutes() {
-		if rt.Method != "GET" && rt.Method != "DELETE" && rt.Path != "/api/admin/logout" { // these read no body
+		readsNoBody := rt.Path == "/api/admin/logout" || rt.Path == "/api/admin/sessions/logout-others"
+		if rt.Method != "GET" && rt.Method != "DELETE" && !readsNoBody {
 			routes = append(routes, [2]string{rt.Method, rt.Path})
 		}
 	}

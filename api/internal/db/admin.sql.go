@@ -10,6 +10,21 @@ import (
 	"time"
 )
 
+const confirmAdminSession = `-- name: ConfirmAdminSession :exec
+UPDATE admin_sessions SET confirmed_at = $2 WHERE id_hash = $1
+`
+
+type ConfirmAdminSessionParams struct {
+	IDHash []byte
+	At     *time.Time
+}
+
+// The password was typed again in this session (risky actions, 10 minutes).
+func (q *Queries) ConfirmAdminSession(ctx context.Context, arg ConfirmAdminSessionParams) error {
+	_, err := q.db.Exec(ctx, confirmAdminSession, arg.IDHash, arg.At)
+	return err
+}
+
 const deleteAdminSession = `-- name: DeleteAdminSession :exec
 DELETE FROM admin_sessions WHERE id_hash = $1
 `
@@ -42,6 +57,19 @@ type DeleteDeadAdminSessionsParams struct {
 // Housekeeping for the sweep: sessions past their end or idle too long.
 func (q *Queries) DeleteDeadAdminSessions(ctx context.Context, arg DeleteDeadAdminSessionsParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteDeadAdminSessions, arg.Now, arg.IdleCutoff)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteOldLoginEvents = `-- name: DeleteOldLoginEvents :execrows
+DELETE FROM admin_login_events WHERE at < $1
+`
+
+// Housekeeping for the sweep: login events are kept 90 days.
+func (q *Queries) DeleteOldLoginEvents(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldLoginEvents, before)
 	if err != nil {
 		return 0, err
 	}
@@ -97,8 +125,19 @@ func (q *Queries) GetAdminForLogin(ctx context.Context, email string) (GetAdminF
 	return i, err
 }
 
+const getAdminPasswordHash = `-- name: GetAdminPasswordHash :one
+SELECT password_hash FROM admins WHERE id = $1
+`
+
+func (q *Queries) GetAdminPasswordHash(ctx context.Context, id int64) (string, error) {
+	row := q.db.QueryRow(ctx, getAdminPasswordHash, id)
+	var password_hash string
+	err := row.Scan(&password_hash)
+	return password_hash, err
+}
+
 const getSessionAdmin = `-- name: GetSessionAdmin :one
-SELECT a.id, a.email, a.role
+SELECT a.id, a.email, a.role, s.id AS session_id, s.confirmed_at
 FROM admin_sessions s
 JOIN admins a ON a.id = s.admin_id
 WHERE s.id_hash = $1 AND s.expires_at > $2 AND s.last_seen_at > $3
@@ -111,9 +150,11 @@ type GetSessionAdminParams struct {
 }
 
 type GetSessionAdminRow struct {
-	ID    int64
-	Email string
-	Role  AdminRole
+	ID          int64
+	Email       string
+	Role        AdminRole
+	SessionID   int64
+	ConfirmedAt *time.Time
 }
 
 // The admin behind a session, if the session is still alive: not past its
@@ -121,7 +162,13 @@ type GetSessionAdminRow struct {
 func (q *Queries) GetSessionAdmin(ctx context.Context, arg GetSessionAdminParams) (GetSessionAdminRow, error) {
 	row := q.db.QueryRow(ctx, getSessionAdmin, arg.IDHash, arg.Now, arg.IdleCutoff)
 	var i GetSessionAdminRow
-	err := row.Scan(&i.ID, &i.Email, &i.Role)
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Role,
+		&i.SessionID,
+		&i.ConfirmedAt,
+	)
 	return i, err
 }
 
@@ -151,8 +198,8 @@ func (q *Queries) InsertAdmin(ctx context.Context, arg InsertAdminParams) (int64
 }
 
 const insertAdminSession = `-- name: InsertAdminSession :exec
-INSERT INTO admin_sessions (id_hash, admin_id, created_at, last_seen_at, expires_at)
-VALUES ($1, $2, $3, $3, $4)
+INSERT INTO admin_sessions (id_hash, admin_id, created_at, last_seen_at, expires_at, ip, user_agent, confirmed_at)
+VALUES ($1, $2, $3, $3, $4, $5, $6, $3)
 `
 
 type InsertAdminSessionParams struct {
@@ -160,16 +207,143 @@ type InsertAdminSessionParams struct {
 	AdminID   int64
 	At        time.Time
 	ExpiresAt time.Time
+	Ip        string
+	UserAgent string
 }
 
+// A fresh login has just typed the password, so it counts as confirmed.
 func (q *Queries) InsertAdminSession(ctx context.Context, arg InsertAdminSessionParams) error {
 	_, err := q.db.Exec(ctx, insertAdminSession,
 		arg.IDHash,
 		arg.AdminID,
 		arg.At,
 		arg.ExpiresAt,
+		arg.Ip,
+		arg.UserAgent,
 	)
 	return err
+}
+
+const insertLoginEvent = `-- name: InsertLoginEvent :exec
+INSERT INTO admin_login_events (at, admin_id, kind, email_tried, ip, user_agent)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertLoginEventParams struct {
+	At         time.Time
+	AdminID    *int64
+	Kind       string
+	EmailTried string
+	Ip         string
+	UserAgent  string
+}
+
+func (q *Queries) InsertLoginEvent(ctx context.Context, arg InsertLoginEventParams) error {
+	_, err := q.db.Exec(ctx, insertLoginEvent,
+		arg.At,
+		arg.AdminID,
+		arg.Kind,
+		arg.EmailTried,
+		arg.Ip,
+		arg.UserAgent,
+	)
+	return err
+}
+
+const listAdminSessions = `-- name: ListAdminSessions :many
+SELECT id, id_hash, created_at, last_seen_at, expires_at, ip, user_agent
+FROM admin_sessions
+WHERE admin_id = $1 AND expires_at > $2 AND last_seen_at > $3
+ORDER BY last_seen_at DESC, id DESC
+`
+
+type ListAdminSessionsParams struct {
+	AdminID    int64
+	Now        time.Time
+	IdleCutoff time.Time
+}
+
+type ListAdminSessionsRow struct {
+	ID         int64
+	IDHash     []byte
+	CreatedAt  time.Time
+	LastSeenAt time.Time
+	ExpiresAt  time.Time
+	Ip         string
+	UserAgent  string
+}
+
+// Admin Security page: the logged-in browsers, the newest used first.
+func (q *Queries) ListAdminSessions(ctx context.Context, arg ListAdminSessionsParams) ([]ListAdminSessionsRow, error) {
+	rows, err := q.db.Query(ctx, listAdminSessions, arg.AdminID, arg.Now, arg.IdleCutoff)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdminSessionsRow
+	for rows.Next() {
+		var i ListAdminSessionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.IDHash,
+			&i.CreatedAt,
+			&i.LastSeenAt,
+			&i.ExpiresAt,
+			&i.Ip,
+			&i.UserAgent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLoginEvents = `-- name: ListLoginEvents :many
+SELECT id, at, kind, email_tried, ip, user_agent
+FROM admin_login_events
+ORDER BY at DESC, id DESC
+LIMIT $1
+`
+
+type ListLoginEventsRow struct {
+	ID         int64
+	At         time.Time
+	Kind       string
+	EmailTried string
+	Ip         string
+	UserAgent  string
+}
+
+// Admin Security page: the newest first.
+func (q *Queries) ListLoginEvents(ctx context.Context, maxRows int32) ([]ListLoginEventsRow, error) {
+	rows, err := q.db.Query(ctx, listLoginEvents, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLoginEventsRow
+	for rows.Next() {
+		var i ListLoginEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.At,
+			&i.Kind,
+			&i.EmailTried,
+			&i.Ip,
+			&i.UserAgent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const ownerExists = `-- name: OwnerExists :one

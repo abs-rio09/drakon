@@ -2,7 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AdminPageHeader } from '../../core/AdminLayout'
 import { AdminPanel, FormMessage } from '../../core/adminUi'
-import { getAdminProduct, getInterests, interestsCsvUrl, startBatch } from '../../core/adminApi'
+import { ensureConfirmed, getAdminProduct, getInterests, interestsCsvUrl, startBatch } from '../../core/adminApi'
 import { takaInput } from '../../core/format'
 import type { AdminProduct, InterestList } from '../../core/types'
 import { useAction } from '../../core/useAction'
@@ -138,7 +138,18 @@ function People({
                   {copied ? 'Copied' : `Copy ${countOf(emails.length, 'email')}`}
                 </button>
               )}
-              <a href={interestsCsvUrl(product.id, district)} download className={ghostButton + ' inline-flex min-h-11 items-center px-2'}>
+              <a
+                href={interestsCsvUrl(product.id, district)}
+                download
+                // The file holds people's emails: the server asks for the
+                // password again first (10 minutes), so check before the link.
+                onClick={async (e) => {
+                  e.preventDefault()
+                  const href = e.currentTarget.href
+                  if (await ensureConfirmed()) window.location.assign(href)
+                }}
+                className={ghostButton + ' inline-flex min-h-11 items-center px-2'}
+              >
                 Download CSV
               </a>
             </span>

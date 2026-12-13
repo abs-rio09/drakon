@@ -41,6 +41,10 @@ const (
 	SessionIdle = 12 * time.Hour
 	SessionMax  = 7 * 24 * time.Hour
 
+	// ConfirmWindow: after the password is typed again (or at login), risky
+	// actions work without asking again for this long (admin plan A5).
+	ConfirmWindow = 10 * time.Minute
+
 	MinPasswordRunes = 12
 	// bcrypt only reads the first 72 bytes; longer passwords are refused
 	// instead of being cut quietly.
@@ -53,6 +57,58 @@ type Admin struct {
 	ID    int64  `json:"id"`
 	Email string `json:"email"`
 	Role  string `json:"role"`
+	// The session of this request (never sent to the browser as JSON).
+	SessionID   int64      `json:"-"`
+	ConfirmedAt *time.Time `json:"-"` // last time the password was typed in this session
+}
+
+// Confirmed: the password was typed in this session within ConfirmWindow.
+func (a Admin) Confirmed(now time.Time) bool {
+	return a.ConfirmedAt != nil && now.Sub(*a.ConfirmedAt) < ConfirmWindow
+}
+
+// ConfirmedUntil: when the confirmation runs out (nil = not confirmed now).
+func (a Admin) ConfirmedUntil(now time.Time) *time.Time {
+	if !a.Confirmed(now) {
+		return nil
+	}
+	t := a.ConfirmedAt.Add(ConfirmWindow)
+	return &t
+}
+
+// Client is where a request came from, kept with logins and sessions so
+// the owner can recognise their own devices.
+type Client struct {
+	IP        string
+	UserAgent string
+}
+
+// cut keeps at most n runes (the database limits these columns).
+func cut(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return string([]rune(s)[:n])
+}
+
+func (c Client) clean() Client { return Client{IP: cut(c.IP, 64), UserAgent: cut(c.UserAgent, 300)} }
+
+// Login event kinds (admin_login_events.kind, migration 00017).
+const (
+	EventLogin         = "LOGIN"
+	EventWrongPassword = "WRONG_PASSWORD"
+	EventLocked        = "LOCKED"
+	EventUnknownEmail  = "UNKNOWN_EMAIL"
+	EventConfirmFailed = "CONFIRM_FAILED"
+	EventLogoutOthers  = "LOGOUT_OTHERS"
+)
+
+func logEvent(ctx context.Context, q *db.Queries, at time.Time, adminID *int64, kind, emailTried string, c Client) error {
+	c = c.clean()
+	return q.InsertLoginEvent(ctx, db.InsertLoginEventParams{
+		At: at, AdminID: adminID, Kind: kind, EmailTried: cut(emailTried, maxEmailRunes), Ip: c.IP, UserAgent: c.UserAgent,
+	})
 }
 
 var (
@@ -156,7 +212,9 @@ func HashToken(token string) []byte {
 //     ErrInvalidLogin, after one bcrypt check each (similar time).
 //   - Each wrong password counts. At login_max_failures in a row the
 //     account pauses for login_lockout_minutes, even for the right password.
-func Login(ctx context.Context, pool *pgxpool.Pool, email, password string, now time.Time) (*Session, error) {
+//   - Every try is written to admin_login_events (who, what happened, the
+//     device), after the login transaction.
+func Login(ctx context.Context, pool *pgxpool.Pool, email, password string, now time.Time, client Client) (*Session, error) {
 	q := db.New(pool)
 	set, err := settings.Load(ctx, q)
 	if err != nil {
@@ -165,22 +223,28 @@ func Login(ctx context.Context, pool *pgxpool.Pool, email, password string, now 
 	email = NormalizeEmail(email)
 
 	var session *Session
+	var kind string
+	var adminID *int64
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		qtx := q.WithTx(tx)
 		a, err := qtx.GetAdminForLogin(ctx, email)
 		if errors.Is(err, pgx.ErrNoRows) {
 			passwordMatches(dummyHash(), password) // same work as a real check
+			kind = EventUnknownEmail
 			return ErrInvalidLogin
 		}
 		if err != nil {
 			return err
 		}
+		adminID = &a.ID
 		ok := passwordMatches([]byte(a.PasswordHash), password)
 
 		if a.LockedUntil != nil && a.LockedUntil.After(now) {
+			kind = EventLocked
 			return ErrInvalidLogin // paused: not even the right password works
 		}
 		if !ok {
+			kind = EventWrongPassword
 			failed := a.FailedAttempts
 			if a.LockedUntil != nil {
 				failed = 0 // an old lockout has ended: start counting again
@@ -206,16 +270,27 @@ func Login(ctx context.Context, pool *pgxpool.Pool, email, password string, now 
 		}
 		token, hash := newToken()
 		expires := now.Add(SessionMax)
+		c := client.clean()
 		if err := qtx.InsertAdminSession(ctx, db.InsertAdminSessionParams{
-			IDHash: hash, AdminID: a.ID, At: now, ExpiresAt: expires,
+			IDHash: hash, AdminID: a.ID, At: now, ExpiresAt: expires, Ip: c.IP, UserAgent: c.UserAgent,
 		}); err != nil {
 			return err
 		}
-		session = &Session{Token: token, ExpiresAt: expires, Admin: Admin{ID: a.ID, Email: a.Email, Role: string(a.Role)}}
+		kind = EventLogin
+		session = &Session{Token: token, ExpiresAt: expires, Admin: Admin{ID: a.ID, Email: a.Email, Role: string(a.Role), ConfirmedAt: &now}}
 		return nil
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, ErrInvalidLogin) {
 		return nil, err
+	}
+	if kind != "" {
+		tried := ""
+		if kind == EventUnknownEmail {
+			tried = email
+		}
+		if err := logEvent(ctx, q, now, adminID, kind, tried, client); err != nil {
+			return nil, err
+		}
 	}
 	if session == nil {
 		return nil, ErrInvalidLogin
@@ -240,7 +315,37 @@ func Authenticate(ctx context.Context, q *db.Queries, token string, now time.Tim
 	if err := q.TouchAdminSession(ctx, db.TouchAdminSessionParams{IDHash: hash, At: now}); err != nil {
 		return Admin{}, err
 	}
-	return Admin{ID: row.ID, Email: row.Email, Role: string(row.Role)}, nil
+	return Admin{ID: row.ID, Email: row.Email, Role: string(row.Role), SessionID: row.SessionID, ConfirmedAt: row.ConfirmedAt}, nil
+}
+
+// ConfirmPassword is the password typed again in the panel before a risky
+// action. Right: this session counts as confirmed for ConfirmWindow. Wrong:
+// ErrWrongPassword and a CONFIRM_FAILED login event.
+func ConfirmPassword(ctx context.Context, pool *pgxpool.Pool, admin Admin, token, password string, now time.Time, client Client) error {
+	q := db.New(pool)
+	hash, err := q.GetAdminPasswordHash(ctx, admin.ID)
+	if err != nil {
+		return err
+	}
+	if !passwordMatches([]byte(hash), password) {
+		if err := logEvent(ctx, q, now, &admin.ID, EventConfirmFailed, "", client); err != nil {
+			return err
+		}
+		return ErrWrongPassword
+	}
+	return q.ConfirmAdminSession(ctx, db.ConfirmAdminSessionParams{IDHash: HashToken(token), At: &now})
+}
+
+// LogoutOthers ends every session of this admin except this one, and
+// records it as a login event.
+func LogoutOthers(ctx context.Context, pool *pgxpool.Pool, admin Admin, token string, now time.Time, client Client) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		if err := q.DeleteOtherAdminSessions(ctx, db.DeleteOtherAdminSessionsParams{AdminID: admin.ID, Keep: HashToken(token)}); err != nil {
+			return err
+		}
+		return logEvent(ctx, q, now, &admin.ID, EventLogoutOthers, "", client)
+	})
 }
 
 // Logout deletes the session, so the cookie's token is useless from now on.

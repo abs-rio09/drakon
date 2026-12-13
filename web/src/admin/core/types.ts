@@ -436,3 +436,11 @@ export type ActivityEntry = {
 }
 
 export type ActivityPage = { entries: ActivityEntry[]; nextBefore: number }
+
+// GET /api/admin/security
+export type LoginKind = 'LOGIN' | 'WRONG_PASSWORD' | 'LOCKED' | 'UNKNOWN_EMAIL' | 'CONFIRM_FAILED' | 'LOGOUT_OTHERS'
+export type SecurityInfo = {
+  sessions: { id: number; current: boolean; createdAt: string; lastSeenAt: string; expiresAt: string; ip: string; userAgent: string }[]
+  logins: { at: string; kind: LoginKind; emailTried: string; ip: string; userAgent: string }[]
+  confirmedUntil: string | null
+}

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LoadError } from '../../components/ui/LoadState'
 import { ApiError } from '../../lib/api'
 import { clearApiCache } from '../../lib/useApi'
 import { AdminContext, type AdminContextValue } from './AdminContext'
-import { getMe, logout, setUnauthorizedHandler } from './adminApi'
+import { getMe, logout, setConfirmHandler, setUnauthorizedHandler } from './adminApi'
+import { ConfirmPasswordDialog } from './ConfirmPassword'
 import type { Admin } from './types'
 
 // Asks the server once "who is logged in?" (GET /api/admin/me) and keeps
@@ -38,6 +39,28 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(() => {})
   }, [])
 
+  // Risky actions: one password box at a time; actions that ask while it
+  // is open wait for the same answer.
+  const [asking, setAsking] = useState(false)
+  const pending = useRef<{ promise: Promise<boolean>; resolve: (ok: boolean) => void } | null>(null)
+  useEffect(() => {
+    setConfirmHandler(() => {
+      if (!pending.current) {
+        let resolve: (ok: boolean) => void = () => {}
+        const promise = new Promise<boolean>((r) => (resolve = r))
+        pending.current = { promise, resolve }
+        setAsking(true)
+      }
+      return pending.current.promise
+    })
+    return () => setConfirmHandler(async () => false)
+  }, [])
+  const answer = useCallback((ok: boolean) => {
+    pending.current?.resolve(ok)
+    pending.current = null
+    setAsking(false)
+  }, [])
+
   const logOut = useCallback(async () => {
     try {
       await logout()
@@ -63,5 +86,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       </div>
     )
   }
-  return <AdminContext value={value}>{children}</AdminContext>
+  return (
+    <AdminContext value={value}>
+      {children}
+      <ConfirmPasswordDialog open={asking} onDone={answer} />
+    </AdminContext>
+  )
 }
