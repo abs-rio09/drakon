@@ -7,7 +7,8 @@ import { button, tapArea } from '../../../components/ui/styles'
 import { getCallList, getDashboard, getLowStock } from '../../core/adminApi'
 import { useAutoRefresh } from '../../core/useAutoRefresh'
 import { formatPhone, telHref, timeLeft } from '../../core/format'
-import type { CallListRow, Dashboard, LowStock } from '../../core/types'
+import type { CallListRow, Dashboard, LowStock, Milestone } from '../../core/types'
+import { agoText, milestoneText } from './milestoneText'
 import { formatTaka } from '../../../lib/money'
 import { useApi } from '../../../lib/useApi'
 import { countOf } from '../../../lib/text'
@@ -23,12 +24,15 @@ export default function AdminDashboard() {
     dashboard.refresh()
     lowStock.refresh()
   }, 60_000)
+  // ?? []: the website can deploy a minute before the API that sends this.
+  const milestones = dashboard.data?.milestones ?? []
 
   return (
     <>
       <AdminPageHeader title="Dashboard" intro="Today’s calls first. The oldest order waits the longest." />
       <div className="flex flex-col gap-8">
         <Loaded state={calls}>{(data) => <CallList rows={data.orders} hours={data.codConfirmHours} />}</Loaded>
+        {milestones.length > 0 && <Milestones rows={milestones} />}
         <Loaded state={dashboard}>{(data) => <Numbers d={data} />}</Loaded>
         <Loaded state={lowStock}>{(data) => <LowStockList data={data} />}</Loaded>
       </div>
@@ -72,6 +76,28 @@ function CallList({ rows, hours }: { rows: CallListRow[]; hours: number }) {
           })}
         </ol>
       )}
+    </AdminPanel>
+  )
+}
+
+// Coming soon products that passed 25/50/75/100 % of their interest goal in
+// the last 14 days. Shown only when there is one, so the page stays short.
+function Milestones({ rows }: { rows: Milestone[] }) {
+  return (
+    <AdminPanel id="milestones-h" title="Interest milestones" aside="Last 14 days">
+      <ul className="flex flex-col divide-y divide-line">
+        {rows.map((m) => (
+          <li key={`${m.productId}-${m.goal}-${m.percent}`} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+            <span className="text-body text-ink-muted">
+              <Link to={`/admin/products/${m.productId}`} className={tapArea + ' font-medium text-ink-strong underline-offset-4 hover:underline'}>
+                {m.name}
+              </Link>{' '}
+              {milestoneText(m)}
+            </span>
+            <span className="text-caption text-ink-subtle">{agoText(m.reachedAt)}</span>
+          </li>
+        ))}
+      </ul>
     </AdminPanel>
   )
 }

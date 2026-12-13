@@ -1,8 +1,11 @@
 package httpapi
 
 import (
+	"cmp"
+	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -74,14 +77,53 @@ func (s *Server) handleAdminDashboard(w http.ResponseWriter, r *http.Request, _ 
 	if err != nil {
 		return err
 	}
+	milestones, err := s.recentMilestones(ctx)
+	if err != nil {
+		return err
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"counts":             counts,
+		"milestones":         milestones,
 		"placedToday":        moneyCount{Orders: placed.N, TotalPaisa: placed.TotalPaisa},
 		"deliveredToday":     moneyCount{Orders: salesToday.N, TotalPaisa: salesToday.TotalPaisa},
 		"deliveredLast7Days": moneyCount{Orders: salesWeek.N, TotalPaisa: salesWeek.TotalPaisa},
 		"currency":           "BDT",
 	})
 	return nil
+}
+
+// milestoneDays: how long a reached milestone stays on the Today page.
+const milestoneDays = 14
+
+type milestoneRow struct {
+	ProductID  int64     `json:"productId"`
+	Name       string    `json:"name"`
+	Slug       string    `json:"slug"`
+	Goal       int32     `json:"goal"`
+	Percent    int32     `json:"percent"`
+	Interested int32     `json:"interested"`
+	ReachedAt  time.Time `json:"reachedAt"`
+}
+
+// recentMilestones: interest milestones of the last 14 days, newest first
+// (written by the hourly sweep, internal/jobs).
+func (s *Server) recentMilestones(ctx context.Context) ([]milestoneRow, error) {
+	rows, err := s.q.RecentInterestMilestones(ctx, s.now().AddDate(0, 0, -milestoneDays))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]milestoneRow, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, milestoneRow(r))
+	}
+	// The query keeps one row per product and run; order them for people.
+	slices.SortStableFunc(out, func(a, b milestoneRow) int {
+		if c := b.ReachedAt.Compare(a.ReachedAt); c != 0 {
+			return c
+		}
+		return cmp.Compare(b.Percent, a.Percent)
+	})
+	return out, nil
 }
 
 type adminOrderRow struct {

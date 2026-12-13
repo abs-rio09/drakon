@@ -16,8 +16,10 @@ import (
 
 	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/config"
+	"github.com/abs-rio09/drakon/api/internal/digest"
 	"github.com/abs-rio09/drakon/api/internal/httpapi"
 	"github.com/abs-rio09/drakon/api/internal/jobs"
+	"github.com/abs-rio09/drakon/api/internal/visits"
 )
 
 func main() {
@@ -63,6 +65,7 @@ func run(logger *slog.Logger) error {
 	api := httpapi.NewServer(pool, logger, httpapi.Options{
 		CookieSecure: cfg.CookieSecure, AllowedOrigins: cfg.AllowedOrigins,
 		TrustedProxy: cfg.TrustedProxy, ProxySecret: cfg.ProxySecret,
+		VisitsOn: cfg.AnalyticsAccountID != "",
 	})
 	if cfg.TrustedProxy == "" {
 		logger.Info("rate limits count the direct connection IP (TRUSTED_PROXY not set). Behind the Cloudflare Worker, set TRUSTED_PROXY=cloudflare and PROXY_SECRET.")
@@ -74,7 +77,22 @@ func run(logger *slog.Logger) error {
 	// Background sweep: auto-cancel unconfirmed COD orders, auto-archive old
 	// sold-out runs. Runs now and every 10 minutes until shutdown.
 	var jobsDone sync.WaitGroup
-	jobs.NewSweeper(pool, logger).Start(ctx, jobs.Interval, &jobsDone)
+	sweeper := jobs.NewSweeper(pool, logger)
+	if cfg.AnalyticsAccountID != "" {
+		sweeper.Visits = visits.NewClient(cfg.AnalyticsAccountID, cfg.AnalyticsToken)
+	} else {
+		logger.Info("visit counts are off (ANALYTICS_ACCOUNT_ID / ANALYTICS_API_TOKEN not set)")
+	}
+	if cfg.ResendKey != "" {
+		job := &digest.Job{Sender: digest.NewResend(cfg.ResendKey), From: cfg.DigestFrom, To: cfg.DigestEmail}
+		if len(cfg.AllowedOrigins) > 0 {
+			job.AdminURL = cfg.AllowedOrigins[0] + "/admin/insights"
+		}
+		sweeper.Digest = job
+	} else {
+		logger.Info("the Monday digest email is off (RESEND_API_KEY / DIGEST_EMAIL not set)")
+	}
+	sweeper.Start(ctx, jobs.Interval, &jobsDone)
 
 	srv := &http.Server{
 		Addr:    net.JoinHostPort("", cfg.Port),

@@ -18,6 +18,18 @@ export type Dashboard = {
   deliveredToday: MoneyCount
   deliveredLast7Days: MoneyCount
   currency: string
+  milestones: Milestone[] // last 14 days, newest first
+}
+
+// A Coming soon product passed 25/50/75/100 % of its interest goal (found by the hourly sweep).
+export type Milestone = {
+  productId: number
+  name: string
+  slug: string
+  goal: number
+  percent: number
+  interested: number
+  reachedAt: string
 }
 
 // GET /api/admin/products/low-stock
@@ -367,6 +379,37 @@ export type AreaSuggestion = { id: number; name: string; cityAreaId: number | nu
 export type SuggestionList = { district: string; suggestions: AreaSuggestion[] }
 
 export type AdminDelivery = { zones: AdminZone[]; areas: AdminArea[]; freeDeliveryEnabled: boolean }
+
+// GET /api/admin/insights (api/internal/httpapi/admin_insights.go)
+export type InsightsTotals = { views: number; visitors: number; avgTimeMs: number; avgScroll: number }
+export type InsightsKey = { key: string; views: number; visitors: number; avgTimeMs: number }
+export type BoardRow = {
+  id: number
+  name: string
+  slug: string
+  status: string
+  goal: number
+  interested: number
+  last7: number
+  perDay: number
+  daysToGoal: number | null
+  views: number
+  ratePct: number | null
+}
+export type Insights = {
+  configured: boolean
+  updatedAt: string | null
+  from: string
+  to: string
+  days: { date: string; views: number; visitors: number; avgTimeMs: number }[]
+  totals: InsightsTotals
+  previous: InsightsTotals
+  pages: InsightsKey[]
+  sources: InsightsKey[]
+  devices: InsightsKey[]
+  cities: InsightsKey[]
+  board: BoardRow[]
+}
 
 // GET /api/admin/activity: the audit log (migration 00013), newest first.
 export type ActivityEntry = {
