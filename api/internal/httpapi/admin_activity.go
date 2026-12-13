@@ -21,7 +21,7 @@ import (
 var auditedTables = []string{
 	"orders", "order_items", "payments", "returns", "return_items", "blocked_phones",
 	"categories", "products", "product_details", "product_images", "product_variants", "product_interests",
-	"settings", "delivery_zones", "delivery_areas", "area_suggestions",
+	"settings", "delivery_zones", "delivery_areas", "area_suggestions", "customer_reports",
 }
 
 const activityPageSize = 50

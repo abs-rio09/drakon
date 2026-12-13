@@ -104,6 +104,7 @@ func TestEveryBusinessTableIsAudited(t *testing.T) {
 		"order_status_history", "inventory_movements", "product_events", // already a history with by_admin_id
 		"rate_limits", "goose_db_version", // counters, migration bookkeeping
 		"daily_stats", "interest_milestones", "digest_log", // written by the hourly sweep, never by an admin
+		"site_errors", // counters written by the server and visitors' browsers, never by an admin
 	}
 	for rows.Next() {
 		var name string

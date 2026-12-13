@@ -82,6 +82,9 @@ func (s *Server) adminRoutes() []adminRoute {
 		// Audit log (admin_activity.go). Read only: rows are written by a
 		// database trigger, never by a route.
 		{"GET", "/api/admin/activity", s.handleAdminActivity},
+		// Problems on the site (problems.go, migration 00019)
+		{"GET", "/api/admin/problems", s.handleAdminProblems},
+		{"PUT", "/api/admin/reports/{id}", s.handleAdminUpdateReport},
 	}
 }
 

@@ -80,6 +80,7 @@ func (s *Server) wrap(h handlerFunc) http.HandlerFunc {
 			return
 		}
 		s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+		s.recordAPIError(r, err)
 		writeError(w, errorf(http.StatusInternalServerError, "INTERNAL", "Something went wrong on our side. Please try again."))
 	}
 }
@@ -115,6 +116,8 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/orders/statuses", s.wrap(s.limited("track", trackLimit, s.handleOrderStatuses)))
 	mux.HandleFunc("POST /api/products/{slug}/interest", s.wrap(s.limited("interest", interestLimit, s.handleAddInterest)))
 	mux.HandleFunc("POST /api/orders/cancel", s.wrap(s.limited("cancel", cancelLimit, s.handleCancelOrder)))
+	mux.HandleFunc("POST /api/reports", s.wrap(s.limited("report", reportLimit, s.handleCustomerReport)))
+	mux.HandleFunc("POST /api/errors", s.wrap(s.limited("error", errorLimit, s.handleBrowserError)))
 
 	// Admin (admin_routes.go). Every route except login needs a session.
 	mux.HandleFunc("POST /api/admin/login", s.wrap(s.limited("login", loginLimit, s.handleAdminLogin)))
@@ -169,6 +172,7 @@ func (s *Server) recoverPanics(next http.Handler) http.Handler {
 					panic(v)
 				}
 				s.log.Error("panic", "path", r.URL.Path, "value", v, "stack", string(debug.Stack()))
+				s.recordAPIError(r, v)
 				writeError(w, errorf(http.StatusInternalServerError, "INTERNAL", "Something went wrong on our side. Please try again."))
 			}
 		}()

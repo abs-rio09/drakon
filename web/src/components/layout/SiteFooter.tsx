@@ -17,6 +17,7 @@ const FOOTER_GROUPS = [
       { label: 'Track order', href: '/track' },
       { label: 'Returns and refunds', href: '/policies/returns' },
       { label: 'Contact', href: '/contact' },
+      { label: 'Report a problem', href: '/report' },
     ],
   },
   {

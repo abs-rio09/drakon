@@ -76,6 +76,16 @@ export default function Contact() {
             </dd>
           </div>
           <div className="flex flex-col gap-1 border-b border-line py-4">
+            <dt className="text-body font-medium text-ink-strong">Something did not work</dt>
+            <dd className="text-body text-ink-muted">
+              Tell us on the{' '}
+              <Link to="/report" className={inlineLink}>
+                Report a problem
+              </Link>{' '}
+              page. We read every message.
+            </dd>
+          </div>
+          <div className="flex flex-col gap-1 border-b border-line py-4">
             <dt className="text-body font-medium text-ink-strong">When will you call me?</dt>
             <dd className="text-body text-ink-muted">
               Within {countOf(settings.codConfirmHours, 'hour')} of your order, to confirm it before we ship.

@@ -17,6 +17,7 @@ import NotFound from './pages/NotFound'
 import OrderConfirmation from './pages/OrderConfirmation'
 import { PrivacyPolicy, ReturnsPolicy, TermsPolicy } from './pages/Policy'
 import Product from './pages/Product'
+import ReportProblem from './pages/ReportProblem'
 import Search from './pages/Search'
 import Shop from './pages/Shop'
 import SoldOut from './pages/SoldOut'
@@ -74,6 +75,7 @@ function App() {
           <Route path="track" element={<Later><Track /></Later>} />
           <Route path="about" element={<About />} />
           <Route path="contact" element={<Contact />} />
+          <Route path="report" element={<ReportProblem />} />
           <Route path="policies/returns" element={<ReturnsPolicy />} />
           <Route path="policies/terms" element={<TermsPolicy />} />
           <Route path="policies/privacy" element={<PrivacyPolicy />} />

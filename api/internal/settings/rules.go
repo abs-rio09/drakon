@@ -42,6 +42,10 @@ var Rules = []Rule{
 	{Key: "default_interest_goal", Label: "Interested people wanted before making a coming-soon product", Kind: "int", Min: 1, Max: 100000, Unit: "people"},
 	{Key: "rate_interest_tries", Label: "“I'm interested” sign-ups per IP address", Kind: "int", Min: 1, Max: 1000, Unit: "tries"},
 	{Key: "rate_interest_minutes", Label: "“I'm interested”: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
+	{Key: "rate_report_tries", Label: "“Something wrong?” reports per IP address", Kind: "int", Min: 1, Max: 100, Unit: "tries"},
+	{Key: "rate_report_minutes", Label: "“Something wrong?”: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
+	{Key: "rate_error_tries", Label: "Browser error reports per IP address", Kind: "int", Min: 1, Max: 1000, Unit: "tries"},
+	{Key: "rate_error_minutes", Label: "Browser error reports: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
 }
 
 // RuleFor returns the rule of a key.

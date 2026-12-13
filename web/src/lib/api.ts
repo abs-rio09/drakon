@@ -147,3 +147,11 @@ export const orderStatuses = (orders: { orderNumber: string; token: string }[]) 
 
 export const cancelOrder = (lookup: OrderLookup & { reason?: string }) =>
   apiFetch<{ order: OrderView }>('/api/orders/cancel', { method: 'POST', body: lookup }).then((d) => d.order)
+
+// ---------- Problems ----------
+
+export type ReportTopic = 'order' | 'delivery' | 'product' | 'website' | 'other'
+export type ReportForm = { topic: ReportTopic | ''; message: string; page?: string; contact?: string }
+
+// "Something wrong? Tell us" (POST /api/reports, rate limited per IP).
+export const sendReport = (form: ReportForm) => apiFetch<{ ok: true }>('/api/reports', { method: 'POST', body: form })

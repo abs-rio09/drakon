@@ -616,6 +616,19 @@ type Category struct {
 	IsActive  bool
 }
 
+type CustomerReport struct {
+	ID        int64
+	Topic     string
+	Message   string
+	Page      string
+	Contact   string
+	Device    string
+	Status    string
+	AdminNote string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type DailyStat struct {
 	Day         pgtype.Date
 	Kind        string
@@ -852,4 +865,14 @@ type Setting struct {
 	Value       []byte
 	Description string
 	UpdatedAt   time.Time
+}
+
+type SiteError struct {
+	Day       pgtype.Date
+	Source    string
+	Place     string
+	Message   string
+	Hits      int64
+	FirstSeen time.Time
+	LastSeen  time.Time
 }
