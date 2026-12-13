@@ -32,6 +32,7 @@ var notAudited = map[string]string{
 	"POST /api/admin/confirm":                "marks the session confirmed (admin_sessions); a wrong password goes to admin_login_events",
 	"POST /api/admin/sessions/logout-others": "deletes sessions; recorded in admin_login_events",
 	"POST /api/admin/password":               "changes the admins row (a password hash is never copied into a log)",
+	"POST /api/admin/agent/ask":              "only reads; each question is kept in its own log (agent_runs)",
 }
 
 func noteAudit(t *testing.T, method string, res *http.Response) {
@@ -101,6 +102,7 @@ func TestEveryBusinessTableIsAudited(t *testing.T) {
 		"rate_limits", "goose_db_version", // counters, migration bookkeeping
 		"daily_stats", "interest_milestones", "digest_log", // written by the hourly sweep, never by an admin
 		"site_errors", // counters written by the server and visitors' browsers, never by an admin
+		"agent_runs",  // the AI Advisor's own log of questions and answers
 	}
 	for rows.Next() {
 		var name string

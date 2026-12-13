@@ -477,3 +477,33 @@ export type Problems = {
   reportCounts: Record<ReportStatus, number>
   topicCounts: Record<string, number>
 }
+
+// ---------- AI Advisor (agent.go, migration 00020) ----------
+export type AgentRunStatus = 'OK' | 'FAILED' | 'LIMIT'
+export type AgentRun = {
+  id: number
+  conversationId: string
+  kind: 'chat' | 'brief'
+  deep: boolean
+  model: string
+  question: string
+  answer: string
+  toolsUsed: string[]
+  status: AgentRunStatus
+  error: string
+  promptTokens: number
+  completionTokens: number
+  ms: number
+  createdAt: string
+}
+export type AgentChat = { conversationId: string; question: string; kind: string; createdAt: string }
+export type AgentStatus = {
+  configured: boolean
+  enabled: boolean
+  model: string
+  deepModel: string
+  usedToday: number
+  dailyLimit: number
+  tokensToday: number
+  chats: AgentChat[]
+}

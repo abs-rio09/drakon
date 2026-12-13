@@ -34,8 +34,15 @@ const groups: { title: string; keys: string[]; note?: string }[] = [
       'rate_track_minutes',
       'rate_cancel_tries',
       'rate_cancel_minutes',
+      'rate_interest_tries',
+      'rate_interest_minutes',
+      'rate_report_tries',
+      'rate_report_minutes',
+      'rate_error_tries',
+      'rate_error_minutes',
     ],
   },
+  { title: 'AI Advisor', keys: ['agent_enabled', 'agent_daily_runs', 'agent_model', 'agent_deep_model'], note: 'advisor' },
 ]
 
 // /admin/settings: every business number, with sane limits. The shop
@@ -104,13 +111,24 @@ function SettingsForm({ initial, products }: { initial: SettingRow[]; products: 
                     <input type="checkbox" checked={values[key] === true} onChange={(e) => set(key, e.target.checked)} className="mt-0.5 size-5 accent-ink" />
                     <span>
                       {row.label}
-                      <span className="block text-caption text-ink-subtle">
-                        The amount for each zone is on the{' '}
-                        <Link to="/admin/delivery" className={inlineLink + ' ' + tapArea}>
-                          Delivery
-                        </Link>{' '}
-                        page.
-                      </span>
+                      {g.note === 'delivery' && (
+                        <span className="block text-caption text-ink-subtle">
+                          The amount for each zone is on the{' '}
+                          <Link to="/admin/delivery" className={inlineLink + ' ' + tapArea}>
+                            Delivery
+                          </Link>{' '}
+                          page.
+                        </span>
+                      )}
+                      {g.note === 'advisor' && (
+                        <span className="block text-caption text-ink-subtle">
+                          Ask it questions on the{' '}
+                          <Link to="/admin/advisor" className={inlineLink + ' ' + tapArea}>
+                            AI Advisor
+                          </Link>{' '}
+                          page. It only reads the shop's numbers; it never changes anything.
+                        </span>
+                      )}
                       {f[key] && <span className="block text-caption text-danger-text">{f[key]}</span>}
                     </span>
                   </label>
@@ -128,6 +146,21 @@ function SettingsForm({ initial, products }: { initial: SettingRow[]; products: 
                       ))}
                       {values[key] !== '' && !heroChoices.some((p) => p.slug === values[key]) && <option value={String(values[key])}>{String(values[key])}</option>}
                     </select>
+                  </Field>
+                )
+              }
+              if (row.kind === 'text') {
+                return (
+                  <Field key={key} id={id} label={row.label} error={f[key]} hint={hint}>
+                    <input
+                      id={id}
+                      value={String(values[key])}
+                      maxLength={200}
+                      spellCheck={false}
+                      onChange={(e) => set(key, e.target.value)}
+                      aria-invalid={f[key] ? true : undefined}
+                      className={inputClass}
+                    />
                   </Field>
                 )
               }

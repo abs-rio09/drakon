@@ -4,6 +4,8 @@
 import { ApiError, apiFetch, type ApiInit } from '../../lib/api'
 import type {
   ActivityPage,
+  AgentRun,
+  AgentStatus,
   CustomerReport,
   Problems,
   ReportStatus,
@@ -263,3 +265,11 @@ export const getProblems = (status?: ReportStatus) =>
 
 export const updateReport = (id: number, status: ReportStatus, adminNote: string) =>
   adminFetch<{ report: CustomerReport }>(`/reports/${id}`, { method: 'PUT', body: { status, adminNote } }).then((d) => d.report)
+
+// ---------- AI Advisor ----------
+
+export const getAgent = () => adminFetch<AgentStatus>('/agent')
+export const getAgentChat = (id: string) => adminFetch<{ runs: AgentRun[] }>(`/agent/chats/${encodeURIComponent(id)}`).then((d) => d.runs)
+// Can take up to about a minute and a half on the free model.
+export const askAgent = (conversationId: string, question: string, deep: boolean) =>
+  adminPost<{ run: AgentRun }>('/agent/ask', { conversationId, question, deep }).then((d) => d.run)

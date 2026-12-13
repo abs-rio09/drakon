@@ -40,6 +40,7 @@ export const actionNames: Record<string, string> = {
   'POST /api/admin/delivery/suggestions': 'Added an area suggestion',
   'PUT /api/admin/delivery/suggestions/{id}': 'Edited an area suggestion',
   'PUT /api/admin/reports/{id}': 'Updated a customer report',
+  'POST /api/admin/agent/ask': 'Asked the AI Advisor',
 }
 
 export function actionName(action: string): string {
