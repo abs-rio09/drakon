@@ -376,3 +376,19 @@ export type Insights = {
   cities: InsightsKey[]
   board: BoardRow[]
 }
+
+// GET /api/admin/activity: the audit log (migration 00013), newest first.
+export type ActivityEntry = {
+  id: number
+  at: string
+  requestId: string // the rows of one admin action share it
+  action: string // the route, e.g. "PUT /api/admin/settings"
+  targetTable: string
+  targetId: string
+  targetLabel: string
+  op: 'INSERT' | 'UPDATE' | 'DELETE'
+  before: Record<string, unknown> | null // only the changed columns (whole row for DELETE)
+  after: Record<string, unknown> | null // only the changed columns (whole row for INSERT)
+}
+
+export type ActivityPage = { entries: ActivityEntry[]; nextBefore: number }

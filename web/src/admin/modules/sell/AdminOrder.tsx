@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { ActivityList } from '../../core/ActivityList'
 import { AdminPanel, StatusBadge } from '../../core/adminUi'
 import { BanIcon } from '../../../components/icons'
 import { inputClass, textareaClass } from '../../../components/ui/Field'
@@ -83,6 +84,9 @@ function OrderView({ answer, onChange }: { answer: AdminOrderAnswer; onChange: C
         <div className="flex flex-col gap-6">
           <HistoryPanel steps={o.timeline} cancelsAt={o.status === 'PENDING' ? o.cancelsAt : null} />
           <NotePanel order={o} onChange={onChange} />
+          <AdminPanel id="changes-h" title="All changes" aside="Every admin edit, with the old and new value">
+            <ActivityList filter={{ order: o.orderNumber }} watch={answer} empty="No admin changes yet." />
+          </AdminPanel>
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/auth"
 	"github.com/abs-rio09/drakon/api/internal/db"
 	"github.com/abs-rio09/drakon/api/internal/jobs"
@@ -31,7 +32,9 @@ func startOfDay(t time.Time) time.Time {
 func (s *Server) runSweep(r *http.Request) {
 	sw := jobs.NewSweeper(s.pool, s.log)
 	sw.Now = s.now // the same clock as the request (tests move it)
-	if _, err := sw.RunOnce(r.Context()); err != nil && r.Context().Err() == nil {
+	// The sweep's cancels are the shop's rule, not the admin's change: they
+	// stay out of the audit log (they are in each order's own history).
+	if _, err := sw.RunOnce(audit.WithoutActor(r.Context())); err != nil && r.Context().Err() == nil {
 		s.log.Error("sweep failed", "err", err)
 	}
 }
