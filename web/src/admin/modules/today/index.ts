@@ -1,2 +1,2 @@
-// Today: what needs you now. The Dashboard stays here until the Today inbox (plan phase A4).
-export { default as AdminDashboard } from './AdminDashboard'
+// Today: what needs you now (admin plan A4). The inbox replaced the Dashboard.
+export { default as AdminToday } from './AdminToday'

@@ -303,6 +303,16 @@ curl -s -b $J $A/dashboard
 #  "deliveredLast7Days":{"orders":0,"totalPaisa":0},"currency":"BDT"}
 ```
 "Today" starts at midnight Bangladesh time. Sales = DELIVERED orders, by their delivery time.
+The admin menu badge uses it.
+
+#### `GET /api/admin/today` (the Today inbox)
+```zsh
+curl -s -b $J $A/today
+# {"numbers":{...the dashboard above...},"firstCancelsAt":"2026-12-13T19:00:00Z","codConfirmHours":48,
+#  "goalsReached":[{"id":3,"name":"Metal keyring","interested":104,"goal":100}],"comingSoon":3,
+#  "lowStock":{"variants":[...as /products/low-stock...],"threshold":5}}
+```
+One request for the admin home page. `firstCancelsAt` is when the oldest PENDING order cancels itself (`null` when none). The web turns these facts into the inbox lines (`web/src/admin/modules/today/inbox.ts`).
 
 #### `GET /api/admin/reports/summary?from=&to=`
 The simple sales numbers. `from` and `to` are Bangladesh calendar days like `2026-11-01`, both included, at most 366 days; no dates = the last 30 days. Bad dates: `400 BAD_QUERY`.

@@ -20,6 +20,16 @@ export type Dashboard = {
   currency: string
 }
 
+// GET /api/admin/today: the facts behind the Today inbox (modules/today/inbox.ts).
+export type Today = {
+  numbers: Dashboard
+  firstCancelsAt: string | null // when the oldest unconfirmed order cancels itself
+  codConfirmHours: number
+  goalsReached: { id: number; name: string; interested: number; goal: number }[]
+  comingSoon: number
+  lowStock: LowStock
+}
+
 // GET /api/admin/products/low-stock
 export type LowStock = {
   threshold: number

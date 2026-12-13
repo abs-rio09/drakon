@@ -12,6 +12,7 @@ func (s *Server) adminRoutes() []adminRoute {
 
 		// Orders (admin_orders.go)
 		{"GET", "/api/admin/dashboard", s.handleAdminDashboard},
+		{"GET", "/api/admin/today", s.handleAdminToday},
 		{"GET", "/api/admin/orders", s.handleAdminOrders},
 		{"GET", "/api/admin/orders/call-list", s.handleAdminCallList},
 		{"GET", "/api/admin/orders/{number}", s.handleAdminOrder},

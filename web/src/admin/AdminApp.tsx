@@ -15,7 +15,7 @@ const launch = () => import('./modules/launch')
 const insights = () => import('./modules/insights')
 const setup = () => import('./modules/setup')
 
-const AdminDashboard = lazy(() => today().then((m) => ({ default: m.AdminDashboard })))
+const AdminToday = lazy(() => today().then((m) => ({ default: m.AdminToday })))
 const AdminLaunch = lazy(() => launch().then((m) => ({ default: m.AdminLaunch })))
 const AdminLaunchProduct = lazy(() => launch().then((m) => ({ default: m.AdminLaunchProduct })))
 const AdminOrders = lazy(() => sell().then((m) => ({ default: m.AdminOrders })))
@@ -42,7 +42,7 @@ export default function AdminApp() {
         <Route element={<RequireAdmin />}>
           <Route path="orders/:number/slip" element={<AdminPackingSlip />} />
           <Route element={<AdminLayout />}>
-            <Route index element={<AdminDashboard />} />
+            <Route index element={<AdminToday />} />
             <Route path="launch" element={<AdminLaunch />} />
             <Route path="launch/:id" element={<AdminLaunchProduct />} />
             <Route path="orders" element={<AdminOrders />} />

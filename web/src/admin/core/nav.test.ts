@@ -18,7 +18,7 @@ test('the phone bottom bar has 4 items, so "More" makes 5', () => {
 
 test('the right item lights up', () => {
   const lit = (path: string, search = '') => activeItem(path, search)?.label
-  assert.equal(lit('/admin'), 'Dashboard')
+  assert.equal(lit('/admin'), 'Today')
   assert.equal(lit('/admin/orders'), 'Orders')
   assert.equal(lit('/admin/orders/DK-1042'), 'Orders')
   assert.equal(lit('/admin/products'), 'Products')

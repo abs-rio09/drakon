@@ -4,35 +4,80 @@ import { AdminPanel, StatTile } from '../../core/adminUi'
 import { PhoneIcon } from '../../../components/icons'
 import { Loaded } from '../../../components/ui/LoadState'
 import { button, tapArea } from '../../../components/ui/styles'
-import { getCallList, getDashboard, getLowStock } from '../../core/adminApi'
+import { getCallList, getToday } from '../../core/adminApi'
 import { useAutoRefresh } from '../../core/useAutoRefresh'
 import { formatPhone, telHref, timeLeft } from '../../core/format'
 import type { CallListRow, Dashboard, LowStock } from '../../core/types'
+import { inboxItems, type InboxItem } from './inbox'
 import { formatTaka } from '../../../lib/money'
 import { useApi } from '../../../lib/useApi'
 import { countOf } from '../../../lib/text'
 
-// /admin: today's call list first (the daily work), then the numbers.
-export default function AdminDashboard() {
-  const dashboard = useApi('admin:dashboard', getDashboard)
+// /admin: the Today inbox (admin plan A4). What needs you now, hot lines
+// first; then today's call list, the numbers and what is running low.
+export default function AdminToday() {
+  const today = useApi('admin:today', getToday)
   const calls = useApi('admin:call-list', getCallList)
-  const lowStock = useApi('admin:low-stock', getLowStock)
   // New orders and the time left to call stay current while the page is open.
   useAutoRefresh(() => {
+    today.refresh()
     calls.refresh()
-    dashboard.refresh()
-    lowStock.refresh()
   }, 60_000)
 
   return (
     <>
-      <AdminPageHeader title="Dashboard" intro="Today’s calls first. The oldest order waits the longest." />
+      <AdminPageHeader title="Today" intro="What needs you now, the most urgent first." />
       <div className="flex flex-col gap-8">
+        <Loaded state={today}>{(data) => <Inbox items={inboxItems(data)} />}</Loaded>
         <Loaded state={calls}>{(data) => <CallList rows={data.orders} hours={data.codConfirmHours} />}</Loaded>
-        <Loaded state={dashboard}>{(data) => <Numbers d={data} />}</Loaded>
-        <Loaded state={lowStock}>{(data) => <LowStockList data={data} />}</Loaded>
+        {today.data && <Numbers d={today.data.numbers} />}
+        {today.data && <LowStockList data={today.data.lowStock} />}
       </div>
     </>
+  )
+}
+
+function Inbox({ items }: { items: InboxItem[] }) {
+  return (
+    <AdminPanel id="inbox-h" title="Needs you">
+      {items.length === 0 ? (
+        <p className="text-body text-ink-muted">Nothing needs you right now.</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line">
+          {items.map((i) => {
+            const body = (
+              <>
+                <span
+                  aria-hidden="true"
+                  className={'mt-2 size-2 shrink-0 rounded-full ' + (i.hot ? 'bg-accent-text' : 'bg-ink-subtle')}
+                />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-body text-ink-strong underline-offset-4 group-hover:underline">
+                    {i.hot && <span className="sr-only">Urgent: </span>}
+                    {i.title}
+                  </span>
+                  <span className="text-caption text-ink-subtle">{i.detail}</span>
+                </span>
+              </>
+            )
+            const cls = 'group flex min-h-11 items-start gap-3 py-3'
+            return (
+              <li key={i.key}>
+                {i.to.startsWith('#') ? (
+                  <a href={i.to} className={cls}>
+                    {body}
+                  </a>
+                ) : (
+                  <Link to={i.to} className={cls}>
+                    {body}
+                  </Link>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </AdminPanel>
   )
 }
 
