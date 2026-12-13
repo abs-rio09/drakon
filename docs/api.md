@@ -300,9 +300,14 @@ The auto-cancel sweep runs before every order read or change, so an order past `
 curl -s -b $J $A/dashboard
 # {"counts":{"CANCELLED":1,"CONFIRMED":0,"DELIVERED":0,"PENDING":2,"SHIPPED":0},
 #  "placedToday":{"orders":2,"totalPaisa":82000},"deliveredToday":{"orders":0,"totalPaisa":0},
-#  "deliveredLast7Days":{"orders":0,"totalPaisa":0},"currency":"BDT"}
+#  "deliveredLast7Days":{"orders":0,"totalPaisa":0},"currency":"BDT",
+#  "milestones":[{"productId":3,"name":"Flame keyring","slug":"flame-keyring","goal":100,
+#                 "percent":50,"interested":51,"reachedAt":"2026-12-13T04:00:00Z"}]}
 ```
 "Today" starts at midnight Bangladesh time. Sales = DELIVERED orders, by their delivery time.
+`milestones`: Coming soon products that passed 25/50/75/100 % of their interest goal in the last 14 days, newest
+first; one line per product and sweep run (the highest percent). The hourly sweep writes them to
+`interest_milestones` (migration 00015), once per product, goal and percent.
 
 #### `GET /api/admin/insights?days=7|30|90`
 The Business page. Visits come from `daily_stats` (copied hourly from Cloudflare Analytics Engine by the sweep,

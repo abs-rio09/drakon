@@ -18,6 +18,18 @@ export type Dashboard = {
   deliveredToday: MoneyCount
   deliveredLast7Days: MoneyCount
   currency: string
+  milestones: Milestone[] // last 14 days, newest first
+}
+
+// A Coming soon product passed 25/50/75/100 % of its interest goal (found by the hourly sweep).
+export type Milestone = {
+  productId: number
+  name: string
+  slug: string
+  goal: number
+  percent: number
+  interested: number
+  reachedAt: string
 }
 
 // GET /api/admin/products/low-stock

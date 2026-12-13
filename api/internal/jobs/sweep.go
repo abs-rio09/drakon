@@ -5,6 +5,8 @@
 //   - dead admin sessions (expired or idle too long) are deleted
 //   - visit counts for yesterday and today are copied from Cloudflare into
 //     daily_stats (internal/visits), when the Analytics settings are set
+//   - Coming soon products that reached 25/50/75/100 % of their interest
+//     goal get a row in interest_milestones (shown on the admin Today page)
 //
 // The free Render server sleeps when nobody visits, so instead of a fixed
 // clock time the sweep runs when the server starts and then every 10
@@ -60,6 +62,7 @@ type Result struct {
 	Archived        int // products moved to ARCHIVED
 	SessionsRemoved int // dead admin sessions deleted
 	VisitRows       int // daily_stats rows written by the visit rollup
+	Milestones      int // new interest_milestones rows
 }
 
 // RunOnce does one full sweep. A step that fails does not stop the others:
@@ -144,6 +147,16 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 			failed = append(failed, err)
 		}
 	}
+
+	// 5. Interest milestones: one row the first time a product passes
+	//    25/50/75/100 % of its goal.
+	reached, err := q.RecordInterestMilestones(ctx, db.RecordInterestMilestonesParams{
+		At: now, DefaultGoal: int32(set.DefaultInterestGoal),
+	})
+	res.Milestones = len(reached)
+	if err != nil {
+		failed = append(failed, fmt.Errorf("interest milestones: %w", err))
+	}
 	return res, errors.Join(failed...)
 }
 
@@ -174,7 +187,7 @@ func (s *Sweeper) runAndLog(ctx context.Context) {
 		}
 		return
 	}
-	if res.Cancelled > 0 || res.Archived > 0 || res.SessionsRemoved > 0 {
-		s.log.Info("sweep", "auto_cancelled", res.Cancelled, "archived", res.Archived, "sessions_removed", res.SessionsRemoved)
+	if res.Cancelled > 0 || res.Archived > 0 || res.SessionsRemoved > 0 || res.Milestones > 0 {
+		s.log.Info("sweep", "auto_cancelled", res.Cancelled, "archived", res.Archived, "sessions_removed", res.SessionsRemoved, "milestones", res.Milestones)
 	}
 }

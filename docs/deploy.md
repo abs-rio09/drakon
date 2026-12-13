@@ -287,7 +287,7 @@ a read-only Cloudflare token:
    nothing else. Account resources: your account. Create, and copy the token once.
 2. Render → the API service → Environment: add `ANALYTICS_ACCOUNT_ID` (Workers & Pages
    overview, right side) and `ANALYTICS_API_TOKEN` (the token). Save: Render restarts.
-3. Run migration `00014_daily_stats.sql` on Neon **before** the merge that adds it,
+3. Run migrations `00014_daily_stats.sql` and `00015_interest_milestones.sql` on Neon **before** the merge that adds them,
    like 00011/00012.
 
 Without the two variables everything still works; the Business page then shows

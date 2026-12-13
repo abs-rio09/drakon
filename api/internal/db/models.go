@@ -622,6 +622,14 @@ type DeliveryZone struct {
 	IsActive      bool
 }
 
+type InterestMilestone struct {
+	ProductID  int64
+	Goal       int32
+	Percent    int32
+	Interested int32
+	ReachedAt  time.Time
+}
+
 type InventoryMovement struct {
 	ID        int64
 	VariantID int64

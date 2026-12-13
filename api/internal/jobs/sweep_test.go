@@ -417,3 +417,64 @@ func TestSweepCopiesVisitCounts(t *testing.T) {
 		t.Fatalf("want the Cloudflare error, got %v", err)
 	}
 }
+
+func TestSweepRecordsInterestMilestones(t *testing.T) {
+	s := setup(t)
+	ctx := context.Background()
+	slug := "midnight-circuit-desk-drone"
+	exec(t, "UPDATE products SET status = 'COMING_SOON', interest_goal = 8 WHERE slug = $1", slug)
+	interested := 0
+	tap := func(n int) {
+		for range n {
+			interested++
+			exec(t, "INSERT INTO product_interests (product_id, visitor_key) SELECT id, $2 FROM products WHERE slug = $1",
+				slug, fmt.Sprintf("visitor-key-%08d", interested))
+		}
+	}
+	milestones := func() string {
+		return queryString(t, `SELECT COALESCE(string_agg(goal || ':' || percent, ',' ORDER BY goal, percent), '')
+			FROM interest_milestones`)
+	}
+
+	tap(1) // 1 of 8 = 12 %: nothing yet
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 0 {
+		t.Fatalf("1 of 8: %+v %v", res, err)
+	}
+	tap(3) // 4 of 8 = 50 %: 25 and 50 at once
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 2 {
+		t.Fatalf("4 of 8: %+v %v", res, err)
+	}
+	// Again with nothing new: written once only.
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 0 {
+		t.Fatalf("second run: %+v %v", res, err)
+	}
+	tap(4) // 8 of 8: 75 and 100
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 2 {
+		t.Fatalf("8 of 8: %+v %v", res, err)
+	}
+	if got := milestones(); got != "8:25,8:50,8:75,8:100" {
+		t.Fatalf("milestones = %q", got)
+	}
+
+	// The owner raises the goal to 16: 8 of 16 = 50 % of the new goal.
+	exec(t, "UPDATE products SET interest_goal = 16 WHERE slug = $1", slug)
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 2 {
+		t.Fatalf("new goal: %+v %v", res, err)
+	}
+	// No own goal: the default_interest_goal setting (100 in the migrations).
+	exec(t, "UPDATE products SET interest_goal = NULL WHERE slug = $1", slug)
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 0 {
+		t.Fatalf("default goal: %+v %v", res, err)
+	}
+	// Only Coming soon products count.
+	exec(t, "UPDATE products SET status = 'ACTIVE', interest_goal = 1 WHERE slug = $1", slug)
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 0 {
+		t.Fatalf("active product: %+v %v", res, err)
+	}
+	if got := milestones(); got != "8:25,8:50,8:75,8:100,16:25,16:50" {
+		t.Fatalf("milestones = %q", got)
+	}
+	if n := queryInt(t, "SELECT count(*) FROM interest_milestones WHERE reached_at = $1", now); n != 6 {
+		t.Fatalf("reached_at not the sweep clock: %d", n)
+	}
+}
