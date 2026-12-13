@@ -1,9 +1,10 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useSite } from '../../features/site/SiteContext'
 import { getProduct } from '../../lib/api'
 import { isArchived, isComingSoon, metaLine, priceLabel, stockFact } from '../../lib/catalog'
-import type { Product } from '../../lib/types'
+import type { Interest, Product } from '../../lib/types'
+import { InterestButton } from '../interest/InterestButton'
 import { prefetchApi } from '../../lib/useApi'
 import { ComingSoonBadge, SoldOutBadge } from './Badge'
 import { GalleryLabel } from './GalleryLabel'
@@ -18,8 +19,12 @@ export type ProductLinkState = { photo?: { src: string; thumb?: string } }
 
 // The product tile in every grid. No box: the photo, then a flat gallery label.
 // See docs/design/components/ProductCard/README.md
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product: given }: { product: Product }) {
   const { settings } = useSite()
+  // The newest count after this visitor taps "I'm interested" on the card.
+  const [counted, setCounted] = useState<Interest | null>(null)
+  const product = counted ? { ...given, interest: counted } : given
+  const comingSoon = isComingSoon(product)
   const href = `/product/${product.slug}`
   const soldOut = isArchived(product)
   const cover = product.images[0]
@@ -42,7 +47,7 @@ export function ProductCard({ product }: { product: Product }) {
             shareName={productPhotoName(product.slug)}
           />
         </Link>
-        {soldOut ? <SoldOutBadge /> : isComingSoon(product) ? <ComingSoonBadge /> : <QuickAdd product={product} />}
+        {soldOut ? <SoldOutBadge /> : comingSoon ? <ComingSoonBadge /> : <QuickAdd product={product} />}
       </div>
       <GalleryLabel
         name={
@@ -61,6 +66,7 @@ export function ProductCard({ product }: { product: Product }) {
         fact={stockFact(product, settings)}
         soldOut={soldOut}
       />
+      {comingSoon && <InterestButton product={product} onCounted={setCounted} />}
     </article>
   )
 }

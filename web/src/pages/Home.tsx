@@ -7,106 +7,78 @@ import { PageMeta } from '../components/ui/PageMeta'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { button, container, secondaryButton, textLink } from '../components/ui/styles'
 import { useSite } from '../features/site/SiteContext'
-import { getCategories, getFeatured, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
-import { metaLine, priceLabel, stockFact } from '../lib/catalog'
+import { getCategories, getComingSoon, getFeatured, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
 import { deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import { useApi } from '../lib/useApi'
 import { countOf } from '../lib/text'
 import { ComingSoonSection } from './ComingSoon'
 
-// Home page, laid out from docs/design/screens/Main.dc.html
+// Home page, laid out from docs/design/screens/Main.dc.html.
+// Launch order: what is coming first (demos with "I'm interested"), then
+// what is on sale and how ordering works, and the motto and story last.
 export default function Home() {
   return (
     <>
       <PageMeta title="Drakon: made once, never again" />
       <Hero />
-      <Facts />
       <ComingSoonSection className={sectionPadding} />
       <CurrentDrop />
-      <BrandStory />
+      <Facts />
       <Collections />
       <ArchivePreview />
+      <AboutDrakon />
     </>
   )
 }
 
 const sectionPadding = 'py-20 sm:py-24 lg:py-32'
 
+// The launch hero: short, so the coming-soon products show right below it.
+// The photo appears only on wide screens, behind the text; on phones and
+// tablets it would push the products a whole screen down.
 function Hero() {
-  const { settings } = useSite()
-  const featured = useApi('featured', getFeatured)
-  // The label appears when the data arrives; the photo and headline do not wait.
-  const product = featured.data?.hero
+  const soon = useApi('coming-soon', getComingSoon)
+  // No demo to show: send people to the shop instead of an empty section.
+  const noDemos = soon.status === 'ready' && soon.data.length === 0
 
   return (
-    // The hero slides up under the sticky header (72px bar + 1px line), so the
-    // photo starts at the very top and the header sits over it.
+    // On wide screens the hero slides up under the sticky header (72px bar +
+    // 1px line), so the photo starts at the very top and the header sits over it.
     <section
       aria-labelledby="hero-title"
-      className="relative -mt-[73px] flex flex-col xl:min-h-200 xl:flex-row xl:items-center"
+      className="relative flex flex-col xl:-mt-[73px] xl:min-h-200 xl:flex-row xl:items-center"
     >
-      {/* Photo: full-bleed behind the text on wide screens, on top on smaller ones */}
-      <div className="relative aspect-[4/5] overflow-hidden md:aspect-video xl:absolute xl:inset-0 xl:aspect-auto">
-        <picture>
-          <source media="(min-width: 768px)" srcSet="/img/hero-wide.webp" width={1680} height={880} />
-          <img
-            src="/img/hero-tall.webp"
-            width={900}
-            height={1125}
-            fetchPriority="high"
-            decoding="async"
-            alt="Dragon Flame playcards fanned on dark slate beside their box, lit by one warm light"
-            className="size-full object-cover object-center motion-safe:animate-hero-in xl:object-right"
-          />
-        </picture>
-        {/* Darkens the left side so the headline reads, and fades into the page at the bottom */}
+      {/* A CSS background, set only from xl up, so phones never download it */}
+      <div aria-hidden="true" className="absolute inset-0 hidden overflow-hidden xl:block">
+        <div className="size-full bg-cover bg-right motion-safe:animate-hero-in xl:bg-[url('/img/hero-wide.webp')]" />
+        {/* Darkens the left side so the headline reads */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 hidden bg-linear-to-r from-surface/90 via-surface/55 via-30% to-transparent to-56% xl:block"
+          className="absolute inset-0 bg-linear-to-r from-surface/90 via-surface/55 via-30% to-transparent to-56%"
         />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-linear-to-b from-surface/60 via-transparent via-22% to-surface xl:from-transparent xl:via-transparent xl:via-72%"
-        />
+        <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-transparent via-transparent via-72% to-surface" />
       </div>
 
-      {/* Gallery label for the product in the photo */}
-      {product && (
-        <Link
-          to={`/product/${product.slug}`}
-          aria-label={`${product.name}, ${priceLabel(product)}, ${stockFact(product, settings)}`}
-          className="relative z-10 mx-4 -mt-12 flex flex-col gap-3 self-stretch rounded-2xl border border-line bg-surface-glass p-4 shadow-label backdrop-blur-xl transition-colors duration-fast ease-out-drakon hover:border-line-strong motion-safe:animate-rise motion-safe:[animation-delay:480ms] sm:mx-6 md:-mt-14 md:w-64 md:self-end xl:absolute xl:right-[max(32px,calc((100%-1280px)/2+32px))] xl:bottom-6 xl:mx-0 xl:mt-0"
-        >
-          <span className="flex flex-col gap-1">
-            <span className="text-body font-medium text-ink-strong">{product.name}</span>
-            <span className="text-caption text-ink-muted">{metaLine(product)}</span>
-          </span>
-          <span className="flex items-baseline justify-between gap-3 border-t border-line pt-3">
-            <span className="text-price text-ink-strong tabular-nums">{priceLabel(product)}</span>
-            <span className="text-figure text-ink-muted tabular-nums">{stockFact(product, settings)}</span>
-          </span>
-        </Link>
-      )}
-
-      <div className={container + ' relative z-10 xl:order-first'}>
-        <div className="flex max-w-135 flex-col items-start gap-8 pt-8 pb-6 xl:pt-20 xl:pb-0 [&>*]:motion-safe:animate-rise [&>*:nth-child(2)]:[animation-delay:120ms] [&>*:nth-child(3)]:[animation-delay:240ms] [&>*:nth-child(4)]:[animation-delay:360ms]">
+      <div className={container + ' relative z-10'}>
+        <div className="flex max-w-135 flex-col items-start gap-8 pt-16 pb-4 sm:pt-24 xl:pt-20 xl:pb-0 [&>*]:motion-safe:animate-rise [&>*:nth-child(2)]:[animation-delay:120ms] [&>*:nth-child(3)]:[animation-delay:240ms] [&>*:nth-child(4)]:[animation-delay:360ms]">
           <h1 id="hero-title" className="flex flex-col text-display-sm text-ink-strong md:text-display-md lg:text-display">
-            <span>Made once.</span>
-            <span>Never again.</span>
+            <span>First drop.</span>
+            <span>Coming soon.</span>
           </h1>
           <p className="max-w-115 text-body-lg text-ink-muted">
-            Limited playcards, sports toys, tech toys and clothes for people who come alive at night. Each product is one
-            run. When it sells out, it goes to the archive for good.
+            Playcards, sports toys, tech toys and clothes for people who come alive at night. Tap “I’m interested” on the
+            pieces you want: when enough people want one, we make it.
           </p>
-          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 pt-1">
+          {noDemos ? (
             <Link to="/shop" className={button('primary', 'hero')}>
               Shop the drop
             </Link>
-            <Link to="/sold-out" className={textLink + ' text-body font-medium text-ink'}>
-              See the archive
-            </Link>
-          </div>
+          ) : (
+            <a href="#coming-soon" className={button('primary', 'hero')}>
+              See what’s coming
+            </a>
+          )}
           <span className="text-caption text-ink-subtle">Cash on Delivery across Bangladesh</span>
         </div>
       </div>
@@ -176,38 +148,46 @@ function CurrentDrop() {
   )
 }
 
-function BrandStory() {
+// The motto and the story, at the end of the page: the launch comes first.
+function AboutDrakon() {
   return (
-    <section aria-labelledby="story-title" className="border-y border-line">
-      <div
-        className={
-          container + ' grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-20 ' + sectionPadding
-        }
-      >
-        <div className="flex flex-col gap-6">
-          <h2 id="story-title" className="text-label text-ink-muted">
-            Why Drakon
-          </h2>
-          <blockquote
-            lang="bn"
-            className="font-bengali text-heading-3 leading-[1.75] font-medium text-ink-strong sm:text-heading-2 sm:leading-[1.6]"
-          >
-            রাত গভীর হলে যেসব মানুষ জেগে থেকে পৃথিবীর মানুষের জন্য অনেক কিছু করার চেষ্টা করে, তাদের জন্য আমাদের পক্ষ থেকে এই
-            উপহার।
-          </blockquote>
-        </div>
-        <div className="flex flex-col gap-4 lg:pb-2">
-          <p className="text-body-lg text-ink">
-            When the night gets deep, some people stay awake and keep working for everyone else. Drakon is our gift to
-            them.
-          </p>
-          <p className="text-body text-ink-muted">
-            The name comes from "dark". It is for night workers, dream chasers, gamers, coders, creative minds and the
-            quiet people who work hard while others sleep.
-          </p>
-          <Link to="/about" className={textLink + ' self-start text-label text-ink-muted'}>
-            Our story
-          </Link>
+    <section aria-labelledby="about-title" className="border-t border-line">
+      <div className={container + ' flex flex-col gap-14 ' + sectionPadding}>
+        <h2 id="about-title" className="text-label text-ink-muted">
+          About Drakon
+        </h2>
+        <div className="grid gap-14 lg:grid-cols-2 lg:gap-20">
+          <div className="flex flex-col gap-6">
+            <h3 className="text-label text-ink-subtle">Our motto</h3>
+            <p className="flex flex-col text-heading-2 text-ink-strong sm:text-heading-1">
+              <span>Made once.</span>
+              <span>Never again.</span>
+            </p>
+            <p className="max-w-115 text-body-lg text-ink-muted">
+              Each product is one run. When it sells out, it goes to the archive for good.
+            </p>
+          </div>
+          <div className="flex flex-col gap-6">
+            <h3 className="text-label text-ink-subtle">Our story</h3>
+            <blockquote
+              lang="bn"
+              className="font-bengali text-heading-3 leading-[1.75] font-medium text-ink-strong"
+            >
+              রাত গভীর হলে যেসব মানুষ জেগে থেকে পৃথিবীর মানুষের জন্য অনেক কিছু করার চেষ্টা করে, তাদের জন্য আমাদের পক্ষ থেকে এই
+              উপহার।
+            </blockquote>
+            <p className="text-body-lg text-ink">
+              When the night gets deep, some people stay awake and keep working for everyone else. Drakon is our gift to
+              them.
+            </p>
+            <p className="text-body text-ink-muted">
+              The name comes from "dark". It is for night workers, dream chasers, gamers, coders, creative minds and the
+              quiet people who work hard while others sleep.
+            </p>
+            <Link to="/about" className={textLink + ' self-start text-label text-ink-muted'}>
+              Read our full story
+            </Link>
+          </div>
         </div>
       </div>
     </section>
