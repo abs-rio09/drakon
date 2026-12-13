@@ -11,10 +11,13 @@ import { AdminProvider } from './core/AdminProvider'
 const today = () => import('./modules/today')
 const sell = () => import('./modules/sell')
 const catalog = () => import('./modules/catalog')
+const launch = () => import('./modules/launch')
 const insights = () => import('./modules/insights')
 const setup = () => import('./modules/setup')
 
 const AdminDashboard = lazy(() => today().then((m) => ({ default: m.AdminDashboard })))
+const AdminLaunch = lazy(() => launch().then((m) => ({ default: m.AdminLaunch })))
+const AdminLaunchProduct = lazy(() => launch().then((m) => ({ default: m.AdminLaunchProduct })))
 const AdminOrders = lazy(() => sell().then((m) => ({ default: m.AdminOrders })))
 const AdminOrder = lazy(() => sell().then((m) => ({ default: m.AdminOrder })))
 const AdminPackingSlip = lazy(() => sell().then((m) => ({ default: m.AdminPackingSlip })))
@@ -40,6 +43,8 @@ export default function AdminApp() {
           <Route path="orders/:number/slip" element={<AdminPackingSlip />} />
           <Route element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
+            <Route path="launch" element={<AdminLaunch />} />
+            <Route path="launch/:id" element={<AdminLaunchProduct />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="orders/:number" element={<AdminOrder />} />
             <Route path="products" element={<AdminProducts />} />

@@ -12,6 +12,8 @@ import type {
   AdminProductRow,
   ImageInput,
   InterestList,
+  LaunchRace,
+  BatchLine,
   ProductInput,
   ProductStatus,
   ReturnInput,
@@ -128,7 +130,18 @@ export const publishProduct = (id: number, prices: { variantId: number; pricePai
   product(adminPost(`/products/${id}/publish`, { prices }))
 export const showComingSoon = (id: number) => product(adminPost(`/products/${id}/coming-soon`))
 export const hideComingSoon = (id: number) => product(adminPost(`/products/${id}/hide`))
-export const getInterests = (id: number) => adminFetch<InterestList>(`/products/${id}/interests`)
+export const getInterests = (id: number, district: string | null = null) =>
+  adminFetch<InterestList>(`/products/${id}/interests` + districtQuery(district))
+// The interest list as a CSV file: a plain link (the browser downloads it
+// with the session cookie), so it is a URL, not a fetch.
+export const interestsCsvUrl = (id: number, district: string | null = null) =>
+  `/api/admin/products/${id}/interests.csv` + districtQuery(district)
+// null = every district; '' (people who left it empty) travels as "-".
+function districtQuery(district: string | null) {
+  return district === null ? '' : `?district=${encodeURIComponent(district === '' ? '-' : district)}`
+}
+export const getLaunch = () => adminFetch<LaunchRace>('/launch')
+export const startBatch = (id: number, lines: BatchLine[]) => product(adminPost(`/products/${id}/start-batch`, { lines }))
 export const setInterestGoal = (id: number, goal: number | null) =>
   adminFetch<InterestList>(`/products/${id}/interest-goal`, { method: 'PUT', body: { goal } })
 export const archiveProduct = (id: number, reason: string) => product(adminPost(`/products/${id}/archive`, { reason }))

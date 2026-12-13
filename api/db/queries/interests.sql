@@ -19,11 +19,35 @@ GROUP BY product_id;
 
 -- name: ListInterestsForProduct :many
 -- Admin: newest first. The email is shown only to the admin, never public.
+-- district is optional (NULL = every district; '' = people who left it empty).
 SELECT id, name, district, email, created_at
 FROM product_interests
-WHERE product_id = $1
+WHERE product_id = sqlc.arg('product_id')
+  AND (sqlc.narg('district')::text IS NULL OR district = sqlc.narg('district'))
 ORDER BY created_at DESC, id DESC
-LIMIT sqlc.arg('limit');
+LIMIT sqlc.arg('max_rows');
+
+-- name: CountInterestDistricts :many
+-- Admin: how many sign-ups per district, most first ('' = not given).
+SELECT district, count(*)::int AS interested
+FROM product_interests
+WHERE product_id = $1
+GROUP BY district
+ORDER BY interested DESC, district;
+
+-- name: ListLaunchRace :many
+-- Admin Launch page: every coming-soon product with its sign-ups, the
+-- sign-ups since `since` (for the pace), its price range and stock.
+-- The Go side sorts by how close each one is to its goal.
+SELECT p.id, p.slug, p.name, p.interest_goal, p.is_limited,
+       COALESCE((SELECT i.thumb_url FROM product_images i WHERE i.product_id = p.id ORDER BY i.sort_order, i.id LIMIT 1), '')::text AS thumb,
+       COALESCE((SELECT min(v.price_paisa) FROM product_variants v WHERE v.product_id = p.id AND v.is_active), 0)::bigint AS min_price_paisa,
+       COALESCE((SELECT max(v.price_paisa) FROM product_variants v WHERE v.product_id = p.id AND v.is_active), 0)::bigint AS max_price_paisa,
+       (SELECT count(*) FROM product_interests x WHERE x.product_id = p.id)::int AS interested,
+       (SELECT count(*) FROM product_interests x WHERE x.product_id = p.id AND x.created_at >= sqlc.arg('since'))::int AS recent
+FROM products p
+WHERE p.status = 'COMING_SOON'
+ORDER BY p.id;
 
 -- name: SetInterestGoal :exec
 UPDATE products SET interest_goal = sqlc.narg('goal'), updated_at = sqlc.arg('at')

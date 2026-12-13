@@ -35,6 +35,10 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"POST", "/api/admin/products/{id}/hide", s.handleAdminHideComingSoon},
 		{"GET", "/api/admin/products/{id}/interests", s.handleAdminInterests},
 		{"PUT", "/api/admin/products/{id}/interest-goal", s.handleAdminInterestGoal},
+		// Launch module (admin_launch.go): race, CSV export, start a batch.
+		{"GET", "/api/admin/launch", s.handleAdminLaunch},
+		{"GET", "/api/admin/products/{id}/interests.csv", s.handleAdminInterestsCSV},
+		{"POST", "/api/admin/products/{id}/start-batch", s.handleAdminStartBatch},
 		{"POST", "/api/admin/products/{id}/archive", s.handleAdminArchive},
 		{"POST", "/api/admin/products/{id}/reactivate", s.handleAdminReactivate},
 		{"POST", "/api/admin/products/{id}/variants", s.handleAdminAddVariant},

@@ -396,7 +396,12 @@ func (s *Server) handleAdminInterests(w http.ResponseWriter, r *http.Request, _ 
 	if err != nil {
 		return asAPIError(products.NotFoundAsProduct(err))
 	}
-	rows, err := s.q.ListInterestsForProduct(r.Context(), db.ListInterestsForProductParams{ProductID: id, Limit: maxInterestsListed})
+	district := districtFilter(r)
+	rows, err := s.q.ListInterestsForProduct(r.Context(), db.ListInterestsForProductParams{ProductID: id, District: district, MaxRows: maxInterestsListed})
+	if err != nil {
+		return err
+	}
+	districts, err := s.q.CountInterestDistricts(r.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -429,6 +434,7 @@ func (s *Server) handleAdminInterests(w http.ResponseWriter, r *http.Request, _ 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"interests": items, "count": count, "goal": goal,
 		"ownGoal": p.InterestGoal, "defaultGoal": set.DefaultInterestGoal,
+		"districts": districtCounts(districts), "district": district,
 	})
 	return nil
 }
