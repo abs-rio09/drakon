@@ -571,7 +571,18 @@ func (s *Server) handleAdminAgentAsk(w http.ResponseWriter, r *http.Request, adm
 	if err != nil {
 		return err
 	}
-	snap, err := s.buildSnapshot(runCtx)
+	if err := s.runAdvisor(runCtx, &run, history, ""); err != nil {
+		return err
+	}
+	return s.saveAgentRun(w, r, run)
+}
+
+// runAdvisor sends run.Question with a fresh site snapshot (and extra
+// instructions, not saved) to the model, and fills in the answer, status,
+// tokens and time. Only a database problem while building the snapshot is
+// an error; a model problem is a FAILED or LIMIT run.
+func (s *Server) runAdvisor(ctx context.Context, run *db.InsertAgentRunParams, history []agent.Message, extra string) error {
+	snap, err := s.buildSnapshot(ctx)
 	if err != nil {
 		return err
 	}
@@ -579,13 +590,18 @@ func (s *Server) handleAdminAgentAsk(w http.ResponseWriter, r *http.Request, adm
 	if err != nil {
 		return err
 	}
+	question := "SITE SNAPSHOT:\n" + string(snapJSON)
+	if extra != "" {
+		question += "\n\n" + extra
+	}
+	question += "\n\nQUESTION FROM THE OWNER:\n" + run.Question
 
 	start := time.Now()
-	res, askErr := s.opts.AI.Ask(runCtx, agent.Run{
-		Model:    model,
+	res, askErr := s.opts.AI.Ask(ctx, agent.Run{
+		Model:    run.Model,
 		System:   advisorSystemPrompt,
 		History:  history,
-		Question: "SITE SNAPSHOT:\n" + string(snapJSON) + "\n\nQUESTION FROM THE OWNER:\n" + in.Question,
+		Question: question,
 		Tools:    s.advisorTools(),
 		MaxSteps: agentMaxSteps,
 	})
@@ -605,7 +621,7 @@ func (s *Server) handleAdminAgentAsk(w http.ResponseWriter, r *http.Request, adm
 		s.log.Warn("advisor failed", "err", askErr)
 		run.Status, run.Error = "FAILED", clip(scrub(askErr.Error()), 500)
 	}
-	return s.saveAgentRun(w, r, run)
+	return nil
 }
 
 // agentHistory: the last answered questions of this chat, as messages.

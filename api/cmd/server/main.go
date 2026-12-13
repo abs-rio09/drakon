@@ -94,6 +94,7 @@ func run(logger *slog.Logger) error {
 	} else {
 		logger.Info("the Monday digest email is off (RESEND_API_KEY / DIGEST_EMAIL not set)")
 	}
+	sweeper.Brief = api.WriteDailyBrief // does nothing until the AI Advisor is set up and on
 	sweeper.Start(ctx, jobs.Interval, &jobsDone)
 
 	srv := &http.Server{

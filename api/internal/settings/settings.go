@@ -46,6 +46,7 @@ type Settings struct {
 	AgentModel     string
 	AgentDeepModel string
 	AgentDailyRuns int
+	AgentBriefHour int
 }
 
 // Querier is the one sqlc method Load needs. *db.Queries has it, inside or
@@ -99,6 +100,7 @@ func Load(ctx context.Context, q Querier) (Settings, error) {
 		{"agent_model", &s.AgentModel},
 		{"agent_deep_model", &s.AgentDeepModel},
 		{"agent_daily_runs", &s.AgentDailyRuns},
+		{"agent_brief_hour", &s.AgentBriefHour},
 	}
 	for _, f := range fields {
 		value, ok := raw[f.key]

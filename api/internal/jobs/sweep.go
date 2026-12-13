@@ -9,6 +9,8 @@
 //     goal get a row in interest_milestones (shown on the admin Today page)
 //   - from Monday 09:00 (Bangladesh), last week's digest email goes to the
 //     owner once (internal/digest), when RESEND_API_KEY is set
+//   - after agent_brief_hour (Bangladesh), the AI Advisor writes today's
+//     brief once (httpapi WriteDailyBrief), when it is set up and on
 //
 // The free Render server sleeps when nobody visits, so instead of a fixed
 // clock time the sweep runs when the server starts and then every 10
@@ -58,6 +60,9 @@ type Sweeper struct {
 	Visits visits.Source
 	// Digest sends the Monday email. nil = off (RESEND_API_KEY not set).
 	Digest *digest.Job
+	// Brief writes the AI Advisor's daily brief (httpapi.Server.WriteDailyBrief).
+	// nil = off (and on the admin pages' own sweeps, which must stay fast).
+	Brief func(ctx context.Context, now time.Time) (bool, error)
 }
 
 func NewSweeper(pool *pgxpool.Pool, logger *slog.Logger) *Sweeper {
@@ -72,6 +77,7 @@ type Result struct {
 	VisitRows       int  // daily_stats rows written by the visit rollup
 	Milestones      int  // new interest_milestones rows
 	DigestSent      bool // the Monday digest email went out in this run
+	BriefWritten    bool // the AI Advisor wrote today's brief in this run
 }
 
 // RunOnce does one full sweep. A step that fails does not stop the others:
@@ -179,6 +185,15 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 			failed = append(failed, err)
 		}
 	}
+
+	// 7. The AI Advisor's daily brief, last: it reads everything above, and
+	//    the model may take a minute.
+	if s.Brief != nil {
+		res.BriefWritten, err = s.Brief(ctx, now)
+		if err != nil {
+			failed = append(failed, err)
+		}
+	}
 	return res, errors.Join(failed...)
 }
 
@@ -209,8 +224,8 @@ func (s *Sweeper) runAndLog(ctx context.Context) {
 		}
 		return
 	}
-	if res.Cancelled > 0 || res.Archived > 0 || res.SessionsRemoved > 0 || res.Milestones > 0 || res.DigestSent {
+	if res.Cancelled > 0 || res.Archived > 0 || res.SessionsRemoved > 0 || res.Milestones > 0 || res.DigestSent || res.BriefWritten {
 		s.log.Info("sweep", "auto_cancelled", res.Cancelled, "archived", res.Archived, "sessions_removed", res.SessionsRemoved,
-			"milestones", res.Milestones, "digest_sent", res.DigestSent)
+			"milestones", res.Milestones, "digest_sent", res.DigestSent, "brief_written", res.BriefWritten)
 	}
 }

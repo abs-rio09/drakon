@@ -36,3 +36,43 @@ SELECT COALESCE(sum(prompt_tokens), 0)::bigint AS prompt_tokens,
        count(*)::int AS runs
 FROM agent_runs
 WHERE created_at >= $1;
+
+-- ---- Daily brief (migration 00021) ----
+
+-- name: LatestBriefSince :one
+-- The newest brief that came back OK since a time (start of today).
+SELECT id, conversation_id, kind, deep, model, question, answer, tools_used, status, error,
+       prompt_tokens, completion_tokens, ms, created_at
+FROM agent_runs
+WHERE kind = 'brief' AND status = 'OK' AND created_at >= $1
+ORDER BY created_at DESC, id DESC
+LIMIT 1;
+
+-- name: CountBriefTriesSince :one
+SELECT count(*)::int FROM agent_runs WHERE kind = 'brief' AND created_at >= $1;
+
+-- name: InsertAgentSuggestion :exec
+INSERT INTO agent_suggestions (run_id, position, text, created_at) VALUES ($1, $2, $3, $4);
+
+-- name: ListOpenSuggestions :many
+-- Suggestions not answered yet, newest first (the Today page).
+SELECT id, run_id, position, text, status, decided_at, created_at
+FROM agent_suggestions
+WHERE status = 'NEW'
+ORDER BY created_at DESC, position
+LIMIT 20;
+
+-- name: ListRecentlyDecidedSuggestions :many
+-- What the owner did with earlier suggestions, for the next brief.
+SELECT id, run_id, position, text, status, decided_at, created_at
+FROM agent_suggestions
+WHERE status <> 'NEW' AND decided_at >= $1
+ORDER BY decided_at DESC
+LIMIT 20;
+
+-- name: DecideSuggestion :one
+UPDATE agent_suggestions
+SET status = sqlc.arg(status)::text,
+    decided_at = CASE WHEN sqlc.arg(status)::text = 'NEW' THEN NULL ELSE sqlc.arg(at)::timestamptz END
+WHERE id = sqlc.arg(id)
+RETURNING id, run_id, position, text, status, decided_at, created_at;

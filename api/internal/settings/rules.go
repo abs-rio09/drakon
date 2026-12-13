@@ -50,6 +50,7 @@ var Rules = []Rule{
 	{Key: "agent_model", Label: "AI Advisor model (everyday)", Kind: "text"},
 	{Key: "agent_deep_model", Label: "AI Advisor model (Think deeper)", Kind: "text"},
 	{Key: "agent_daily_runs", Label: "AI Advisor questions per day", Kind: "int", Min: 1, Max: 200, Unit: "questions"},
+	{Key: "agent_brief_hour", Label: "AI daily brief is written after (Bangladesh time)", Kind: "int", Min: 0, Max: 23, Unit: "o'clock"},
 }
 
 // RuleFor returns the rule of a key.

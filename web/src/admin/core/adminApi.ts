@@ -6,6 +6,9 @@ import type {
   ActivityPage,
   AgentRun,
   AgentStatus,
+  AgentSuggestion,
+  BriefState,
+  SuggestionStatus,
   CustomerReport,
   Problems,
   ReportStatus,
@@ -273,3 +276,7 @@ export const getAgentChat = (id: string) => adminFetch<{ runs: AgentRun[] }>(`/a
 // Can take up to about a minute and a half on the free model.
 export const askAgent = (conversationId: string, question: string, deep: boolean) =>
   adminPost<{ run: AgentRun }>('/agent/ask', { conversationId, question, deep }).then((d) => d.run)
+export const getBrief = () => adminFetch<BriefState>('/agent/brief')
+export const writeBrief = () => adminPost<BriefState>('/agent/brief')
+export const decideSuggestion = (id: number, status: SuggestionStatus) =>
+  adminFetch<{ suggestion: AgentSuggestion }>(`/agent/suggestions/${id}`, { method: 'PUT', body: { status } }).then((d) => d.suggestion)

@@ -8,6 +8,7 @@ import { getCallList, getToday } from '../../core/adminApi'
 import { useAutoRefresh } from '../../core/useAutoRefresh'
 import { formatPhone, telHref, timeLeft } from '../../core/format'
 import type { CallListRow, Dashboard, LowStock } from '../../core/types'
+import { AiBrief } from './AiBrief'
 import { inboxItems, type InboxItem } from './inbox'
 import { formatTaka } from '../../../lib/money'
 import { useApi } from '../../../lib/useApi'
@@ -29,6 +30,7 @@ export default function AdminToday() {
       <AdminPageHeader title="Today" intro="What needs you now, the most urgent first." />
       <div className="flex flex-col gap-8">
         <Loaded state={today}>{(data) => <Inbox items={inboxItems(data)} />}</Loaded>
+        <AiBrief />
         <Loaded state={calls}>{(data) => <CallList rows={data.orders} hours={data.codConfirmHours} />}</Loaded>
         {today.data && <Numbers d={today.data.numbers} />}
         {today.data && <LowStockList data={today.data.lowStock} />}

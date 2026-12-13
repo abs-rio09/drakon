@@ -18,7 +18,8 @@ import (
 type fakeAI struct {
 	mu     sync.Mutex
 	bodies []string
-	status int // when set, every call fails with this status
+	status int    // when set, every call fails with this status
+	answer string // the final answer; empty = a fixed one
 }
 
 func (f *fakeAI) server(t *testing.T) *httptest.Server {
@@ -43,7 +44,12 @@ func (f *fakeAI) server(t *testing.T) *httptest.Server {
 				"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":900,"completion_tokens":20}}`)
 			return
 		}
-		io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":"Fix the cart button first."},
+		answer := f.answer
+		if answer == "" {
+			answer = "Fix the cart button first."
+		}
+		content, _ := json.Marshal(answer)
+		io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":`+string(content)+`},
 			"finish_reason":"stop"}],"usage":{"prompt_tokens":1000,"completion_tokens":40}}`)
 	}))
 	t.Cleanup(srv.Close)

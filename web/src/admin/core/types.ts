@@ -507,3 +507,23 @@ export type AgentStatus = {
   tokensToday: number
   chats: AgentChat[]
 }
+
+// The daily brief (migration 00021).
+export type SuggestionStatus = 'NEW' | 'DONE' | 'IGNORED'
+export type AgentSuggestion = {
+  id: number
+  runId: number
+  position: number
+  text: string
+  status: SuggestionStatus
+  decidedAt: string | null
+  createdAt: string
+}
+export type BriefState = {
+  brief: AgentRun | null
+  suggestions: AgentSuggestion[]
+  briefHour: number
+  blocked: string // why no brief can be written now; '' = it can
+  status?: AgentRunStatus // after "Write it now"
+  error?: string
+}

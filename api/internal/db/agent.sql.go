@@ -43,6 +43,46 @@ func (q *Queries) CountAgentRunsSince(ctx context.Context, createdAt time.Time) 
 	return column_1, err
 }
 
+const countBriefTriesSince = `-- name: CountBriefTriesSince :one
+SELECT count(*)::int FROM agent_runs WHERE kind = 'brief' AND created_at >= $1
+`
+
+func (q *Queries) CountBriefTriesSince(ctx context.Context, createdAt time.Time) (int32, error) {
+	row := q.db.QueryRow(ctx, countBriefTriesSince, createdAt)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const decideSuggestion = `-- name: DecideSuggestion :one
+UPDATE agent_suggestions
+SET status = $1::text,
+    decided_at = CASE WHEN $1::text = 'NEW' THEN NULL ELSE $2::timestamptz END
+WHERE id = $3
+RETURNING id, run_id, position, text, status, decided_at, created_at
+`
+
+type DecideSuggestionParams struct {
+	Status string
+	At     time.Time
+	ID     int64
+}
+
+func (q *Queries) DecideSuggestion(ctx context.Context, arg DecideSuggestionParams) (AgentSuggestion, error) {
+	row := q.db.QueryRow(ctx, decideSuggestion, arg.Status, arg.At, arg.ID)
+	var i AgentSuggestion
+	err := row.Scan(
+		&i.ID,
+		&i.RunID,
+		&i.Position,
+		&i.Text,
+		&i.Status,
+		&i.DecidedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const insertAgentRun = `-- name: InsertAgentRun :one
 
 INSERT INTO agent_runs (conversation_id, kind, deep, model, question, answer, tools_used, status, error,
@@ -93,6 +133,78 @@ func (q *Queries) InsertAgentRun(ctx context.Context, arg InsertAgentRunParams) 
 	)
 	var i InsertAgentRunRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
+	return i, err
+}
+
+const insertAgentSuggestion = `-- name: InsertAgentSuggestion :exec
+INSERT INTO agent_suggestions (run_id, position, text, created_at) VALUES ($1, $2, $3, $4)
+`
+
+type InsertAgentSuggestionParams struct {
+	RunID     int64
+	Position  int16
+	Text      string
+	CreatedAt time.Time
+}
+
+func (q *Queries) InsertAgentSuggestion(ctx context.Context, arg InsertAgentSuggestionParams) error {
+	_, err := q.db.Exec(ctx, insertAgentSuggestion,
+		arg.RunID,
+		arg.Position,
+		arg.Text,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const latestBriefSince = `-- name: LatestBriefSince :one
+
+SELECT id, conversation_id, kind, deep, model, question, answer, tools_used, status, error,
+       prompt_tokens, completion_tokens, ms, created_at
+FROM agent_runs
+WHERE kind = 'brief' AND status = 'OK' AND created_at >= $1
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+`
+
+type LatestBriefSinceRow struct {
+	ID               int64
+	ConversationID   string
+	Kind             string
+	Deep             bool
+	Model            string
+	Question         string
+	Answer           string
+	ToolsUsed        []string
+	Status           string
+	Error            string
+	PromptTokens     int32
+	CompletionTokens int32
+	Ms               int32
+	CreatedAt        time.Time
+}
+
+// ---- Daily brief (migration 00021) ----
+// The newest brief that came back OK since a time (start of today).
+func (q *Queries) LatestBriefSince(ctx context.Context, createdAt time.Time) (LatestBriefSinceRow, error) {
+	row := q.db.QueryRow(ctx, latestBriefSince, createdAt)
+	var i LatestBriefSinceRow
+	err := row.Scan(
+		&i.ID,
+		&i.ConversationID,
+		&i.Kind,
+		&i.Deep,
+		&i.Model,
+		&i.Question,
+		&i.Answer,
+		&i.ToolsUsed,
+		&i.Status,
+		&i.Error,
+		&i.PromptTokens,
+		&i.CompletionTokens,
+		&i.Ms,
+		&i.CreatedAt,
+	)
 	return i, err
 }
 
@@ -158,6 +270,43 @@ func (q *Queries) ListConversationRuns(ctx context.Context, conversationID strin
 	return items, nil
 }
 
+const listOpenSuggestions = `-- name: ListOpenSuggestions :many
+SELECT id, run_id, position, text, status, decided_at, created_at
+FROM agent_suggestions
+WHERE status = 'NEW'
+ORDER BY created_at DESC, position
+LIMIT 20
+`
+
+// Suggestions not answered yet, newest first (the Today page).
+func (q *Queries) ListOpenSuggestions(ctx context.Context) ([]AgentSuggestion, error) {
+	rows, err := q.db.Query(ctx, listOpenSuggestions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AgentSuggestion
+	for rows.Next() {
+		var i AgentSuggestion
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.Position,
+			&i.Text,
+			&i.Status,
+			&i.DecidedAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecentAgentRuns = `-- name: ListRecentAgentRuns :many
 SELECT f.conversation_id, f.question, f.kind, f.created_at
 FROM (
@@ -190,6 +339,43 @@ func (q *Queries) ListRecentAgentRuns(ctx context.Context) ([]ListRecentAgentRun
 			&i.ConversationID,
 			&i.Question,
 			&i.Kind,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRecentlyDecidedSuggestions = `-- name: ListRecentlyDecidedSuggestions :many
+SELECT id, run_id, position, text, status, decided_at, created_at
+FROM agent_suggestions
+WHERE status <> 'NEW' AND decided_at >= $1
+ORDER BY decided_at DESC
+LIMIT 20
+`
+
+// What the owner did with earlier suggestions, for the next brief.
+func (q *Queries) ListRecentlyDecidedSuggestions(ctx context.Context, decidedAt *time.Time) ([]AgentSuggestion, error) {
+	rows, err := q.db.Query(ctx, listRecentlyDecidedSuggestions, decidedAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AgentSuggestion
+	for rows.Next() {
+		var i AgentSuggestion
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.Position,
+			&i.Text,
+			&i.Status,
+			&i.DecidedAt,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
