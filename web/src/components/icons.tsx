@@ -278,3 +278,14 @@ export function ClockIcon(props: IconProps) {
     </Icon>
   )
 }
+
+// A clock with a turning-back arrow: the admin Activity (audit) log.
+export function HistoryIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8.3" />
+      <polyline points="3 3 3 8.3 8.3 8.3" />
+      <polyline points="12 7 12 12 15 14" />
+    </Icon>
+  )
+}

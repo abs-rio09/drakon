@@ -85,6 +85,7 @@ Open decisions: `docs/open-questions.md` — **do not build anything marked 🟡
 - admin: `cd api && make dev-owner` (local only; password saved in repo-root `.env` as `DEV_ADMIN_PASSWORD`, never print it), `make create-owner EMAIL=…`, `make reset-password EMAIL=…` (`cmd/admin`, password typed hidden)
 - admin web: http://localhost:5173/admin (never link it from the shop). Every new `/api/admin` route goes into `api/internal/httpapi/admin_routes.go` AND the table in `TestEveryAdminRouteNeedsASession`
 - Admin lists that should stay current use `useApi(...).refresh` (quiet: keeps what is shown) with `useAutoRefresh` (pauses when the tab is hidden or idle 10 min, to spare the free Render/Neon hours). `reload` is only for Try again.
+- Audit log (migration 00013): a database trigger records every admin change (who, route, old and new values) in `admin_audit_log`, append-only. A new table needs the `audit` trigger or a reason in `TestEveryBusinessTableIsAudited`; a new admin change route must write a row in some test (checked by the httpapi `TestMain`) and get a sentence in `web/src/admin/core/activityText.ts`. A new connection pool that serves admin requests is made with `audit.NewPool`.
 - admin curl: changes need `-H 'Origin: http://localhost:5173'` and a cookie jar (`-c`/`-b`); see `docs/api.md`
 - deploy: `docs/deploy.md` (`api/Dockerfile`, `web/wrangler.jsonc`, `web/worker/index.ts`)
 - Endpoints: `docs/api.md`

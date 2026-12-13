@@ -540,6 +540,21 @@ type Admin struct {
 	UpdatedAt      time.Time
 }
 
+type AdminAuditLog struct {
+	ID          int64
+	At          time.Time
+	AdminID     int64
+	RequestID   string
+	Action      string
+	TargetTable string
+	TargetID    string
+	TargetLabel string
+	Subject     string
+	Op          string
+	Before      []byte
+	After       []byte
+}
+
 type AdminSession struct {
 	IDHash     []byte
 	AdminID    int64

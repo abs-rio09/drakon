@@ -22,6 +22,7 @@ import (
 	"github.com/pressly/goose/v3"
 
 	dbfiles "github.com/abs-rio09/drakon/api/db"
+	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/config"
 )
 
@@ -34,7 +35,7 @@ const lockKey = 7_336_001
 
 // tables that tests fill. Reset empties them.
 var appTables = []string{
-	"return_items", "returns", "admin_sessions", "admins",
+	"admin_audit_log", "return_items", "returns", "admin_sessions", "admins", "product_interests",
 	"product_events", "inventory_movements", "blocked_phones", "payments",
 	"order_status_history", "order_items", "orders",
 	"product_variants", "product_images", "product_details", "products", "categories",
@@ -100,7 +101,7 @@ func Setup(ctx context.Context) (*DB, error) {
 		return nil, err
 	}
 
-	pool, err := pgxpool.New(ctx, testURL)
+	pool, err := audit.NewPool(ctx, testURL) // the same audit hooks as the server
 	if err != nil {
 		lock.Close(ctx)
 		return nil, err
@@ -118,7 +119,9 @@ func (d *DB) Close() {
 // the migrations, and (if withSeed) loads the sample catalogue. Each test
 // calls it first, so tests never depend on each other.
 func (d *DB) Reset(ctx context.Context, withSeed bool) error {
-	sqlText := "TRUNCATE " + strings.Join(appTables, ", ") + " RESTART IDENTITY CASCADE;"
+	// drakon.audit_wipe: the audit log refuses TRUNCATE without it (00013).
+	// set_config(..., true) lasts only for this one multi-statement call.
+	sqlText := "SELECT set_config('drakon.audit_wipe', 'on', true); TRUNCATE " + strings.Join(appTables, ", ") + " RESTART IDENTITY CASCADE;"
 	for _, t := range migrationDataTables {
 		sqlText += fmt.Sprintf(" INSERT INTO public.%s OVERRIDING SYSTEM VALUE SELECT * FROM test_snapshot.%s;", t, t)
 	}

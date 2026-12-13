@@ -58,6 +58,7 @@ func (c *adminClient) do(method, path string, body any) (int, map[string]any) {
 	rec := httptest.NewRecorder()
 	c.s.Handler().ServeHTTP(rec, req)
 	c.last = rec.Result()
+	noteAudit(c.t, method, c.last) // admin_audit_test.go
 	for _, ck := range c.last.Cookies() {
 		if ck.Name == adminCookie {
 			if ck.MaxAge < 0 {
@@ -384,6 +385,8 @@ func TestEveryAdminRouteNeedsASession(t *testing.T) {
 		{"GET", "/api/admin/delivery/suggestions"},
 		{"POST", "/api/admin/delivery/suggestions"},
 		{"PUT", "/api/admin/delivery/suggestions/1"},
+
+		{"GET", "/api/admin/activity"},
 	}
 
 	c := newAdminClient(t, s)
