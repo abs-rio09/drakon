@@ -45,6 +45,9 @@ import (
 // orders page still sweeps first, so the owner always sees fresh data.
 const Interval = time.Hour
 
+// LoginEventDays: how long the admin login history (admin_login_events) is kept.
+const LoginEventDays = 90
+
 type Sweeper struct {
 	pool *pgxpool.Pool
 	log  *slog.Logger
@@ -142,6 +145,10 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 	})
 	res.SessionsRemoved = int(removed)
 	if err != nil {
+		failed = append(failed, err)
+	}
+	// The login history is kept LoginEventDays days.
+	if _, err := q.DeleteOldLoginEvents(ctx, now.AddDate(0, 0, -LoginEventDays)); err != nil {
 		failed = append(failed, err)
 	}
 

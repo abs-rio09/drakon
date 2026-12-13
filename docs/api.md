@@ -291,6 +291,18 @@ The Owner changes their own password. `newPassword` follows the same rules as `m
 curl -s -b $J -H "$O" -H "$H" -d '{"currentPassword":"…","newPassword":"…"}' $A/password   # {"ok":true}
 ```
 
+#### Security: `GET /api/admin/security` · `GET|POST /api/admin/confirm` · `POST /api/admin/sessions/logout-others`
+```zsh
+curl -s -b $J $A/security
+# {"sessions":[{"id":3,"current":true,"createdAt":"…","lastSeenAt":"…","expiresAt":"…","ip":"203.0.113.4","userAgent":"Mozilla/5.0 …"}],
+#  "logins":[{"at":"…","kind":"LOGIN","emailTried":"","ip":"…","userAgent":"…"}],"confirmedUntil":"…"}
+curl -s -b $J $A/confirm                                                 # {"confirmedUntil":null}
+curl -s -b $J -H "$O" -H "$H" -d '{"password":"…"}' $A/confirm           # {"confirmedUntil":"…"} (10 minutes)
+curl -s -b $J -X POST -H "$O" $A/sessions/logout-others                  # the security answer again, one session left
+```
+- Every login try is written to `admin_login_events` (migration 00017): `LOGIN`, `WRONG_PASSWORD`, `LOCKED`, `UNKNOWN_EMAIL` (with the email typed), `CONFIRM_FAILED`, `LOGOUT_OTHERS`, with the IP and the browser. The page shows the newest 100; the sweep deletes rows older than 90 days.
+- **Risky routes** (`needsConfirm` in `admin_routes.go`): the interest CSV, price fix, reactivate, `PUT /settings`, unblock a phone, log out other devices. They answer `403 CONFIRM_PASSWORD` unless the password was typed in this session within 10 minutes (a login counts). The web shows a password box, posts `/confirm`, and sends the request again. A wrong password: `422` with `fields.password`, counted per IP like the login.
+
 ### Orders
 
 The auto-cancel sweep runs before every order read or change, so an order past `cod_confirm_hours` is already CANCELLED when you see it.

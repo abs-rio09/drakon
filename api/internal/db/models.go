@@ -557,12 +557,26 @@ type AdminAuditLog struct {
 	After       []byte
 }
 
+type AdminLoginEvent struct {
+	ID         int64
+	At         time.Time
+	AdminID    *int64
+	Kind       string
+	EmailTried string
+	Ip         string
+	UserAgent  string
+}
+
 type AdminSession struct {
-	IDHash     []byte
-	AdminID    int64
-	CreatedAt  time.Time
-	LastSeenAt time.Time
-	ExpiresAt  time.Time
+	IDHash      []byte
+	AdminID     int64
+	CreatedAt   time.Time
+	LastSeenAt  time.Time
+	ExpiresAt   time.Time
+	ID          int64
+	Ip          string
+	UserAgent   string
+	ConfirmedAt *time.Time
 }
 
 type AreaSuggestion struct {

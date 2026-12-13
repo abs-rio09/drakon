@@ -74,6 +74,12 @@ func (s *Server) adminOnly(h adminHandlerFunc) http.HandlerFunc {
 		if err != nil {
 			return err
 		}
+		// Risky routes (needsConfirm, admin_routes.go) need the password
+		// typed again in this session within the last 10 minutes. The web
+		// asks for it and sends the request again.
+		if needsConfirm[r.Pattern] && !admin.Confirmed(s.now()) {
+			return errorf(http.StatusForbidden, "CONFIRM_PASSWORD", "Type your password again to do this.")
+		}
 		// From here on, every database change this request makes is written
 		// to admin_audit_log with this admin and route (internal/audit).
 		// The request id is also sent back (X-Request-Id), so one admin action
@@ -83,6 +89,11 @@ func (s *Server) adminOnly(h adminHandlerFunc) http.HandlerFunc {
 		r = r.WithContext(audit.WithActor(r.Context(), audit.Actor{AdminID: admin.ID, Action: r.Pattern, RequestID: reqID}))
 		return h(w, r, admin)
 	})
+}
+
+// client: the device and address of a request, kept with logins.
+func (s *Server) client(r *http.Request) auth.Client {
+	return auth.Client{IP: s.clientIP(r), UserAgent: r.UserAgent()}
 }
 
 func sessionToken(r *http.Request) string {
@@ -137,7 +148,7 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	sess, err := auth.Login(r.Context(), s.pool, in.Email, in.Password, s.now())
+	sess, err := auth.Login(r.Context(), s.pool, in.Email, in.Password, s.now(), s.client(r))
 	if errors.Is(err, auth.ErrInvalidLogin) {
 		return errorf(http.StatusUnauthorized, "INVALID_LOGIN",
 			"Wrong email or password. After %d wrong tries in a row, login pauses for %s.",

@@ -9,6 +9,11 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"GET", "/api/admin/me", s.handleAdminMe},
 		{"POST", "/api/admin/logout", s.handleAdminLogout},
 		{"POST", "/api/admin/password", s.handleAdminPassword},
+		// Security (admin_security.go)
+		{"GET", "/api/admin/security", s.handleAdminSecurity},
+		{"GET", "/api/admin/confirm", s.handleAdminConfirmStatus},
+		{"POST", "/api/admin/confirm", s.handleAdminConfirm},
+		{"POST", "/api/admin/sessions/logout-others", s.handleAdminLogoutOthers},
 
 		// Orders (admin_orders.go)
 		{"GET", "/api/admin/dashboard", s.handleAdminDashboard},
@@ -72,4 +77,18 @@ func (s *Server) adminRoutes() []adminRoute {
 		// database trigger, never by a route.
 		{"GET", "/api/admin/activity", s.handleAdminActivity},
 	}
+}
+
+// needsConfirm: the risky routes. They work only when the password was typed
+// in this session within the last 10 minutes (auth.ConfirmWindow): at login,
+// or again through POST /api/admin/confirm. Otherwise 403 CONFIRM_PASSWORD,
+// and the web shows a password box and sends the request again.
+// TestRiskyRoutesNeedThePasswordAgain lists the same routes.
+var needsConfirm = map[string]bool{
+	"GET /api/admin/products/{id}/interests.csv": true, // people's emails leave the site
+	"POST /api/admin/variants/{id}/price-fix":    true, // a live price changes
+	"POST /api/admin/products/{id}/reactivate":   true, // a limited run comes back
+	"PUT /api/admin/settings":                    true, // the shop's rules (delivery, limits, lockout)
+	"POST /api/admin/blocked-phones/unblock":     true, // a blocked buyer may order again
+	"POST /api/admin/sessions/logout-others":     true, // a stolen session could lock the owner out
 }
