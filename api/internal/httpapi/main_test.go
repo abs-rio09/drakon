@@ -50,7 +50,7 @@ func newTestServer(t *testing.T, withSeed bool) *Server {
 		t.Fatal(err)
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return NewServer(testDB.Pool, logger, Options{CookieSecure: true, AllowedOrigins: []string{testOrigin}})
+	return NewServer(testDB.Pool, logger, Options{CookieSecure: true, AllowedOrigins: []string{testOrigin}, TOTPKey: testTOTPKey})
 }
 
 // do sends one request through the full handler (routes + middleware) and

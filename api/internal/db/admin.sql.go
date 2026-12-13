@@ -44,6 +44,15 @@ func (q *Queries) DeleteAdminSessionsFor(ctx context.Context, adminID int64) err
 	return err
 }
 
+const deleteBackupCodes = `-- name: DeleteBackupCodes :exec
+DELETE FROM admin_backup_codes WHERE admin_id = $1
+`
+
+func (q *Queries) DeleteBackupCodes(ctx context.Context, adminID int64) error {
+	_, err := q.db.Exec(ctx, deleteBackupCodes, adminID)
+	return err
+}
+
 const deleteDeadAdminSessions = `-- name: DeleteDeadAdminSessions :execrows
 DELETE FROM admin_sessions
 WHERE expires_at <= $1 OR last_seen_at <= $2
@@ -91,9 +100,73 @@ func (q *Queries) DeleteOtherAdminSessions(ctx context.Context, arg DeleteOtherA
 	return err
 }
 
+const deletePendingLogins = `-- name: DeletePendingLogins :exec
+DELETE FROM admin_sessions WHERE admin_id = $1 AND needs_code
+`
+
+// The pending (code not yet typed) rows of this admin.
+func (q *Queries) DeletePendingLogins(ctx context.Context, adminID int64) error {
+	_, err := q.db.Exec(ctx, deletePendingLogins, adminID)
+	return err
+}
+
+const disableTotpByEmail = `-- name: DisableTotpByEmail :one
+UPDATE admins
+SET totp_secret = NULL, totp_pending = NULL, totp_enabled_at = NULL, totp_last_step = 0, updated_at = $2
+WHERE email = $1
+RETURNING id
+`
+
+type DisableTotpByEmailParams struct {
+	Email string
+	At    time.Time
+}
+
+// make reset-2fa (a lost phone and no backup codes).
+func (q *Queries) DisableTotpByEmail(ctx context.Context, arg DisableTotpByEmailParams) (int64, error) {
+	row := q.db.QueryRow(ctx, disableTotpByEmail, arg.Email, arg.At)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const disableTotpByID = `-- name: DisableTotpByID :exec
+UPDATE admins
+SET totp_secret = NULL, totp_pending = NULL, totp_enabled_at = NULL, totp_last_step = 0, updated_at = $1
+WHERE id = $2
+`
+
+type DisableTotpByIDParams struct {
+	At time.Time
+	ID int64
+}
+
+func (q *Queries) DisableTotpByID(ctx context.Context, arg DisableTotpByIDParams) error {
+	_, err := q.db.Exec(ctx, disableTotpByID, arg.At, arg.ID)
+	return err
+}
+
+const enableTotp = `-- name: EnableTotp :exec
+UPDATE admins
+SET totp_secret = totp_pending, totp_pending = NULL, totp_enabled_at = $1,
+    totp_last_step = $2, updated_at = $1
+WHERE id = $3 AND totp_pending IS NOT NULL
+`
+
+type EnableTotpParams struct {
+	At       *time.Time
+	LastStep int64
+	ID       int64
+}
+
+func (q *Queries) EnableTotp(ctx context.Context, arg EnableTotpParams) error {
+	_, err := q.db.Exec(ctx, enableTotp, arg.At, arg.LastStep, arg.ID)
+	return err
+}
+
 const getAdminForLogin = `-- name: GetAdminForLogin :one
 
-SELECT id, email, password_hash, role, failed_attempts, locked_until
+SELECT id, email, password_hash, role, failed_attempts, locked_until, (totp_secret IS NOT NULL)::boolean AS two_step
 FROM admins
 WHERE email = $1
 FOR UPDATE
@@ -106,6 +179,7 @@ type GetAdminForLoginRow struct {
 	Role           AdminRole
 	FailedAttempts int32
 	LockedUntil    *time.Time
+	TwoStep        bool
 }
 
 // Admin accounts and sessions.
@@ -121,6 +195,7 @@ func (q *Queries) GetAdminForLogin(ctx context.Context, email string) (GetAdminF
 		&i.Role,
 		&i.FailedAttempts,
 		&i.LockedUntil,
+		&i.TwoStep,
 	)
 	return i, err
 }
@@ -136,11 +211,53 @@ func (q *Queries) GetAdminPasswordHash(ctx context.Context, id int64) (string, e
 	return password_hash, err
 }
 
+const getPendingLogin = `-- name: GetPendingLogin :one
+
+SELECT a.id, a.email, a.role, a.failed_attempts, a.locked_until, a.totp_secret, a.totp_last_step
+FROM admin_sessions s
+JOIN admins a ON a.id = s.admin_id
+WHERE s.id_hash = $1 AND s.needs_code AND s.expires_at > $2
+FOR UPDATE OF a
+`
+
+type GetPendingLoginParams struct {
+	IDHash []byte
+	Now    time.Time
+}
+
+type GetPendingLoginRow struct {
+	ID             int64
+	Email          string
+	Role           AdminRole
+	FailedAttempts int32
+	LockedUntil    *time.Time
+	TotpSecret     []byte
+	TotpLastStep   int64
+}
+
+// ---------- Two-step login (migration 00018) ----------
+// A login waiting for its 2-step code. Locks the admin row, so two codes
+// at once take turns (each wrong one is counted, a code works only once).
+func (q *Queries) GetPendingLogin(ctx context.Context, arg GetPendingLoginParams) (GetPendingLoginRow, error) {
+	row := q.db.QueryRow(ctx, getPendingLogin, arg.IDHash, arg.Now)
+	var i GetPendingLoginRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Role,
+		&i.FailedAttempts,
+		&i.LockedUntil,
+		&i.TotpSecret,
+		&i.TotpLastStep,
+	)
+	return i, err
+}
+
 const getSessionAdmin = `-- name: GetSessionAdmin :one
 SELECT a.id, a.email, a.role, s.id AS session_id, s.confirmed_at
 FROM admin_sessions s
 JOIN admins a ON a.id = s.admin_id
-WHERE s.id_hash = $1 AND s.expires_at > $2 AND s.last_seen_at > $3
+WHERE s.id_hash = $1 AND NOT s.needs_code AND s.expires_at > $2 AND s.last_seen_at > $3
 `
 
 type GetSessionAdminParams struct {
@@ -172,6 +289,35 @@ func (q *Queries) GetSessionAdmin(ctx context.Context, arg GetSessionAdminParams
 	return i, err
 }
 
+const getTwoStep = `-- name: GetTwoStep :one
+SELECT a.totp_secret, a.totp_pending, a.totp_enabled_at, a.totp_last_step,
+       (SELECT count(*) FROM admin_backup_codes b WHERE b.admin_id = a.id AND b.used_at IS NULL)::int AS backup_left
+FROM admins a
+WHERE a.id = $1
+FOR UPDATE
+`
+
+type GetTwoStepRow struct {
+	TotpSecret    []byte
+	TotpPending   []byte
+	TotpEnabledAt *time.Time
+	TotpLastStep  int64
+	BackupLeft    int32
+}
+
+func (q *Queries) GetTwoStep(ctx context.Context, id int64) (GetTwoStepRow, error) {
+	row := q.db.QueryRow(ctx, getTwoStep, id)
+	var i GetTwoStepRow
+	err := row.Scan(
+		&i.TotpSecret,
+		&i.TotpPending,
+		&i.TotpEnabledAt,
+		&i.TotpLastStep,
+		&i.BackupLeft,
+	)
+	return i, err
+}
+
 const insertAdmin = `-- name: InsertAdmin :one
 INSERT INTO admins (email, password_hash, role, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $4)
@@ -198,8 +344,8 @@ func (q *Queries) InsertAdmin(ctx context.Context, arg InsertAdminParams) (int64
 }
 
 const insertAdminSession = `-- name: InsertAdminSession :exec
-INSERT INTO admin_sessions (id_hash, admin_id, created_at, last_seen_at, expires_at, ip, user_agent, confirmed_at)
-VALUES ($1, $2, $3, $3, $4, $5, $6, $3)
+INSERT INTO admin_sessions (id_hash, admin_id, created_at, last_seen_at, expires_at, ip, user_agent, confirmed_at, needs_code)
+VALUES ($1, $2, $3, $3, $4, $5, $6, $3, $7)
 `
 
 type InsertAdminSessionParams struct {
@@ -209,9 +355,12 @@ type InsertAdminSessionParams struct {
 	ExpiresAt time.Time
 	Ip        string
 	UserAgent string
+	NeedsCode bool
 }
 
 // A fresh login has just typed the password, so it counts as confirmed.
+// needs_code: the password was right but the 2-step code is still to come;
+// such a row opens nothing (GetSessionAdmin skips it).
 func (q *Queries) InsertAdminSession(ctx context.Context, arg InsertAdminSessionParams) error {
 	_, err := q.db.Exec(ctx, insertAdminSession,
 		arg.IDHash,
@@ -220,7 +369,23 @@ func (q *Queries) InsertAdminSession(ctx context.Context, arg InsertAdminSession
 		arg.ExpiresAt,
 		arg.Ip,
 		arg.UserAgent,
+		arg.NeedsCode,
 	)
+	return err
+}
+
+const insertBackupCode = `-- name: InsertBackupCode :exec
+INSERT INTO admin_backup_codes (admin_id, code_hash, created_at) VALUES ($1, $2, $3)
+`
+
+type InsertBackupCodeParams struct {
+	AdminID  int64
+	CodeHash []byte
+	At       time.Time
+}
+
+func (q *Queries) InsertBackupCode(ctx context.Context, arg InsertBackupCodeParams) error {
+	_, err := q.db.Exec(ctx, insertBackupCode, arg.AdminID, arg.CodeHash, arg.At)
 	return err
 }
 
@@ -253,7 +418,7 @@ func (q *Queries) InsertLoginEvent(ctx context.Context, arg InsertLoginEventPara
 const listAdminSessions = `-- name: ListAdminSessions :many
 SELECT id, id_hash, created_at, last_seen_at, expires_at, ip, user_agent
 FROM admin_sessions
-WHERE admin_id = $1 AND expires_at > $2 AND last_seen_at > $3
+WHERE admin_id = $1 AND NOT needs_code AND expires_at > $2 AND last_seen_at > $3
 ORDER BY last_seen_at DESC, id DESC
 `
 
@@ -417,6 +582,35 @@ func (q *Queries) SetAdminPassword(ctx context.Context, arg SetAdminPasswordPara
 	return id, err
 }
 
+const setTotpLastStep = `-- name: SetTotpLastStep :exec
+UPDATE admins SET totp_last_step = $2 WHERE id = $1
+`
+
+type SetTotpLastStepParams struct {
+	ID           int64
+	TotpLastStep int64
+}
+
+func (q *Queries) SetTotpLastStep(ctx context.Context, arg SetTotpLastStepParams) error {
+	_, err := q.db.Exec(ctx, setTotpLastStep, arg.ID, arg.TotpLastStep)
+	return err
+}
+
+const setTotpPending = `-- name: SetTotpPending :exec
+UPDATE admins SET totp_pending = $2, updated_at = $3 WHERE id = $1
+`
+
+type SetTotpPendingParams struct {
+	ID          int64
+	TotpPending []byte
+	At          time.Time
+}
+
+func (q *Queries) SetTotpPending(ctx context.Context, arg SetTotpPendingParams) error {
+	_, err := q.db.Exec(ctx, setTotpPending, arg.ID, arg.TotpPending, arg.At)
+	return err
+}
+
 const touchAdminSession = `-- name: TouchAdminSession :exec
 UPDATE admin_sessions SET last_seen_at = $2 WHERE id_hash = $1
 `
@@ -429,4 +623,24 @@ type TouchAdminSessionParams struct {
 func (q *Queries) TouchAdminSession(ctx context.Context, arg TouchAdminSessionParams) error {
 	_, err := q.db.Exec(ctx, touchAdminSession, arg.IDHash, arg.At)
 	return err
+}
+
+const useBackupCode = `-- name: UseBackupCode :execrows
+UPDATE admin_backup_codes SET used_at = $3
+WHERE admin_id = $1 AND code_hash = $2 AND used_at IS NULL
+`
+
+type UseBackupCodeParams struct {
+	AdminID  int64
+	CodeHash []byte
+	At       *time.Time
+}
+
+// 1 row = a right, unused backup code (now used); 0 = no.
+func (q *Queries) UseBackupCode(ctx context.Context, arg UseBackupCodeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, useBackupCode, arg.AdminID, arg.CodeHash, arg.At)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

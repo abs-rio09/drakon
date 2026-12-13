@@ -5,7 +5,8 @@ import { AlertIcon } from '../../components/icons'
 import { inputClass } from '../../components/ui/Field'
 import { button } from '../../components/ui/styles'
 import { useAdmin } from './AdminContext'
-import { login } from './adminApi'
+import { login, loginCode } from './adminApi'
+import { codeInput, codeLooksComplete } from './securityText'
 import { ApiError } from '../../lib/api'
 
 // /admin/login, styled like the customer Sign in screen
@@ -21,6 +22,9 @@ export default function AdminLogin() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  // 2-step login: after a right password the server asks for the app code.
+  const [codeStep, setCodeStep] = useState(false)
+  const [code, setCode] = useState('')
 
   if (admin) return <Navigate to={from} replace />
 
@@ -33,15 +37,51 @@ export default function AdminLogin() {
     setSending(true)
     setError('')
     try {
-      const a = await login(email, password)
+      const r = await login(email, password)
       setPassword('')
-      loggedIn(a)
+      if (r.needsCode || !r.admin) {
+        setCodeStep(true)
+        return
+      }
+      loggedIn(r.admin)
       navigate(from, { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Please try again.')
     } finally {
       setSending(false)
     }
+  }
+
+  async function onSubmitCode(e: SubmitEvent) {
+    e.preventDefault()
+    if (!codeLooksComplete(code)) {
+      setError('Enter the 6-digit code from your app, or a backup code.')
+      return
+    }
+    setSending(true)
+    setError('')
+    try {
+      const a = await loginCode(code)
+      loggedIn(a)
+      navigate(from, { replace: true })
+    } catch (err) {
+      setCode('')
+      if (err instanceof ApiError && err.code === 'LOGIN_AGAIN') {
+        // Took longer than 5 minutes, or too many wrong codes: start again.
+        setCodeStep(false)
+        setError(err.message)
+      } else {
+        setError(err instanceof ApiError ? (err.fields.code ?? err.message) : 'Something went wrong. Please try again.')
+      }
+    } finally {
+      setSending(false)
+    }
+  }
+
+  function backToPassword() {
+    setCodeStep(false)
+    setCode('')
+    setError('')
   }
 
   return (
@@ -65,70 +105,125 @@ export default function AdminLogin() {
             <h1 id="login-h" className="text-heading-2 text-ink-strong sm:text-heading-1">
               Log in
             </h1>
-            <p className="text-body-lg text-ink-muted">The DRAKON admin. Only the owner account can log in here.</p>
+            <p className="text-body-lg text-ink-muted">
+              {codeStep
+                ? 'Your password is right. Now the second step: open your authenticator app and type the 6-digit code for DRAKON.'
+                : 'The DRAKON admin. Only the owner account can log in here.'}
+            </p>
           </div>
 
-          <form onSubmit={onSubmit} noValidate aria-label="Log in" className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              <label htmlFor="login-email" className="text-label text-ink-muted">
-                Email
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="username"
-                inputMode="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? 'login-error' : undefined}
-                className={inputClass}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor="login-password" className="text-label text-ink-muted">
-                Password
-              </label>
-              <div className="relative">
+          {codeStep ? (
+            <form onSubmit={onSubmitCode} noValidate aria-label="2-step code" className="flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
+                <label htmlFor="login-code" className="text-label text-ink-muted">
+                  Code from your authenticator app
+                </label>
                 <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  id="login-code"
+                  type="text"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  autoFocus
+                  spellCheck={false}
+                  value={code}
+                  onChange={(e) => setCode(codeInput(e.target.value))}
                   aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? 'login-error' : undefined}
-                  className={inputClass + ' pr-18'}
+                  aria-describedby={error ? 'login-error login-code-hint' : 'login-code-hint'}
+                  className={inputClass + ' tracking-widest tabular-nums'}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  aria-pressed={showPassword}
-                  aria-controls="login-password"
-                  className="absolute top-0.5 right-1 h-11 min-w-15 rounded-lg px-3 text-label text-ink-muted transition-colors duration-fast ease-out-drakon hover:text-ink-strong"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
+                <p id="login-code-hint" className="text-caption text-ink-subtle">
+                  Lost your phone? Type one of your backup codes here instead.
+                </p>
+              </div>
+
+              {error && (
+                <p id="login-error" role="alert" className="flex items-start gap-2 text-label font-normal text-danger-text">
+                  <AlertIcon size={16} className="mt-0.5 shrink-0" />
+                  {error}
+                </p>
+              )}
+
+              <div className="flex flex-col gap-3 pt-2">
+                <button type="submit" disabled={sending} className={button('primary', 'lg') + ' w-full'}>
+                  {sending ? 'Checking…' : 'Log in'}
+                </button>
+                <button type="button" onClick={backToPassword} className="min-h-11 self-start text-label text-ink-muted underline underline-offset-4 transition-colors duration-fast ease-out-drakon hover:text-ink-strong">
+                  Back to email and password
                 </button>
               </div>
-            </div>
+            </form>
+          ) : (
+            <form onSubmit={onSubmit} noValidate aria-label="Log in" className="flex flex-col gap-6">
+              <div className="flex flex-col gap-2">
+                <label htmlFor="login-email" className="text-label text-ink-muted">
+                  Email
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="username"
+                  inputMode="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? 'login-error' : undefined}
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="login-password" className="text-label text-ink-muted">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? 'login-error' : undefined}
+                    className={inputClass + ' pr-18'}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-pressed={showPassword}
+                    aria-controls="login-password"
+                    className="absolute top-0.5 right-1 h-11 min-w-15 rounded-lg px-3 text-label text-ink-muted transition-colors duration-fast ease-out-drakon hover:text-ink-strong"
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
 
-            {error && (
-              <p id="login-error" role="alert" className="flex items-start gap-2 text-label font-normal text-danger-text">
-                <AlertIcon size={16} className="mt-0.5 shrink-0" />
-                {error}
-              </p>
-            )}
+              {error && (
+                <p id="login-error" role="alert" className="flex items-start gap-2 text-label font-normal text-danger-text">
+                  <AlertIcon size={16} className="mt-0.5 shrink-0" />
+                  {error}
+                </p>
+              )}
 
-            <div className="pt-2">
-              <button type="submit" disabled={sending} className={button('primary', 'lg') + ' w-full'}>
-                {sending ? 'Checking…' : 'Log in'}
-              </button>
-            </div>
-          </form>
+              <div className="pt-2">
+                <button type="submit" disabled={sending} className={button('primary', 'lg') + ' w-full'}>
+                  {sending ? 'Checking…' : 'Log in'}
+                </button>
+              </div>
+            </form>
+          )}
 
           <p className="border-t border-line pt-6 text-label font-normal text-ink-subtle">
-            Forgot the password? On the server, run <code className="text-ink-muted">make reset-password EMAIL=…</code> in{' '}
-            <code className="text-ink-muted">api/</code>.
+            {codeStep ? (
+              <>
+                No phone and no backup codes? On the server, run <code className="text-ink-muted">make reset-2fa EMAIL=…</code> in{' '}
+                <code className="text-ink-muted">api/</code>.
+              </>
+            ) : (
+              <>
+                Forgot the password? On the server, run <code className="text-ink-muted">make reset-password EMAIL=…</code> in{' '}
+                <code className="text-ink-muted">api/</code>.
+              </>
+            )}
           </p>
         </section>
 

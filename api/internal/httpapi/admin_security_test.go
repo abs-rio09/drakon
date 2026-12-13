@@ -89,6 +89,10 @@ func TestRiskyRoutesNeedThePasswordAgain(t *testing.T) {
 		"POST /api/admin/blocked-phones/unblock",
 		"POST /api/admin/products/{id}/reactivate",
 		"POST /api/admin/sessions/logout-others",
+		"POST /api/admin/two-step/backup-codes",
+		"POST /api/admin/two-step/disable",
+		"POST /api/admin/two-step/enable",
+		"POST /api/admin/two-step/setup",
 		"POST /api/admin/variants/{id}/price-fix",
 		"PUT /api/admin/settings",
 	}

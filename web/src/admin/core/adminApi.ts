@@ -29,6 +29,8 @@ import type {
   Dashboard,
   Today,
   SecurityInfo,
+  TwoStepInfo,
+  TwoStepSetup,
   OrderPage,
   OrderReturn,
   OrderStatus,
@@ -61,7 +63,7 @@ export async function adminFetch<T>(path: string, init?: ApiInit): Promise<T> {
   try {
     return await apiFetch<T>('/api/admin' + path, init)
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401 && path !== '/login') onUnauthorized()
+    if (err instanceof ApiError && err.status === 401 && path !== '/login' && path !== '/login/code') onUnauthorized()
     // A risky action: ask for the password once, then send it again.
     if (err instanceof ApiError && err.status === 403 && err.code === 'CONFIRM_PASSWORD' && (await askPassword())) {
       return apiFetch<T>('/api/admin' + path, init)
@@ -85,8 +87,12 @@ export const adminPost = <T>(path: string, body: unknown = {}) => adminFetch<T>(
 
 export const getMe = () => adminFetch<{ admin: Admin }>('/me').then((d) => d.admin)
 
+// With 2-step login on, the password alone answers needsCode, and the
+// login ends with loginCode.
 export const login = (email: string, password: string) =>
-  adminPost<{ admin: Admin }>('/login', { email, password }).then((d) => d.admin)
+  adminPost<{ admin?: Admin; needsCode?: boolean }>('/login', { email, password })
+
+export const loginCode = (code: string) => adminPost<{ admin: Admin }>('/login/code', { code }).then((d) => d.admin)
 
 export const logout = () => adminPost<{ ok: boolean }>('/logout')
 
@@ -95,6 +101,11 @@ export const logout = () => adminPost<{ ok: boolean }>('/logout')
 export const confirmPassword = (password: string) => adminPost<{ confirmedUntil: string }>('/confirm', { password })
 export const getSecurity = () => adminFetch<SecurityInfo>('/security')
 export const logoutOtherDevices = () => adminPost<SecurityInfo>('/sessions/logout-others')
+export const getTwoStep = () => adminFetch<TwoStepInfo>('/two-step')
+export const startTwoStep = () => adminPost<TwoStepSetup>('/two-step/setup')
+export const enableTwoStep = (code: string) => adminPost<{ backupCodes: string[] }>('/two-step/enable', { code })
+export const disableTwoStep = (code: string) => adminPost<TwoStepInfo>('/two-step/disable', { code })
+export const renewBackupCodes = () => adminPost<{ backupCodes: string[] }>('/two-step/backup-codes')
 
 // ---------- Orders ----------
 

@@ -68,7 +68,11 @@ func run(logger *slog.Logger) error {
 		TrustedProxy: cfg.TrustedProxy, ProxySecret: cfg.ProxySecret,
 		VisitsOn: cfg.AnalyticsAccountID != "",
 		AI:       aiClient(cfg),
+		TOTPKey:  cfg.TOTPKey,
 	})
+	if cfg.TOTPKey == nil {
+		logger.Info("2-step login cannot be turned on (TOTP_KEY not set)")
+	}
 	if cfg.TrustedProxy == "" {
 		logger.Info("rate limits count the direct connection IP (TRUSTED_PROXY not set). Behind the Cloudflare Worker, set TRUSTED_PROXY=cloudflare and PROXY_SECRET.")
 	}

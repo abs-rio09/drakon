@@ -187,11 +187,14 @@ func passwordMatches(hash []byte, password string) bool {
 }
 
 // Session is what a successful login gives back. Token goes into the
-// cookie and is never stored.
+// cookie and is never stored. NeedsCode: the password was right, but 2-step
+// login is on, so the token only allows POST /api/admin/login/code for the
+// next PendingLogin minutes (CompleteLogin).
 type Session struct {
 	Token     string
 	ExpiresAt time.Time
 	Admin     Admin
+	NeedsCode bool
 }
 
 // newToken returns 32 random bytes (as text for the cookie) and their hash.
@@ -265,6 +268,20 @@ func Login(ctx context.Context, pool *pgxpool.Pool, email, password string, now 
 			return nil
 		}
 
+		if a.TwoStep {
+			// The right password is only half: the failure counter stays
+			// as it is until the code is right too (CompleteLogin).
+			token, hash := newToken()
+			expires := now.Add(PendingLogin)
+			c := client.clean()
+			if err := qtx.InsertAdminSession(ctx, db.InsertAdminSessionParams{
+				IDHash: hash, AdminID: a.ID, At: now, ExpiresAt: expires, Ip: c.IP, UserAgent: c.UserAgent, NeedsCode: true,
+			}); err != nil {
+				return err
+			}
+			session = &Session{Token: token, ExpiresAt: expires, NeedsCode: true}
+			return nil // no login event yet: CompleteLogin writes it
+		}
 		if err := qtx.RecordLoginSuccess(ctx, db.RecordLoginSuccessParams{ID: a.ID, At: now}); err != nil {
 			return err
 		}

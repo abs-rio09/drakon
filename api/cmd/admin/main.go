@@ -3,6 +3,7 @@
 //
 //	go run ./cmd/admin create-owner --email you@example.com
 //	go run ./cmd/admin reset-password --email you@example.com
+//	go run ./cmd/admin reset-2fa --email you@example.com
 //	go run ./cmd/admin dev-owner          (your PC only, see below)
 //	go run ./cmd/admin reset-dev          (your PC only, see reset.go)
 //
@@ -34,6 +35,7 @@ const usage = `DRAKON admin tool
 
   create-owner --email <email>    make the one Owner account (password typed hidden, twice)
   reset-password --email <email>  new password, ends the lockout, logs out every browser
+  reset-2fa --email <email>       turn 2-step login off (phone lost, no backup codes); logs out every browser
   dev-owner                       LOCAL ONLY: owner with a random password, saved in .env
   reset-dev                       LOCAL ONLY: delete every order, reload the sample catalogue
 
@@ -100,6 +102,16 @@ func run(args []string) error {
 			return err
 		}
 		fmt.Println("Password changed for", e, "(every browser of this admin is logged out)")
+		return nil
+	case "reset-2fa":
+		e := auth.NormalizeEmail(*email)
+		if problem := auth.CheckEmail(e); problem != "" {
+			return fmt.Errorf("--email: %s", problem)
+		}
+		if err := auth.ResetTwoStep(ctx, pool, e, time.Now()); err != nil {
+			return err
+		}
+		fmt.Println("2-step login is off for", e, "(every browser is logged out). Log in with your password, then turn it on again in Setup > Security.")
 		return nil
 	case "dev-owner":
 		return devOwner(ctx, pool, dbURL, envFile)
