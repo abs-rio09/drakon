@@ -180,6 +180,9 @@ If login does not stick (you land on the login page again): `ALLOWED_ORIGINS` or
 | `API_ORIGIN` | `web/wrangler.jsonc` (`vars`) | `https://drakon-api-uq0h.onrender.com` | no |
 | `ANALYTICS_ACCOUNT_ID` | Render (optional, both or neither) | your 32-character Cloudflare account id | no |
 | `ANALYTICS_API_TOKEN` | Render (optional) | a token with only *Account Analytics: Read* | **yes** |
+| `RESEND_API_KEY` | Render (optional, with `DIGEST_EMAIL`) | a Resend key with *Sending access* only | **yes** |
+| `DIGEST_EMAIL` | Render (optional) | your own email: the Monday digest goes there | no (but keep it out of git) |
+| `DIGEST_FROM` | Render (optional) | sender; empty = `DRAKON <onboarding@resend.dev>` | no |
 | `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD` | only your PC's `.env` (dev) | made by `make dev-owner` | yes, never on a server |
 
 ## Product photos for now
@@ -292,3 +295,23 @@ a read-only Cloudflare token:
 
 Without the two variables everything still works; the Business page then shows
 only the interest numbers and says visit counting is off.
+
+### The Monday digest email (added 2026-12-13)
+Every Monday from 9 AM (Bangladesh), the hourly sweep emails the owner last
+week's numbers: visitors, where they came from, top pages, the interest
+board, milestones, orders and up to 3 suggestions (`api/internal/digest`).
+It is sent once per week (`digest_log`, migration 00016). If Resend fails,
+the next hour tries again.
+
+1. Make a free account at https://resend.com **with the same email** you want the
+   digest at. Without a domain, Resend's test sender (`onboarding@resend.dev`)
+   delivers only to that account's own email, which is all the digest needs.
+2. Resend → API Keys → **Create API key**. Permission: **Sending access**. Copy it once.
+3. Render → the API service → Environment: add `RESEND_API_KEY` (the key) and
+   `DIGEST_EMAIL` (your email). Save: Render restarts.
+4. Run migration `00016_digest_log.sql` on Neon **before** the merge that adds it.
+
+To stop the emails, delete `DIGEST_EMAIL` and `RESEND_API_KEY` on Render. If the
+variables are added mid-week, last week's digest arrives within the hour (a
+quick test that it works). Later, with a domain verified in Resend, set
+`DIGEST_FROM` to e.g. `DRAKON <hello@your-domain>`.

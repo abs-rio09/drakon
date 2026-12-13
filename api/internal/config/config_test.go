@@ -132,3 +132,29 @@ func TestLoadAnalytics(t *testing.T) {
 		t.Fatal("a bad account id must be refused")
 	}
 }
+
+func TestLoadDigest(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("RESEND_API_KEY", "")
+	t.Setenv("DIGEST_EMAIL", "")
+	t.Setenv("DIGEST_FROM", "")
+	cfg, err := Load()
+	if err != nil || cfg.ResendKey != "" || cfg.DigestFrom != DefaultDigestFrom {
+		t.Fatalf("off by default: %v %+v", err, cfg)
+	}
+	t.Setenv("RESEND_API_KEY", "re_123")
+	if _, err := Load(); err == nil {
+		t.Fatal("a key without DIGEST_EMAIL must be refused")
+	}
+	for _, bad := range []string{"owner", "a@b", "a@b.com, c@d.com", "Owner <a@b.com>"} {
+		t.Setenv("DIGEST_EMAIL", bad)
+		if _, err := Load(); err == nil {
+			t.Errorf("DIGEST_EMAIL %q must be refused", bad)
+		}
+	}
+	t.Setenv("DIGEST_EMAIL", " owner@example.com ")
+	t.Setenv("DIGEST_FROM", "DRAKON <hello@shop.example>")
+	if cfg, err := Load(); err != nil || cfg.DigestEmail != "owner@example.com" || cfg.DigestFrom != "DRAKON <hello@shop.example>" {
+		t.Fatalf("both set: %v %+v", err, cfg)
+	}
+}

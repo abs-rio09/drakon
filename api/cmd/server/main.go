@@ -16,6 +16,7 @@ import (
 
 	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/config"
+	"github.com/abs-rio09/drakon/api/internal/digest"
 	"github.com/abs-rio09/drakon/api/internal/httpapi"
 	"github.com/abs-rio09/drakon/api/internal/jobs"
 	"github.com/abs-rio09/drakon/api/internal/visits"
@@ -81,6 +82,15 @@ func run(logger *slog.Logger) error {
 		sweeper.Visits = visits.NewClient(cfg.AnalyticsAccountID, cfg.AnalyticsToken)
 	} else {
 		logger.Info("visit counts are off (ANALYTICS_ACCOUNT_ID / ANALYTICS_API_TOKEN not set)")
+	}
+	if cfg.ResendKey != "" {
+		job := &digest.Job{Sender: digest.NewResend(cfg.ResendKey), From: cfg.DigestFrom, To: cfg.DigestEmail}
+		if len(cfg.AllowedOrigins) > 0 {
+			job.AdminURL = cfg.AllowedOrigins[0] + "/admin/insights"
+		}
+		sweeper.Digest = job
+	} else {
+		logger.Info("the Monday digest email is off (RESEND_API_KEY / DIGEST_EMAIL not set)")
 	}
 	sweeper.Start(ctx, jobs.Interval, &jobsDone)
 

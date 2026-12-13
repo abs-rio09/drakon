@@ -35,7 +35,7 @@ const lockKey = 7_336_001
 
 // tables that tests fill. Reset empties them.
 var appTables = []string{
-	"admin_audit_log", "interest_milestones", "return_items", "returns", "admin_sessions", "admins", "product_interests",
+	"admin_audit_log", "interest_milestones", "digest_log", "return_items", "returns", "admin_sessions", "admins", "product_interests",
 	"product_events", "inventory_movements", "blocked_phones", "payments",
 	"order_status_history", "order_items", "orders",
 	"product_variants", "product_images", "product_details", "products", "categories",

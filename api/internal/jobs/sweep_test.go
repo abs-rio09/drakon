@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/abs-rio09/drakon/api/internal/digest"
 	"github.com/abs-rio09/drakon/api/internal/orders"
 	"github.com/abs-rio09/drakon/api/internal/testdb"
 	"github.com/abs-rio09/drakon/api/internal/visits"
@@ -476,5 +477,23 @@ func TestSweepRecordsInterestMilestones(t *testing.T) {
 	}
 	if n := queryInt(t, "SELECT count(*) FROM interest_milestones WHERE reached_at = $1", now); n != 6 {
 		t.Fatalf("reached_at not the sweep clock: %d", n)
+	}
+}
+
+type fakeMail struct{ n int }
+
+func (f *fakeMail) Send(context.Context, digest.Email) (string, error) { f.n++; return "id", nil }
+
+func TestSweepSendsTheMondayDigest(t *testing.T) {
+	s := setup(t)
+	mail := &fakeMail{}
+	s.Digest = &digest.Job{Sender: mail, From: "DRAKON <onboarding@resend.dev>", To: "owner@example.com"}
+	// The test clock (now) is in the middle of a week, after Monday 09:00.
+	res, err := s.RunOnce(context.Background())
+	if err != nil || !res.DigestSent || mail.n != 1 {
+		t.Fatalf("first sweep: %+v %v (sent %d)", res, err, mail.n)
+	}
+	if res, err := s.RunOnce(context.Background()); err != nil || res.DigestSent || mail.n != 1 {
+		t.Fatalf("second sweep: %+v %v (sent %d)", res, err, mail.n)
 	}
 }

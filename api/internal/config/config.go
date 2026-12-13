@@ -42,7 +42,20 @@ type Config struct {
 	// off. The token needs only "Account Analytics: Read".
 	AnalyticsAccountID string
 	AnalyticsToken     string
+	// The Monday digest email (internal/digest), sent through Resend to the
+	// owner only. RESEND_API_KEY and DIGEST_EMAIL: both or neither (= off).
+	// DIGEST_FROM is optional: Resend's test sender until DRAKON has a domain
+	// (the test sender delivers only to the email of the Resend account).
+	ResendKey   string
+	DigestEmail string
+	DigestFrom  string
 }
+
+// DefaultDigestFrom is Resend's shared test sender.
+const DefaultDigestFrom = "DRAKON <onboarding@resend.dev>"
+
+// emailPattern: one plain address, enough to catch a typo in a setting.
+var emailPattern = regexp.MustCompile(`^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$`)
 
 // accountIDPattern: a Cloudflare account id is 32 hex characters.
 var accountIDPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
@@ -81,6 +94,18 @@ func Load() (Config, error) {
 	}
 	if cfg.AnalyticsAccountID != "" && !accountIDPattern.MatchString(cfg.AnalyticsAccountID) {
 		return cfg, errors.New("ANALYTICS_ACCOUNT_ID must be the 32-character Cloudflare account id")
+	}
+	cfg.ResendKey = strings.TrimSpace(os.Getenv("RESEND_API_KEY"))
+	cfg.DigestEmail = strings.TrimSpace(os.Getenv("DIGEST_EMAIL"))
+	cfg.DigestFrom = strings.TrimSpace(os.Getenv("DIGEST_FROM"))
+	if (cfg.ResendKey == "") != (cfg.DigestEmail == "") {
+		return cfg, errors.New("set both RESEND_API_KEY and DIGEST_EMAIL, or neither")
+	}
+	if cfg.DigestEmail != "" && !emailPattern.MatchString(cfg.DigestEmail) {
+		return cfg, errors.New("DIGEST_EMAIL must be one email address")
+	}
+	if cfg.DigestFrom == "" {
+		cfg.DigestFrom = DefaultDigestFrom
 	}
 	origins, err := ParseOrigins(os.Getenv("ALLOWED_ORIGINS"))
 	if err != nil {

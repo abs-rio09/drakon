@@ -7,6 +7,8 @@
 //     daily_stats (internal/visits), when the Analytics settings are set
 //   - Coming soon products that reached 25/50/75/100 % of their interest
 //     goal get a row in interest_milestones (shown on the admin Today page)
+//   - from Monday 09:00 (Bangladesh), last week's digest email goes to the
+//     owner once (internal/digest), when RESEND_API_KEY is set
 //
 // The free Render server sleeps when nobody visits, so instead of a fixed
 // clock time the sweep runs when the server starts and then every 10
@@ -27,6 +29,7 @@ import (
 
 	"github.com/abs-rio09/drakon/api/internal/auth"
 	"github.com/abs-rio09/drakon/api/internal/db"
+	"github.com/abs-rio09/drakon/api/internal/digest"
 	"github.com/abs-rio09/drakon/api/internal/orders"
 	"github.com/abs-rio09/drakon/api/internal/settings"
 	"github.com/abs-rio09/drakon/api/internal/visits"
@@ -50,6 +53,8 @@ type Sweeper struct {
 	// Visits is where visit counts come from (Cloudflare Analytics Engine).
 	// nil = the visit rollup is off (ANALYTICS_* not set, and in tests).
 	Visits visits.Source
+	// Digest sends the Monday email. nil = off (RESEND_API_KEY not set).
+	Digest *digest.Job
 }
 
 func NewSweeper(pool *pgxpool.Pool, logger *slog.Logger) *Sweeper {
@@ -58,11 +63,12 @@ func NewSweeper(pool *pgxpool.Pool, logger *slog.Logger) *Sweeper {
 
 // Result says what one sweep changed.
 type Result struct {
-	Cancelled       int // orders auto-cancelled
-	Archived        int // products moved to ARCHIVED
-	SessionsRemoved int // dead admin sessions deleted
-	VisitRows       int // daily_stats rows written by the visit rollup
-	Milestones      int // new interest_milestones rows
+	Cancelled       int  // orders auto-cancelled
+	Archived        int  // products moved to ARCHIVED
+	SessionsRemoved int  // dead admin sessions deleted
+	VisitRows       int  // daily_stats rows written by the visit rollup
+	Milestones      int  // new interest_milestones rows
+	DigestSent      bool // the Monday digest email went out in this run
 }
 
 // RunOnce does one full sweep. A step that fails does not stop the others:
@@ -157,6 +163,15 @@ func (s *Sweeper) RunOnce(ctx context.Context) (Result, error) {
 	if err != nil {
 		failed = append(failed, fmt.Errorf("interest milestones: %w", err))
 	}
+
+	// 6. The Monday digest, after the visit counts and milestones above so
+	//    it reads the newest numbers. An email problem stops nothing else.
+	if s.Digest != nil {
+		res.DigestSent, err = s.Digest.Run(ctx, s.pool, now)
+		if err != nil {
+			failed = append(failed, err)
+		}
+	}
 	return res, errors.Join(failed...)
 }
 
@@ -187,7 +202,8 @@ func (s *Sweeper) runAndLog(ctx context.Context) {
 		}
 		return
 	}
-	if res.Cancelled > 0 || res.Archived > 0 || res.SessionsRemoved > 0 || res.Milestones > 0 {
-		s.log.Info("sweep", "auto_cancelled", res.Cancelled, "archived", res.Archived, "sessions_removed", res.SessionsRemoved, "milestones", res.Milestones)
+	if res.Cancelled > 0 || res.Archived > 0 || res.SessionsRemoved > 0 || res.Milestones > 0 || res.DigestSent {
+		s.log.Info("sweep", "auto_cancelled", res.Cancelled, "archived", res.Archived, "sessions_removed", res.SessionsRemoved,
+			"milestones", res.Milestones, "digest_sent", res.DigestSent)
 	}
 }

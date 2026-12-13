@@ -622,6 +622,12 @@ type DeliveryZone struct {
 	IsActive      bool
 }
 
+type DigestLog struct {
+	Week     pgtype.Date
+	SentAt   time.Time
+	ResendID string
+}
+
 type InterestMilestone struct {
 	ProductID  int64
 	Goal       int32
