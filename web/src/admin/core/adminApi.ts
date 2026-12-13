@@ -4,6 +4,9 @@
 import { ApiError, apiFetch, type ApiInit } from '../../lib/api'
 import type {
   ActivityPage,
+  CustomerReport,
+  Problems,
+  ReportStatus,
   Admin,
   AdminCategory,
   AdminDelivery,
@@ -252,3 +255,11 @@ export function getActivity(filter: ActivityFilter) {
   const qs = q.toString()
   return adminFetch<ActivityPage>('/activity' + (qs ? '?' + qs : ''))
 }
+
+// ---------- Problems (site errors + customer reports) ----------
+
+export const getProblems = (status?: ReportStatus) =>
+  adminFetch<Problems>('/problems' + (status ? `?status=${status}` : ''))
+
+export const updateReport = (id: number, status: ReportStatus, adminNote: string) =>
+  adminFetch<{ report: CustomerReport }>(`/reports/${id}`, { method: 'PUT', body: { status, adminNote } }).then((d) => d.report)

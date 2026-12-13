@@ -32,6 +32,8 @@ func cancelLimit(s settings.Settings) (int, int) { return s.RateCancelTries, s.R
 func interestLimit(s settings.Settings) (int, int) {
 	return s.RateInterestTries, s.RateInterestMinutes
 }
+func reportLimit(s settings.Settings) (int, int) { return s.RateReportTries, s.RateReportMinutes }
+func errorLimit(s settings.Settings) (int, int)  { return s.RateErrorTries, s.RateErrorMinutes }
 
 // limited counts the request for this visitor's IP before h runs. Over the
 // limit: 429 TOO_MANY_TRIES with a Retry-After header, and h never runs.
