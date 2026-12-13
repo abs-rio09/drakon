@@ -66,7 +66,13 @@ func (s *Server) handleAdminToday(w http.ResponseWriter, r *http.Request, _ auth
 		}
 	}
 
+	milestones, err := s.recentMilestones(ctx)
+	if err != nil {
+		return err
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
+		"milestones":      milestones,
 		"numbers":         numbers,
 		"firstCancelsAt":  firstCancelsAt,
 		"codConfirmHours": set.CodConfirmHours,

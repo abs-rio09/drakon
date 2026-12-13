@@ -64,3 +64,22 @@ test('words count right for 1', () => {
   assert.equal(items[0].detail, 'Unconfirmed orders cancel after 48 hours.')
   assert.equal(items[1].detail, '1 piece or fewer left.')
 })
+
+test('interest milestones join the list, without repeating a reached goal', () => {
+  const now = Date.parse('2026-12-13T10:00:00Z')
+  const m = (productId: number, percent: number) => ({
+    productId, name: `P${productId}`, slug: `p${productId}`, goal: 100, percent, interested: percent + 1, reachedAt: '2026-12-13T07:00:00Z',
+  })
+  const items = inboxItems(
+    today({ goalsReached: [{ id: 1, name: 'P1', interested: 101, goal: 100 }], comingSoon: 2, milestones: [m(1, 100), m(2, 50)] }),
+    now,
+  )
+  assert.deepEqual(
+    items.map((i) => [i.title, i.detail]),
+    [
+      ['P1 reached its goal', '101 of 100 interested. Time to make the first batch.'],
+      ['1 product still collecting interest', 'See which one is closest to its goal.'],
+      ['P2 is halfway to its goal', '51 of 100 interested · 3 hours ago'],
+    ],
+  )
+})

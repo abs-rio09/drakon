@@ -121,6 +121,8 @@ function CallList({ rows, hours }: { rows: CallListRow[]; hours: number }) {
   )
 }
 
+// Coming soon products that passed 25/50/75/100 % of their interest goal in
+// the last 14 days. Shown only when there is one, so the page stays short.
 // Options running out, so a restock is not noticed only after buyers are refused.
 function LowStockList({ data }: { data: LowStock }) {
   return (

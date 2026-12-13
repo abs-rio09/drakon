@@ -20,6 +20,7 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"PUT", "/api/admin/orders/{number}/note", s.handleAdminOrderNote},
 		{"POST", "/api/admin/orders/{number}/returns", s.handleAdminReturn},
 		{"GET", "/api/admin/reports/summary", s.handleAdminReportSummary},
+		{"GET", "/api/admin/insights", s.handleAdminInsights}, // admin_insights.go
 		{"GET", "/api/admin/blocked-phones", s.handleBlockedPhones},
 		{"POST", "/api/admin/blocked-phones", s.handleBlockPhone},
 		{"POST", "/api/admin/blocked-phones/unblock", s.handleUnblockPhone},

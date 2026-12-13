@@ -3,6 +3,7 @@ package jobs
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -14,8 +15,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/abs-rio09/drakon/api/internal/digest"
 	"github.com/abs-rio09/drakon/api/internal/orders"
 	"github.com/abs-rio09/drakon/api/internal/testdb"
+	"github.com/abs-rio09/drakon/api/internal/visits"
 )
 
 var testDB *testdb.DB
@@ -384,5 +387,113 @@ func TestAutoCancelReasonWithOneHour(t *testing.T) {
 	}
 	if r := queryString(t, "SELECT cancel_reason FROM orders WHERE order_number = $1", number); r != "Not confirmed by phone within 1 hour" {
 		t.Errorf("reason = %q, want \"... within 1 hour\"", r)
+	}
+}
+
+type fakeVisits struct{ err error }
+
+func (f fakeVisits) RowsSince(context.Context, string) ([]visits.Row, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return []visits.Row{{Day: "2026-10-16", Type: "view", Path: "/", Device: "phone", N: 7, FirstOf: 3}}, nil
+}
+
+func TestSweepCopiesVisitCounts(t *testing.T) {
+	s := setup(t)
+	s.Visits = fakeVisits{}
+	res, err := s.RunOnce(context.Background())
+	if err != nil || res.VisitRows == 0 {
+		t.Fatalf("sweep: %+v %v", res, err)
+	}
+	var views int
+	if err := testDB.Pool.QueryRow(context.Background(),
+		"SELECT views FROM daily_stats WHERE day = '2026-10-16' AND kind = 'total'").Scan(&views); err != nil || views != 7 {
+		t.Fatalf("views = %d, %v", views, err)
+	}
+
+	// Cloudflare down: the error is reported, the other steps still ran.
+	s.Visits = fakeVisits{err: errors.New("cloudflare down")}
+	if _, err := s.RunOnce(context.Background()); err == nil || !strings.Contains(err.Error(), "cloudflare down") {
+		t.Fatalf("want the Cloudflare error, got %v", err)
+	}
+}
+
+func TestSweepRecordsInterestMilestones(t *testing.T) {
+	s := setup(t)
+	ctx := context.Background()
+	slug := "midnight-circuit-desk-drone"
+	exec(t, "UPDATE products SET status = 'COMING_SOON', interest_goal = 8 WHERE slug = $1", slug)
+	interested := 0
+	tap := func(n int) {
+		for range n {
+			interested++
+			exec(t, "INSERT INTO product_interests (product_id, visitor_key) SELECT id, $2 FROM products WHERE slug = $1",
+				slug, fmt.Sprintf("visitor-key-%08d", interested))
+		}
+	}
+	milestones := func() string {
+		return queryString(t, `SELECT COALESCE(string_agg(goal || ':' || percent, ',' ORDER BY goal, percent), '')
+			FROM interest_milestones`)
+	}
+
+	tap(1) // 1 of 8 = 12 %: nothing yet
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 0 {
+		t.Fatalf("1 of 8: %+v %v", res, err)
+	}
+	tap(3) // 4 of 8 = 50 %: 25 and 50 at once
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 2 {
+		t.Fatalf("4 of 8: %+v %v", res, err)
+	}
+	// Again with nothing new: written once only.
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 0 {
+		t.Fatalf("second run: %+v %v", res, err)
+	}
+	tap(4) // 8 of 8: 75 and 100
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 2 {
+		t.Fatalf("8 of 8: %+v %v", res, err)
+	}
+	if got := milestones(); got != "8:25,8:50,8:75,8:100" {
+		t.Fatalf("milestones = %q", got)
+	}
+
+	// The owner raises the goal to 16: 8 of 16 = 50 % of the new goal.
+	exec(t, "UPDATE products SET interest_goal = 16 WHERE slug = $1", slug)
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 2 {
+		t.Fatalf("new goal: %+v %v", res, err)
+	}
+	// No own goal: the default_interest_goal setting (100 in the migrations).
+	exec(t, "UPDATE products SET interest_goal = NULL WHERE slug = $1", slug)
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 0 {
+		t.Fatalf("default goal: %+v %v", res, err)
+	}
+	// Only Coming soon products count.
+	exec(t, "UPDATE products SET status = 'ACTIVE', interest_goal = 1 WHERE slug = $1", slug)
+	if res, err := s.RunOnce(ctx); err != nil || res.Milestones != 0 {
+		t.Fatalf("active product: %+v %v", res, err)
+	}
+	if got := milestones(); got != "8:25,8:50,8:75,8:100,16:25,16:50" {
+		t.Fatalf("milestones = %q", got)
+	}
+	if n := queryInt(t, "SELECT count(*) FROM interest_milestones WHERE reached_at = $1", now); n != 6 {
+		t.Fatalf("reached_at not the sweep clock: %d", n)
+	}
+}
+
+type fakeMail struct{ n int }
+
+func (f *fakeMail) Send(context.Context, digest.Email) (string, error) { f.n++; return "id", nil }
+
+func TestSweepSendsTheMondayDigest(t *testing.T) {
+	s := setup(t)
+	mail := &fakeMail{}
+	s.Digest = &digest.Job{Sender: mail, From: "DRAKON <onboarding@resend.dev>", To: "owner@example.com"}
+	// The test clock (now) is in the middle of a week, after Monday 09:00.
+	res, err := s.RunOnce(context.Background())
+	if err != nil || !res.DigestSent || mail.n != 1 {
+		t.Fatalf("first sweep: %+v %v (sent %d)", res, err, mail.n)
+	}
+	if res, err := s.RunOnce(context.Background()); err != nil || res.DigestSent || mail.n != 1 {
+		t.Fatalf("second sweep: %+v %v (sent %d)", res, err, mail.n)
 	}
 }

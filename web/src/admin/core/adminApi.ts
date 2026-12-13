@@ -28,6 +28,7 @@ import type {
   OrderStatus,
   LowStock,
   Report,
+  Insights,
   SuggestionList,
   StockMovement,
 } from './types'
@@ -71,6 +72,8 @@ export const getLowStock = () => adminFetch<LowStock>('/products/low-stock')
 
 export const getReport = (from: string, to: string) =>
   adminFetch<Report>(`/reports/summary?${new URLSearchParams({ from, to })}`)
+
+export const getInsights = (days: number) => adminFetch<Insights>(`/insights?days=${days}`)
 
 export function getOrders(params: { status?: string; q?: string; limit?: number; offset?: number }) {
   const query = new URLSearchParams()

@@ -23,7 +23,7 @@ import (
 var resetTables = []string{
 	"return_items", "returns", "payments", "order_status_history", "order_items", "orders",
 	"blocked_phones", "inventory_movements", "product_events",
-	"product_interests", "product_variants", "product_images", "product_details", "products", "categories",
+	"interest_milestones", "product_interests", "product_variants", "product_images", "product_details", "products", "categories",
 	// The audit log points at those rows by id, and the ids start again at 1.
 	"admin_audit_log",
 }

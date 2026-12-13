@@ -4,6 +4,7 @@
 import { timeLeft } from '../../core/format.ts'
 import type { Today } from '../../core/types'
 import { countOf } from '../../../lib/text.ts'
+import { agoText, milestoneText } from './milestoneText.ts'
 
 export type InboxItem = {
   key: string
@@ -74,6 +75,20 @@ export function inboxItems(t: Today, now = Date.now()): InboxItem[] {
       title: `${countOf(waiting, 'product')} still collecting interest`,
       detail: 'See which one is closest to its goal.',
       to: '/admin/launch',
+    })
+  }
+  // Interest milestones the hourly sweep found (25/50/75/100 %), newest
+  // first. A product whose goal is reached right now already has a hot line.
+  const reached = new Set(t.goalsReached.map((g) => g.id))
+  for (const m of t.milestones ?? []) {
+    if (reached.has(m.productId)) continue
+    const [what] = milestoneText(m).split(':')
+    items.push({
+      key: `milestone-${m.productId}-${m.goal}-${m.percent}`,
+      hot: false,
+      title: `${m.name} ${what}`,
+      detail: `${m.interested} of ${m.goal} interested · ${agoText(m.reachedAt, now)}`,
+      to: `/admin/launch/${m.productId}`,
     })
   }
   return [...items.filter((i) => i.hot), ...items.filter((i) => !i.hot)]

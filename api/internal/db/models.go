@@ -8,6 +8,8 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type ActorType string
@@ -587,6 +589,18 @@ type Category struct {
 	IsActive  bool
 }
 
+type DailyStat struct {
+	Day         pgtype.Date
+	Kind        string
+	Key         string
+	Views       int64
+	Visitors    int64
+	VisibleMs   int64
+	TimeReports int64
+	ScrollSum   int64
+	UpdatedAt   time.Time
+}
+
 type DeliveryArea struct {
 	ID        int64
 	District  string
@@ -606,6 +620,20 @@ type DeliveryZone struct {
 	Currency      string
 	SortOrder     int32
 	IsActive      bool
+}
+
+type DigestLog struct {
+	Week     pgtype.Date
+	SentAt   time.Time
+	ResendID string
+}
+
+type InterestMilestone struct {
+	ProductID  int64
+	Goal       int32
+	Percent    int32
+	Interested int32
+	ReachedAt  time.Time
 }
 
 type InventoryMovement struct {

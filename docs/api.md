@@ -310,9 +310,31 @@ The admin menu badge uses it.
 curl -s -b $J $A/today
 # {"numbers":{...the dashboard above...},"firstCancelsAt":"2026-12-13T19:00:00Z","codConfirmHours":48,
 #  "goalsReached":[{"id":3,"name":"Metal keyring","interested":104,"goal":100}],"comingSoon":3,
-#  "lowStock":{"variants":[...as /products/low-stock...],"threshold":5}}
+#  "lowStock":{"variants":[...as /products/low-stock...],"threshold":5},
+#  "milestones":[{"productId":3,"name":"Flame keyring","slug":"flame-keyring","goal":100,
+#                 "percent":50,"interested":51,"reachedAt":"2026-12-13T04:00:00Z"}]}
 ```
 One request for the admin home page. `firstCancelsAt` is when the oldest PENDING order cancels itself (`null` when none). The web turns these facts into the inbox lines (`web/src/admin/modules/today/inbox.ts`).
+
+`milestones`: Coming soon products that passed 25/50/75/100 % of their interest goal in the last 14 days, newest
+first; one line per product and sweep run (the highest percent). The hourly sweep writes them to
+`interest_milestones` (migration 00015), once per product, goal and percent.
+
+#### `GET /api/admin/insights?days=7|30|90`
+The Business page. Visits come from `daily_stats` (copied hourly from Cloudflare Analytics Engine by the sweep,
+`api/internal/visits`); the interest board comes from `product_interests`. The period ends today (Bangladesh day).
+`configured` is false when `ANALYTICS_*` is not set on the API. `ratePct` is null under 30 product page views.
+Other `days`: `400 BAD_QUERY`.
+```zsh
+curl -s -b $J "$A/insights?days=7"
+# {"configured":true,"updatedAt":"2026-12-12T13:05:00Z","from":"2026-12-06","to":"2026-12-12",
+#  "days":[{"date":"2026-12-06","views":40,"visitors":18,"avgTimeMs":90000}, ...],
+#  "totals":{"views":497,"visitors":215,"avgTimeMs":83000,"avgScroll":57},"previous":{...},
+#  "pages":[{"key":"/","views":210,"visitors":0,"avgTimeMs":40000}],"sources":[{"key":"whatsapp",...}],
+#  "devices":[...],"cities":[...],
+#  "board":[{"id":3,"name":"…","slug":"…","status":"COMING_SOON","goal":100,"interested":65,"last7":35,
+#            "perDay":5,"daysToGoal":7,"views":140,"ratePct":10}]}
+```
 
 #### `GET /api/admin/reports/summary?from=&to=`
 The simple sales numbers. `from` and `to` are Bangladesh calendar days like `2026-11-01`, both included, at most 366 days; no dates = the last 30 days. Bad dates: `400 BAD_QUERY`.

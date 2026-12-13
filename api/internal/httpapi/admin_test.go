@@ -346,6 +346,7 @@ func TestEveryAdminRouteNeedsASession(t *testing.T) {
 		{"PUT", "/api/admin/orders/DRK-AAAAAA/note"},
 		{"POST", "/api/admin/orders/DRK-AAAAAA/returns"},
 		{"GET", "/api/admin/reports/summary"},
+		{"GET", "/api/admin/insights"},
 		{"GET", "/api/admin/blocked-phones"},
 		{"POST", "/api/admin/blocked-phones"},
 		{"POST", "/api/admin/blocked-phones/unblock"},
