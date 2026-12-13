@@ -550,6 +550,18 @@ func (q *Queries) ListPaymentsForOrder(ctx context.Context, orderID int64) ([]Li
 	return items, nil
 }
 
+const oldestPendingOrderAt = `-- name: OldestPendingOrderAt :one
+SELECT created_at FROM orders WHERE status = 'PENDING' ORDER BY created_at, id LIMIT 1
+`
+
+// Today inbox: when the oldest unconfirmed order was placed (it auto-cancels first).
+func (q *Queries) OldestPendingOrderAt(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRow(ctx, oldestPendingOrderAt)
+	var created_at time.Time
+	err := row.Scan(&created_at)
+	return created_at, err
+}
+
 const ordersPlacedSince = `-- name: OrdersPlacedSince :one
 SELECT count(*) AS n, COALESCE(sum(total_paisa), 0)::bigint AS total_paisa
 FROM orders

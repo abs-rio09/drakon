@@ -18,7 +18,6 @@ export type Dashboard = {
   deliveredToday: MoneyCount
   deliveredLast7Days: MoneyCount
   currency: string
-  milestones: Milestone[] // last 14 days, newest first
 }
 
 // A Coming soon product passed 25/50/75/100 % of its interest goal (found by the hourly sweep).
@@ -30,6 +29,17 @@ export type Milestone = {
   percent: number
   interested: number
   reachedAt: string
+}
+
+// GET /api/admin/today: the facts behind the Today inbox (modules/today/inbox.ts).
+export type Today = {
+  numbers: Dashboard
+  firstCancelsAt: string | null // when the oldest unconfirmed order cancels itself
+  codConfirmHours: number
+  goalsReached: { id: number; name: string; interested: number; goal: number }[]
+  comingSoon: number
+  lowStock: LowStock
+  milestones?: Milestone[] // last 14 days, newest first (optional: the web can deploy before the API)
 }
 
 // GET /api/admin/products/low-stock

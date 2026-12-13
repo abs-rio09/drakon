@@ -424,7 +424,7 @@ func TestAdminPagesOpenWhenTheSweepFails(t *testing.T) {
 
 // The Today page lists the interest milestones the sweep found, newest first,
 // one line per product and run (the highest percent), and only the last 14 days.
-func TestDashboardMilestones(t *testing.T) {
+func TestTodayMilestones(t *testing.T) {
 	s := newTestServer(t, true)
 	c := loginOwner(t, s)
 	exec(t, `INSERT INTO interest_milestones (product_id, goal, percent, interested, reached_at)
@@ -433,7 +433,7 @@ func TestDashboardMilestones(t *testing.T) {
 		                         (75, 80, interval '1 hour'), (100, 100, interval '20 days')) AS m (percent, n, age)
 		WHERE p.slug = 'midnight-circuit-desk-drone'`)
 
-	status, body := c.do("GET", "/api/admin/dashboard", nil)
+	status, body := c.do("GET", "/api/admin/today", nil)
 	list, _ := body["milestones"].([]any)
 	if status != 200 || len(list) != 2 {
 		t.Fatalf("milestones: %d %v", status, body["milestones"])

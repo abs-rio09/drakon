@@ -51,14 +51,24 @@ type moneyCount struct {
 // collected (DELIVERED) today and in the last 7 days.
 func (s *Server) handleAdminDashboard(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
 	s.runSweep(r)
-	ctx := r.Context()
+	d, err := s.dashboard(r.Context())
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, d)
+	return nil
+}
+
+// dashboard: order counts and money of today and the last 7 days (Dhaka
+// days). Shared by GET /dashboard (the menu badge) and GET /today.
+func (s *Server) dashboard(ctx context.Context) (map[string]any, error) {
 	counts := map[string]int64{}
 	for _, st := range []db.OrderStatus{db.OrderStatusPENDING, db.OrderStatusCONFIRMED, db.OrderStatusSHIPPED, db.OrderStatusDELIVERED, db.OrderStatusCANCELLED} {
 		counts[string(st)] = 0
 	}
 	rows, err := s.q.CountOrdersByStatus(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, row := range rows {
 		counts[string(row.Status)] = row.N
@@ -67,29 +77,23 @@ func (s *Server) handleAdminDashboard(w http.ResponseWriter, r *http.Request, _ 
 	weekAgo := today.AddDate(0, 0, -6) // today + the 6 days before = 7 days
 	placed, err := s.q.OrdersPlacedSince(ctx, today)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	salesToday, err := s.q.DeliveredSalesSince(ctx, &today)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	salesWeek, err := s.q.DeliveredSalesSince(ctx, &weekAgo)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	milestones, err := s.recentMilestones(ctx)
-	if err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	return map[string]any{
 		"counts":             counts,
-		"milestones":         milestones,
 		"placedToday":        moneyCount{Orders: placed.N, TotalPaisa: placed.TotalPaisa},
 		"deliveredToday":     moneyCount{Orders: salesToday.N, TotalPaisa: salesToday.TotalPaisa},
 		"deliveredLast7Days": moneyCount{Orders: salesWeek.N, TotalPaisa: salesWeek.TotalPaisa},
 		"currency":           "BDT",
-	})
-	return nil
+	}, nil
 }
 
 // milestoneDays: how long a reached milestone stays on the Today page.

@@ -15,7 +15,7 @@ export type NavItem = {
 export type NavGroup = { label: string; items: NavItem[] }
 
 export const navGroups: NavGroup[] = [
-  { label: 'Today', items: [{ to: '/admin', label: 'Dashboard', icon: 'dashboard', end: true, short: 'Today' }] },
+  { label: 'Today', items: [{ to: '/admin', label: 'Today', icon: 'dashboard', end: true, short: 'Today' }] },
   {
     label: 'Launch',
     items: [{ to: '/admin/launch', label: 'Coming soon race', icon: 'clock', short: 'Launch' }],

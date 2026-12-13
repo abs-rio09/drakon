@@ -22,6 +22,7 @@ import type {
   BlockedPhone,
   CallListRow,
   Dashboard,
+  Today,
   OrderPage,
   OrderReturn,
   OrderStatus,
@@ -63,6 +64,7 @@ export const logout = () => adminPost<{ ok: boolean }>('/logout')
 // ---------- Orders ----------
 
 export const getDashboard = () => adminFetch<Dashboard>('/dashboard')
+export const getToday = () => adminFetch<Today>('/today')
 
 export const getStockBook = (id: number, offset: number) =>
   adminFetch<{ movements: StockMovement[]; pageSize: number }>(`/products/${id}/stock-book?offset=${offset}`)

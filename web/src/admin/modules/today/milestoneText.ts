@@ -1,6 +1,6 @@
 import { countOf } from '../../../lib/text.ts'
 
-// Text for one interest milestone on the Today page (GET /api/admin/dashboard,
+// Text for one interest milestone on the Today page (GET /api/admin/today,
 // written by the hourly sweep). Pure functions, tested in milestoneText.test.ts.
 
 export type MilestoneLike = { percent: number; interested: number; goal: number }

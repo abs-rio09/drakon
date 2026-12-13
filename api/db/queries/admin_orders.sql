@@ -182,3 +182,7 @@ WHERE o.status = 'DELIVERED' AND o.delivered_at >= sqlc.arg('from_at') AND o.del
 GROUP BY i.product_id
 ORDER BY total_paisa DESC, i.product_id
 LIMIT 10;
+
+-- name: OldestPendingOrderAt :one
+-- Today inbox: when the oldest unconfirmed order was placed (it auto-cancels first).
+SELECT created_at FROM orders WHERE status = 'PENDING' ORDER BY created_at, id LIMIT 1;
