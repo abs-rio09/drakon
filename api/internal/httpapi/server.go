@@ -31,6 +31,9 @@ type Server struct {
 	images images.Store
 	// now returns the current time. Tests can replace it.
 	now func() time.Time
+	// startedAt: when this server process started (a deploy or restart).
+	// The AI Advisor uses it to tell errors that stopped from live ones.
+	startedAt time.Time
 	// limiter counts tries per IP for login, orders, track and cancel
 	// (ratelimit.go). In memory: fine for one server process.
 	limiter *ratelimit.Limiter
@@ -49,7 +52,7 @@ type Options struct {
 
 func NewServer(pool *pgxpool.Pool, logger *slog.Logger, opts Options) *Server {
 	auth.WarmUp()
-	s := &Server{pool: pool, q: db.New(pool), log: logger, opts: opts, images: images.Links{}, now: time.Now}
+	s := &Server{pool: pool, q: db.New(pool), log: logger, opts: opts, images: images.Links{}, now: time.Now, startedAt: time.Now()}
 	s.limiter = ratelimit.New(func() time.Time { return s.now() })
 	return s
 }

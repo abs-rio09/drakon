@@ -90,6 +90,9 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"GET", "/api/admin/agent", s.handleAdminAgent},
 		{"GET", "/api/admin/agent/chats/{id}", s.handleAdminAgentChat},
 		{"POST", "/api/admin/agent/ask", s.handleAdminAgentAsk},
+		{"GET", "/api/admin/agent/brief", s.handleAdminBrief},
+		{"POST", "/api/admin/agent/brief", s.handleAdminWriteBrief},
+		{"PUT", "/api/admin/agent/suggestions/{id}", s.handleAdminDecideSuggestion},
 	}
 }
 

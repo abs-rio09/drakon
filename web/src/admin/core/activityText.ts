@@ -41,6 +41,8 @@ export const actionNames: Record<string, string> = {
   'PUT /api/admin/delivery/suggestions/{id}': 'Edited an area suggestion',
   'PUT /api/admin/reports/{id}': 'Updated a customer report',
   'POST /api/admin/agent/ask': 'Asked the AI Advisor',
+  'POST /api/admin/agent/brief': 'Asked for the AI brief',
+  'PUT /api/admin/agent/suggestions/{id}': 'Answered an AI suggestion',
 }
 
 export function actionName(action: string): string {
@@ -65,6 +67,7 @@ const tableNames: Record<string, string> = {
   delivery_areas: 'Delivery area',
   area_suggestions: 'Area suggestion',
   customer_reports: 'Customer report',
+  agent_suggestions: 'AI suggestion',
 }
 
 // The filter choices on the Activity page, in this order.

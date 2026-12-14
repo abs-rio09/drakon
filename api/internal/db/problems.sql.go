@@ -76,6 +76,29 @@ func (q *Queries) CountReportTopicsSince(ctx context.Context, since time.Time) (
 	return items, nil
 }
 
+const getCustomerReport = `-- name: GetCustomerReport :one
+SELECT id, topic, status, admin_note FROM customer_reports WHERE id = $1
+`
+
+type GetCustomerReportRow struct {
+	ID        int64
+	Topic     string
+	Status    string
+	AdminNote string
+}
+
+func (q *Queries) GetCustomerReport(ctx context.Context, id int64) (GetCustomerReportRow, error) {
+	row := q.db.QueryRow(ctx, getCustomerReport, id)
+	var i GetCustomerReportRow
+	err := row.Scan(
+		&i.ID,
+		&i.Topic,
+		&i.Status,
+		&i.AdminNote,
+	)
+	return i, err
+}
+
 const insertCustomerReport = `-- name: InsertCustomerReport :one
 INSERT INTO customer_reports (topic, message, page, contact, device, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $6)

@@ -42,7 +42,7 @@ const groups: { title: string; keys: string[]; note?: string }[] = [
       'rate_error_minutes',
     ],
   },
-  { title: 'AI Advisor', keys: ['agent_enabled', 'agent_daily_runs', 'agent_model', 'agent_deep_model'], note: 'advisor' },
+  { title: 'AI Advisor', keys: ['agent_enabled', 'agent_daily_runs', 'agent_brief_hour', 'agent_model', 'agent_deep_model'], note: 'advisor' },
 ]
 
 // /admin/settings: every business number, with sane limits. The shop

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -16,9 +17,11 @@ import (
 // question it asks for get_sales; after the tool result it answers. It keeps
 // every request body so tests can look at what was sent.
 type fakeAI struct {
-	mu     sync.Mutex
-	bodies []string
-	status int // when set, every call fails with this status
+	mu      sync.Mutex
+	bodies  []string
+	status  int      // when set, every call fails with this status
+	answer  string   // the final answer; empty = a fixed one
+	propose []string // arguments of propose_action calls made with the first answer
 }
 
 func (f *fakeAI) server(t *testing.T) *httptest.Server {
@@ -38,12 +41,21 @@ func (f *fakeAI) server(t *testing.T) *httptest.Server {
 		}
 		_ = json.Unmarshal(b, &req)
 		if req.Messages[len(req.Messages)-1].Role != "tool" {
-			io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[
-				{"id":"c1","type":"function","function":{"name":"get_sales","arguments":"{\"days\":30}"}}]},
+			calls := `{"id":"c1","type":"function","function":{"name":"get_sales","arguments":"{\"days\":30}"}}`
+			for i, args := range f.propose {
+				quoted, _ := json.Marshal(args)
+				calls += fmt.Sprintf(`,{"id":"p%d","type":"function","function":{"name":"propose_action","arguments":%s}}`, i, quoted)
+			}
+			io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[`+calls+`]},
 				"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":900,"completion_tokens":20}}`)
 			return
 		}
-		io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":"Fix the cart button first."},
+		answer := f.answer
+		if answer == "" {
+			answer = "Fix the cart button first."
+		}
+		content, _ := json.Marshal(answer)
+		io.WriteString(w, `{"choices":[{"message":{"role":"assistant","content":`+string(content)+`},
 			"finish_reason":"stop"}],"usage":{"prompt_tokens":1000,"completion_tokens":40}}`)
 	}))
 	t.Cleanup(srv.Close)

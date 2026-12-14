@@ -270,6 +270,20 @@ The Advisor only reads. Go builds a short "site snapshot" (visits, coming-soon r
 ### `POST /api/admin/agent/ask` `{"conversationId":"<uuid>","question":"How is the shop doing?","deep":false}` → `{"run": AgentRun}`
 `AgentRun = {"id","conversationId","kind","deep","model","question","answer","toolsUsed":["get_sales"],"status":"OK|FAILED|LIMIT","error","promptTokens","completionTokens","ms","createdAt"}`. Can take up to about 90 s. Refusals: `422 VALIDATION` (question 1–2000 chars, conversationId 8–64 of `A-Za-z0-9-`), `409 AGENT_NOT_SET_UP` (no key on the server), `409 AGENT_OFF`, `409 AGENT_NO_MODEL`. When today's `agent_daily_runs` are used, or the free AI allowance is used up, the answer is `200` with `status: "LIMIT"` and a reason in `error` (LIMIT runs do not count toward the daily number).
 
+### Daily brief (migration 00021)
+Step 7 of the background sweep: once a Bangladesh day, after `agent_brief_hour` (default 8), when the Advisor is set up and on and today's questions are not used up, it writes a brief (`agent_runs.kind = 'brief'`, chat id `brief-YYYY-MM-DD`). Its numbered "What to do next" lines become `agent_suggestions`. A failed brief is tried once more in a later sweep. The next brief is told which suggestions were done or ignored.
+
+### `GET /api/admin/agent/brief`
+`{"brief": AgentRun|null, "suggestions": [AgentSuggestion], "briefHour": 8, "blocked": ""}` (`brief` = today's newest OK brief; `suggestions` = open ones, newest first; `blocked` = why no brief can be written now).
+
+### `POST /api/admin/agent/brief` → same as GET plus `"status"`, `"error"` of the new run. Writes a brief now (counts as one question). `409 AGENT_BLOCKED` with the reason.
+
+### `PUT /api/admin/agent/suggestions/{id}` `{"status":"DONE"|"IGNORED"|"NEW"}` → `{"suggestion": AgentSuggestion}`
+`AgentSuggestion = {"id","runId","position","text","status","decidedAt","createdAt","action","actionRanAt"}`. With `"ran": true` the status becomes DONE and `actionRanAt` is set (the web sends this right after running the action).
+
+### One-tap actions (migration 00022)
+While writing a brief the model may call `propose_action` (step, kind + arguments). The server checks it and stores `action = {"kind","label","method","path","body"}` on that step's suggestion. Kinds: `set_interest_goal` (Coming soon product, 1–100000) → `PUT /products/{id}/interest-goal`; `update_report` (SEEN/DONE, keeps the note) → `PUT /reports/{id}`; `change_setting` (any rule except `login_*`, `rate_*`, `agent_*`, value checked by its rule) → `PUT /settings` (asks for the password again); `open_page` (a fixed list of admin pages) → `method: "GO"`, a link. The web shows the label as a button, asks "Yes, do it", sends the stored request through that normal admin route (`web/src/admin/core/actionPath.ts` allows only these paths), then `PUT /agent/suggestions/{id}` with `ran: true`. Nothing runs by itself.
+
 ## Background sweep (no endpoint)
 
 Runs when the server starts and every 10 minutes:

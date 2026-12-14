@@ -25,7 +25,7 @@ var resetTables = []string{
 	"blocked_phones", "inventory_movements", "product_events",
 	"interest_milestones", "product_interests", "product_variants", "product_images", "product_details", "products", "categories",
 	// Problems seen while testing by hand (migration 00019).
-	"site_errors", "customer_reports", "agent_runs",
+	"site_errors", "customer_reports", "agent_runs", "agent_suggestions",
 	// The audit log points at those rows by id, and the ids start again at 1.
 	"admin_audit_log",
 }

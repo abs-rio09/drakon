@@ -610,6 +610,18 @@ type AgentRun struct {
 	CreatedAt        time.Time
 }
 
+type AgentSuggestion struct {
+	ID          int64
+	RunID       int64
+	Position    int16
+	Text        string
+	Status      string
+	DecidedAt   *time.Time
+	CreatedAt   time.Time
+	Action      []byte
+	ActionRanAt *time.Time
+}
+
 type AreaSuggestion struct {
 	ID         int64
 	District   string
