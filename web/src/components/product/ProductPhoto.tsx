@@ -27,6 +27,9 @@ type ProductPhotoProps = {
   className?: string
   // productPhotoName(slug) (photoName.ts): this photo flies between the card and the page.
   shareName?: string
+  // A second photo that fades in over the first while the pointer is on
+  // the card (needs a `group` parent). Cards pass the product's 2nd photo.
+  hover?: { src: string; thumb?: string }
 }
 
 export function ProductPhoto({
@@ -42,6 +45,7 @@ export function ProductPhoto({
   rounded = 'rounded-2xl',
   className = '',
   shareName,
+  hover,
 }: ProductPhotoProps) {
   const [loaded, setLoaded] = useState(() => src !== '' && shownPhotos.has(absolute(src)))
   const photo = (
@@ -65,6 +69,23 @@ export function ProductPhoto({
           (!loaded ? 'opacity-0' : soldOut ? 'opacity-60' : '')
         }
       />
+      {hover && (
+        // Only opacity changes, so it stays a calm fade with reduced motion too.
+        <img
+          src={hover.src}
+          srcSet={hover.thumb && hover.thumb !== hover.src ? `${hover.thumb} 240w, ${hover.src} 1000w` : undefined}
+          sizes={hover.thumb && hover.thumb !== hover.src ? sizes : undefined}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          className={
+            // Phones have no hover: display none there, so they never download it.
+            'absolute inset-0 hidden size-full object-cover opacity-0 pointer-fine:block transition-[opacity,scale] duration-slow ease-out-drakon group-hover:opacity-100 motion-reduce:duration-fast ' +
+            (zoomOnHover ? 'motion-safe:group-hover:scale-[1.03]' : '')
+          }
+        />
+      )}
     </span>
   )
   if (!shareName) return photo

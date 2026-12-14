@@ -25,6 +25,8 @@ export function ProductCard({ product }: { product: Product }) {
   const href = `/product/${product.slug}`
   const soldOut = isArchived(product)
   const cover = product.images[0]
+  // The second photo shows on hover (not for the archive: it stays quiet).
+  const second = soldOut ? undefined : product.images[1]
   const linkState: ProductLinkState = { photo: cover ? { src: cover.src, thumb: cover.thumb } : undefined }
   // Pointer over or pressing the card: start loading the product page.
   const warm = () => prefetchApi(`product:${product.slug}`, () => getProduct(product.slug))
@@ -42,6 +44,7 @@ export function ProductCard({ product }: { product: Product }) {
             alt=""
             soldOut={soldOut}
             shareName={productPhotoName(product.slug)}
+            hover={second ? { src: second.src, thumb: second.thumb } : undefined}
           />
         </Link>
         {soldOut ? <SoldOutBadge /> : comingSoon ? <ComingSoonBadge /> : <QuickAdd product={product} />}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ArrowUpRightIcon } from '../components/icons'
+import { CollectionTile } from '../components/home/CollectionTile'
 import { ArchiveCard } from '../components/product/ArchiveCard'
 import { ProductGrid } from '../components/product/ProductCard'
 import { Loaded, ProductGridSkeleton } from '../components/ui/LoadState'
@@ -10,6 +10,7 @@ import { useSite } from '../features/site/SiteContext'
 import { getCategories, getComingSoon, getFeatured, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
 import { deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
+import { collectionPhoto } from '../lib/collectionPhoto'
 import { useApi } from '../lib/useApi'
 import { countOf } from '../lib/text'
 import { ComingSoonSection } from './ComingSoon'
@@ -200,7 +201,13 @@ function AboutDrakon() {
 function Collections() {
   const cats = useApi('categories', getCategories)
   const shop = useApi(shopKey(), () => getShopFirstPage())
+  const soon = useApi('coming-soon', getComingSoon)
   const categories = cats.data ?? []
+  // Products whose title photo can stand in for an empty tile photo: the
+  // Coming soon demos first (the launch), then what is on sale.
+  const withPhotos = [...(soon.data ?? []), ...(shop.data?.products ?? [])]
+  // Wait for both lists, so a tile never shows one photo and then swaps it.
+  const photosKnown = soon.status !== 'loading' && shop.status !== 'loading'
   // Pieces on sale per collection; undefined while the products load.
   const countIn = (slug: string) => shop.data?.products.filter((p) => p.categorySlug === slug).length
   return (
@@ -217,41 +224,15 @@ function Collections() {
         />
         {cats.status !== 'ready' && <Loaded state={cats}>{() => null}</Loaded>}
         <ul className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
-          {categories.map((c) => {
-            const count = countIn(c.slug)
-            return (
-              <li key={c.slug}>
-                <Link to={`/shop/${c.slug}`} className="group relative block overflow-hidden rounded-2xl">
-                  <span className="block aspect-[4/5] bg-field">
-                    <img
-                      src={c.image}
-                      alt=""
-                      width={800}
-                      height={1000}
-                      loading="lazy"
-                      decoding="async"
-                      className="size-full object-cover transition-transform duration-slow ease-out-drakon motion-safe:animate-fade-in motion-safe:group-hover:scale-[1.03]"
-                    />
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-linear-to-b from-transparent to-surface/85"
-                  />
-                  <span className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 sm:inset-x-6 sm:bottom-6">
-                    <span className="flex flex-col gap-1">
-                      <span className="text-title font-semibold text-ink-strong sm:text-heading-3">{c.name}</span>
-                      {count !== undefined && (
-                        <span className="hidden text-caption text-ink-muted tabular-nums sm:block">
-                          {count === 1 ? '1 piece on sale' : `${count} pieces on sale`}
-                        </span>
-                      )}
-                    </span>
-                    <ArrowUpRightIcon className="shrink-0 text-ink-muted" />
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
+          {categories.map((c) => (
+            <li key={c.slug}>
+              <CollectionTile
+                category={c}
+                count={countIn(c.slug)}
+                photo={photosKnown ? collectionPhoto(c, withPhotos) : undefined}
+              />
+            </li>
+          ))}
         </ul>
       </div>
     </section>
