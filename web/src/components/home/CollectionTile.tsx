@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { collectionLook, collectionPhoto, fallbackPhoto, type CollectionLook } from '../../lib/collectionPhoto'
+import { collectionLook, fallbackPhoto, type CollectionLook } from '../../lib/collectionPhoto'
 import { countOf } from '../../lib/text'
 import type { Category } from '../../lib/types'
 import { ArrowUpRightIcon } from '../icons'
@@ -12,27 +12,29 @@ import { ArrowUpRightIcon } from '../icons'
 // Playcards tile also fans out three cards of the Dragon Flame deck.
 // Phones have no hover, so there the tile stays still. Everything that
 // moves is motion-safe: with reduced motion only colours change.
-export function CollectionTile({ category, count }: { category: Category; count?: number }) {
-  const [src, setSrc] = useState(() => collectionPhoto(category))
+export function CollectionTile({ category, count, photo }: { category: Category; count?: number; photo?: string }) {
+  // The photo can change once the products load (collectionPhoto in Home);
+  // a broken link falls back to the house photo.
+  const [broken, setBroken] = useState<string | undefined>(undefined)
+  const src = photo !== undefined && broken === photo ? fallbackPhoto : photo
   const look = collectionLook(category)
 
   return (
-    <Link
-      to={`/shop/${category.slug}`}
-      className="group relative block overflow-hidden rounded-2xl"
-    >
+    <Link to={`/shop/${category.slug}`} className="group relative block overflow-hidden rounded-2xl">
       <span className="block aspect-[4/5] bg-field">
-        <img
-          src={src}
-          alt=""
-          width={800}
-          height={1000}
-          loading="lazy"
-          decoding="async"
-          // A broken link in admin: show a house photo instead of a hole.
-          onError={() => setSrc((s) => (s === fallbackPhoto ? s : fallbackPhoto))}
-          className={'size-full object-cover motion-safe:animate-fade-in ' + photoMotion[look]}
-        />
+        {src !== undefined && (
+          <img
+            src={src}
+            alt=""
+            width={800}
+            height={1000}
+            loading="lazy"
+            decoding="async"
+            // A broken link in admin: show a house photo instead of a hole.
+            onError={() => setBroken(photo)}
+            className={'size-full object-cover motion-safe:animate-fade-in ' + photoMotion[look]}
+          />
+        )}
       </span>
 
       {look === 'cards' && <CardFan />}
@@ -52,7 +54,9 @@ export function CollectionTile({ category, count }: { category: Category; count?
           <span className="text-title font-semibold text-ink-strong sm:text-heading-3">{category.name}</span>
           {/* "0 on sale" reads like a dead shop in the Coming soon stage: say nothing then */}
           {count !== undefined && count > 0 && (
-            <span className="hidden text-caption text-ink-muted tabular-nums sm:block">{countOf(count, 'piece')} on sale</span>
+            <span className="hidden text-caption text-ink-muted tabular-nums sm:block">
+              {countOf(count, 'piece')} on sale
+            </span>
           )}
         </span>
         <ArrowUpRightIcon className="shrink-0 text-ink-muted transition-[translate,color] duration-base ease-out-drakon group-hover:text-ink-strong group-focus-visible:text-ink-strong motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
@@ -72,7 +76,9 @@ const photoBase = 'transition-[scale,rotate] duration-slow ease-out-drakon '
 const photoMotion: Record<CollectionLook, string> = {
   cards: photoBase + 'motion-safe:group-hover:scale-[1.04] motion-safe:group-focus-visible:scale-[1.04]',
   // The football turns a little, as if someone touched it
-  ball: photoBase + 'motion-safe:group-hover:scale-[1.06] motion-safe:group-hover:rotate-6 motion-safe:group-focus-visible:scale-[1.06]',
+  ball:
+    photoBase +
+    'motion-safe:group-hover:scale-[1.06] motion-safe:group-hover:rotate-6 motion-safe:group-focus-visible:scale-[1.06]',
   tech: photoBase + 'motion-safe:group-hover:scale-[1.06] motion-safe:group-focus-visible:scale-[1.06]',
   clothes: photoBase + 'motion-safe:group-hover:scale-[1.05] motion-safe:group-focus-visible:scale-[1.05]',
   plain: photoBase + 'motion-safe:group-hover:scale-[1.04] motion-safe:group-focus-visible:scale-[1.04]',

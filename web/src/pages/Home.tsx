@@ -10,6 +10,7 @@ import { useSite } from '../features/site/SiteContext'
 import { getCategories, getComingSoon, getFeatured, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
 import { deliveryWords } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
+import { collectionPhoto } from '../lib/collectionPhoto'
 import { useApi } from '../lib/useApi'
 import { countOf } from '../lib/text'
 import { ComingSoonSection } from './ComingSoon'
@@ -200,7 +201,13 @@ function AboutDrakon() {
 function Collections() {
   const cats = useApi('categories', getCategories)
   const shop = useApi(shopKey(), () => getShopFirstPage())
+  const soon = useApi('coming-soon', getComingSoon)
   const categories = cats.data ?? []
+  // Products whose title photo can stand in for an empty tile photo: the
+  // Coming soon demos first (the launch), then what is on sale.
+  const withPhotos = [...(soon.data ?? []), ...(shop.data?.products ?? [])]
+  // Wait for both lists, so a tile never shows one photo and then swaps it.
+  const photosKnown = soon.status !== 'loading' && shop.status !== 'loading'
   // Pieces on sale per collection; undefined while the products load.
   const countIn = (slug: string) => shop.data?.products.filter((p) => p.categorySlug === slug).length
   return (
@@ -219,7 +226,11 @@ function Collections() {
         <ul className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
           {categories.map((c) => (
             <li key={c.slug}>
-              <CollectionTile category={c} count={countIn(c.slug)} />
+              <CollectionTile
+                category={c}
+                count={countIn(c.slug)}
+                photo={photosKnown ? collectionPhoto(c, withPhotos) : undefined}
+              />
             </li>
           ))}
         </ul>
