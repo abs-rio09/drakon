@@ -540,6 +540,10 @@ type Admin struct {
 	LockedUntil    *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	TotpSecret     []byte
+	TotpPending    []byte
+	TotpEnabledAt  *time.Time
+	TotpLastStep   int64
 }
 
 type AdminAuditLog struct {
@@ -555,6 +559,14 @@ type AdminAuditLog struct {
 	Op          string
 	Before      []byte
 	After       []byte
+}
+
+type AdminBackupCode struct {
+	ID        int64
+	AdminID   int64
+	CodeHash  []byte
+	CreatedAt time.Time
+	UsedAt    *time.Time
 }
 
 type AdminLoginEvent struct {
@@ -577,6 +589,7 @@ type AdminSession struct {
 	Ip          string
 	UserAgent   string
 	ConfirmedAt *time.Time
+	NeedsCode   bool
 }
 
 type AgentRun struct {

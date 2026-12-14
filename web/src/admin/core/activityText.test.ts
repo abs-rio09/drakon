@@ -23,7 +23,14 @@ test('every admin change route in the Go table has a sentence', () => {
   const routes = [...go.matchAll(/\{"(POST|PUT|DELETE)", "([^"]+)"/g)].map((m) => `${m[1]} ${m[2]}`)
   assert.ok(routes.length > 20, 'read the route table')
   // Not in the audit log: sessions and passwords (logins have their own history).
-  const skip = new Set(['POST /api/admin/logout', 'POST /api/admin/password', 'POST /api/admin/confirm', 'POST /api/admin/sessions/logout-others'])
+  const skip = new Set([
+    'POST /api/admin/logout', 'POST /api/admin/password', 'POST /api/admin/confirm', 'POST /api/admin/sessions/logout-others',
+    // 2-step login changes go to the login history, not the audit log
+    'POST /api/admin/two-step/setup',
+    'POST /api/admin/two-step/enable',
+    'POST /api/admin/two-step/disable',
+    'POST /api/admin/two-step/backup-codes',
+  ])
   for (const r of routes) if (!skip.has(r)) assert.ok(actionNames[r], `no sentence for ${r}`)
   assert.equal(actionName('GET /api/admin/new-thing'), 'GET /api/admin/new-thing')
 })

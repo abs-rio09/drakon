@@ -10,9 +10,11 @@ import { button } from '../../../components/ui/styles'
 import { formatDateTime } from '../../../lib/dates'
 import { countOf } from '../../../lib/text'
 import { useApi } from '../../../lib/useApi'
+import { TwoStep } from './TwoStep'
 
 // /admin/security (admin plan A5): the browsers logged in to the admin,
 // "log out other devices", and every login try of the last 90 days.
+// A6 added 2-step login (TwoStep.tsx) at the top.
 // There is exactly one admin, so anything here that is not you is someone
 // trying to get in.
 export default function AdminSecurity() {
@@ -24,7 +26,15 @@ export default function AdminSecurity() {
         title="Security"
         intro="Where you are logged in, and every login try. A device or a try you do not recognise: log out the other devices and change your password in Settings."
       />
-      <Loaded state={state}>{(data) => <Body data={fresh ?? data} onChange={setFresh} />}</Loaded>
+      <div className="flex flex-col gap-8">
+        <TwoStep
+          onSessionsChanged={() => {
+            setFresh(null)
+            state.refresh()
+          }}
+        />
+        <Loaded state={state}>{(data) => <Body data={fresh ?? data} onChange={setFresh} />}</Loaded>
+      </div>
     </>
   )
 }

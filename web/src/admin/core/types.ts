@@ -438,12 +438,30 @@ export type ActivityEntry = {
 export type ActivityPage = { entries: ActivityEntry[]; nextBefore: number }
 
 // GET /api/admin/security
-export type LoginKind = 'LOGIN' | 'WRONG_PASSWORD' | 'LOCKED' | 'UNKNOWN_EMAIL' | 'CONFIRM_FAILED' | 'LOGOUT_OTHERS'
+export type LoginKind =
+  | 'LOGIN'
+  | 'WRONG_PASSWORD'
+  | 'LOCKED'
+  | 'UNKNOWN_EMAIL'
+  | 'CONFIRM_FAILED'
+  | 'LOGOUT_OTHERS'
+  | 'CODE_WRONG'
+  | 'BACKUP_CODE_USED'
+  | 'TWO_STEP_ON'
+  | 'TWO_STEP_OFF'
 export type SecurityInfo = {
   sessions: { id: number; current: boolean; createdAt: string; lastSeenAt: string; expiresAt: string; ip: string; userAgent: string }[]
   logins: { at: string; kind: LoginKind; emailTried: string; ip: string; userAgent: string }[]
   confirmedUntil: string | null
 }
+
+// 2-step login (admin plan A6). available is false while the server has no
+// TOTP_KEY setting.
+export type TwoStepInfo = {
+  twoStep: { on: boolean; onSince: string | null; backupLeft: number }
+  available: boolean
+}
+export type TwoStepSetup = { secret: string; uri: string; qr: string }
 
 // GET /api/admin/problems (migration 00019)
 export type ReportStatus = 'NEW' | 'SEEN' | 'DONE'

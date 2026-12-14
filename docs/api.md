@@ -342,7 +342,23 @@ curl -s -b $J -H "$O" -H "$H" -d '{"password":"…"}' $A/confirm           # {"c
 curl -s -b $J -X POST -H "$O" $A/sessions/logout-others                  # the security answer again, one session left
 ```
 - Every login try is written to `admin_login_events` (migration 00017): `LOGIN`, `WRONG_PASSWORD`, `LOCKED`, `UNKNOWN_EMAIL` (with the email typed), `CONFIRM_FAILED`, `LOGOUT_OTHERS`, with the IP and the browser. The page shows the newest 100; the sweep deletes rows older than 90 days.
-- **Risky routes** (`needsConfirm` in `admin_routes.go`): the interest CSV, price fix, reactivate, `PUT /settings`, unblock a phone, log out other devices. They answer `403 CONFIRM_PASSWORD` unless the password was typed in this session within 10 minutes (a login counts). The web shows a password box, posts `/confirm`, and sends the request again. A wrong password: `422` with `fields.password`, counted per IP like the login.
+- **Risky routes** (`needsConfirm` in `admin_routes.go`): the interest CSV, price fix, reactivate, `PUT /settings`, unblock a phone, log out other devices, the 2-step login changes. They answer `403 CONFIRM_PASSWORD` unless the password was typed in this session within 10 minutes (a login counts). The web shows a password box, posts `/confirm`, and sends the request again. A wrong password: `422` with `fields.password`, counted per IP like the login.
+
+#### 2-step login: `POST /api/admin/login/code` · `GET /api/admin/two-step` · `POST /api/admin/two-step/{setup,enable,disable,backup-codes}`
+```zsh
+# With 2-step on, the password step answers {"needsCode":true} and a cookie that opens nothing yet (5 minutes).
+curl -s -c $J -b $J -H "$O" -H "$H" -d '{"email":"…","password":"…"}' $A/login       # {"needsCode":true}
+curl -s -c $J -b $J -H "$O" -H "$H" -d '{"code":"123456"}' $A/login/code             # {"admin":{…}} (a new session cookie)
+curl -s -b $J $A/two-step                         # {"twoStep":{"on":true,"onSince":"…","backupLeft":10},"available":true}
+curl -s -b $J -X POST -H "$O" $A/two-step/setup   # {"secret":"ABCD EFGH …","uri":"otpauth://totp/DRAKON:…","qr":"data:image/png;base64,…"}
+curl -s -b $J -H "$O" -H "$H" -d '{"code":"123456"}' $A/two-step/enable    # {"backupCodes":["abcde-12345", …10]}
+curl -s -b $J -H "$O" -H "$H" -d '{"code":"123456"}' $A/two-step/disable   # the GET answer again, on:false
+curl -s -b $J -X POST -H "$O" $A/two-step/backup-codes                     # 10 new codes; the old ones stop working
+```
+- `/login/code` takes the app code (30-second steps, one step early or late is fine, the same code never twice) or a backup code (`abcde-12345`, once each). A wrong code: `422` with `fields.code`, counted with wrong passwords for the lockout. No half-login cookie, or older than 5 minutes: `401 LOGIN_AGAIN`.
+- The four POSTs are risky routes (password again within 10 minutes). Without `TOTP_KEY` on the server: `available:false`, and setup/enable/disable answer `503 TWO_STEP_KEY`.
+- Turning it on logs out the other browsers. New login kinds: `CODE_WRONG`, `BACKUP_CODE_USED`, `TWO_STEP_ON`, `TWO_STEP_OFF`.
+- Lost phone and codes: `make reset-2fa EMAIL=…` (in `api/`, against the database).
 
 ### Orders
 

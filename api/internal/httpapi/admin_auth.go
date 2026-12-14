@@ -107,7 +107,7 @@ func sessionToken(r *http.Request) string {
 func (s *Server) setAdminCookie(w http.ResponseWriter, sess *auth.Session) {
 	http.SetCookie(w, &http.Cookie{
 		Name: adminCookie, Value: sess.Token, Path: "/api/admin",
-		Expires: sess.ExpiresAt, MaxAge: int(auth.SessionMax.Seconds()),
+		Expires: sess.ExpiresAt, MaxAge: int(sess.ExpiresAt.Sub(s.now()).Seconds()),
 		HttpOnly: true, // JavaScript cannot read it, so an injected script cannot steal it
 		Secure:   s.opts.CookieSecure,
 		SameSite: http.SameSiteLaxMode, // not sent with requests that other sites start (forms, images)
@@ -158,6 +158,11 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	s.setAdminCookie(w, sess)
+	if sess.NeedsCode {
+		// 2-step login: the cookie now only allows POST /login/code.
+		writeJSON(w, http.StatusOK, map[string]any{"needsCode": true})
+		return nil
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"admin": sess.Admin})
 	return nil
 }

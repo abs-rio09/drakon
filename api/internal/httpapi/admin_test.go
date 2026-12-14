@@ -340,6 +340,11 @@ func TestEveryAdminRouteNeedsASession(t *testing.T) {
 		{"GET", "/api/admin/confirm"},
 		{"POST", "/api/admin/confirm"},
 		{"POST", "/api/admin/sessions/logout-others"},
+		{"GET", "/api/admin/two-step"},
+		{"POST", "/api/admin/two-step/setup"},
+		{"POST", "/api/admin/two-step/enable"},
+		{"POST", "/api/admin/two-step/disable"},
+		{"POST", "/api/admin/two-step/backup-codes"},
 
 		{"GET", "/api/admin/dashboard"},
 		{"GET", "/api/admin/today"},

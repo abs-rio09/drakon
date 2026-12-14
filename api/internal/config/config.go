@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"github.com/abs-rio09/drakon/api/internal/totp"
 	"net/url"
 	"os"
 	"regexp"
@@ -49,6 +50,10 @@ type Config struct {
 	ResendKey   string
 	DigestEmail string
 	DigestFrom  string
+	// TOTPKey encrypts the authenticator-app secret (admin 2-step login,
+	// internal/totp). TOTP_KEY = 64 hex characters (openssl rand -hex 32).
+	// Empty = 2-step login cannot be turned on.
+	TOTPKey []byte
 	// The AI Advisor (internal/agent). AI_API_TOKEN empty = the Advisor is
 	// off. AI_API_URL is any OpenAI-compatible Chat Completions URL; empty =
 	// Cloudflare Workers AI of AI_ACCOUNT_ID (or ANALYTICS_ACCOUNT_ID, the
@@ -118,6 +123,11 @@ func Load() (Config, error) {
 	if cfg.DigestFrom == "" {
 		cfg.DigestFrom = DefaultDigestFrom
 	}
+	totpKey, err := totp.ParseKey(strings.TrimSpace(os.Getenv("TOTP_KEY")))
+	if err != nil {
+		return cfg, err
+	}
+	cfg.TOTPKey = totpKey
 	cfg.AIToken = strings.TrimSpace(os.Getenv("AI_API_TOKEN"))
 	cfg.AIURL = strings.TrimSpace(os.Getenv("AI_API_URL"))
 	if cfg.AIToken != "" && cfg.AIURL == "" {

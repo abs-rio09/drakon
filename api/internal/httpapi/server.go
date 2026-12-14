@@ -44,6 +44,7 @@ type Options struct {
 	ProxySecret    string        // proves a request came through our Worker
 	VisitsOn       bool          // the sweep copies visit counts from Cloudflare (internal/visits)
 	AI             *agent.Client // the AI Advisor's model; nil = not set up (no AI_API_TOKEN)
+	TOTPKey        []byte        // encrypts the 2-step secret (TOTP_KEY); nil = 2-step cannot be turned on
 }
 
 func NewServer(pool *pgxpool.Pool, logger *slog.Logger, opts Options) *Server {
@@ -122,6 +123,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 
 	// Admin (admin_routes.go). Every route except login needs a session.
 	mux.HandleFunc("POST /api/admin/login", s.wrap(s.limited("login", loginLimit, s.handleAdminLogin)))
+	mux.HandleFunc("POST /api/admin/login/code", s.wrap(s.limited("login", loginLimit, s.handleAdminLoginCode)))
 	for _, rt := range s.adminRoutes() {
 		mux.HandleFunc(rt.Method+" "+rt.Path, s.adminOnly(rt.Handler))
 	}

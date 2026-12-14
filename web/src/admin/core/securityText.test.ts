@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { deviceName } from './securityText.ts'
+import { backupCodesFile, codeInput, codeLooksComplete, deviceName, loginKindText } from './securityText.ts'
 
 test('deviceName names common browsers', () => {
   const chromeAndroid = 'Mozilla/5.0 (Linux; Android 14; SM-A145F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
@@ -14,4 +14,26 @@ test('deviceName names common browsers', () => {
   assert.equal(deviceName('curl/8.5.0'), 'curl')
   assert.equal(deviceName(''), 'Unknown device')
   assert.equal(deviceName('something odd'), 'Unknown device')
+})
+
+test('the code box keeps app codes and backup codes', () => {
+  assert.equal(codeInput('123 456'), '123456')
+  assert.equal(codeInput(' abcde-12345 '), 'abcde-12345')
+  assert.equal(codeInput('1234567890123'), '12345678901')
+  assert.ok(codeLooksComplete('123456'))
+  assert.ok(codeLooksComplete('abcde-12345'))
+  assert.ok(codeLooksComplete('ABCDE12345'))
+  assert.ok(!codeLooksComplete('12345'))
+  assert.ok(!codeLooksComplete('1234567'))
+  assert.ok(!codeLooksComplete(''))
+})
+
+test('backup codes file lists every code', () => {
+  const text = backupCodesFile(['aaaaa-11111', 'bbbbb-22222'], new Date('2026-12-13T05:00:00Z'))
+  assert.match(text, /made 2026-12-13/)
+  assert.ok(text.includes('\naaaaa-11111\nbbbbb-22222\n'))
+})
+
+test('every new login kind has a sentence', () => {
+  for (const k of ['CODE_WRONG', 'BACKUP_CODE_USED', 'TWO_STEP_ON', 'TWO_STEP_OFF'] as const) assert.ok(loginKindText[k].text)
 })

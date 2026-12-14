@@ -378,10 +378,15 @@ func TestEveryBodyRouteRefusesBadBodies(t *testing.T) {
 	number, _ := placeTestOrder(t, s, "01712345678", line(variantID(t, "BALL-5"), 1))
 	routes := [][2]string{
 		{"POST", "/api/checkout/quote"}, {"POST", "/api/orders"}, {"POST", "/api/orders/track"},
-		{"POST", "/api/orders/cancel"}, {"POST", "/api/admin/login"},
+		{"POST", "/api/orders/cancel"}, {"POST", "/api/admin/login"}, {"POST", "/api/admin/login/code"},
 	}
 	for _, rt := range s.adminRoutes() {
-		readsNoBody := rt.Path == "/api/admin/logout" || rt.Path == "/api/admin/sessions/logout-others"
+		readsNoBody := map[string]bool{
+			"/api/admin/logout":                 true,
+			"/api/admin/sessions/logout-others": true,
+			"/api/admin/two-step/setup":         true,
+			"/api/admin/two-step/backup-codes":  true,
+		}[rt.Path]
 		if rt.Method != "GET" && rt.Method != "DELETE" && !readsNoBody {
 			routes = append(routes, [2]string{rt.Method, rt.Path})
 		}
