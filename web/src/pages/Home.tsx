@@ -64,7 +64,7 @@ function Hero() {
         <div className="flex max-w-135 flex-col items-start gap-8 pt-16 pb-4 sm:pt-24 xl:pt-20 xl:pb-0 [&>*]:motion-safe:animate-rise [&>*:nth-child(2)]:[animation-delay:120ms] [&>*:nth-child(3)]:[animation-delay:240ms] [&>*:nth-child(4)]:[animation-delay:360ms]">
           <h1 id="hero-title" className="flex flex-col text-display-sm text-ink-strong md:text-display-md lg:text-display">
             <span>Welcome to DRAKON.</span>
-            <span>Choose your piece.</span>
+            <span>Choose your pieces.</span>
           </h1>
           <p className="max-w-115 text-body-lg text-ink-muted">
             Playcards, sports toys, tech toys and clothes for people who come alive at night. Tap the heart on the ones
