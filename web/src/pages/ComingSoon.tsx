@@ -9,7 +9,7 @@ import type { Product } from '../lib/types'
 import { useApi } from '../lib/useApi'
 
 const intro =
-  'Pieces we want to make next. Tap “I’m interested” on the ones you like: when enough people want one, we make a small first run.'
+  'Pieces we want to make next. Tap the heart on the ones you love: when enough people want one, we make a small first run.'
 
 // /coming-soon — every demo people can sign up for.
 export default function ComingSoon() {
@@ -18,7 +18,7 @@ export default function ComingSoon() {
     <div className="flex flex-col">
       <PageMeta
         title="Coming soon: Drakon"
-        description="Coming soon from DRAKON: playcards, toys and keyrings we make only when enough people want them. Tap I'm interested."
+        description="Coming soon from DRAKON: playcards, toys and keyrings we make only when enough people want them. Tap the heart."
       />
       <section className={container + ' flex flex-col gap-5 pt-16 pb-12 sm:pt-24'}>
         <h1 className="text-heading-1 text-ink-strong sm:text-display-md">Coming soon</h1>
