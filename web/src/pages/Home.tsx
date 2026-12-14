@@ -17,6 +17,13 @@ import { ComingSoonSection } from './ComingSoon'
 // Home page, laid out from docs/design/screens/Main.dc.html.
 // Launch order: what is coming first (demos with the heart), then
 // what is on sale and how ordering works, and the motto and story last.
+//
+// Hidden for the Coming soon stage (he decided 2026-12-14): the ordering
+// facts (Cash on Delivery, delivery charges, no account) and About Drakon.
+// The code stays; set these to true to bring them back when selling starts.
+const showOrderingFacts = false
+const showAbout = false
+
 export default function Home() {
   return (
     <>
@@ -24,10 +31,10 @@ export default function Home() {
       <Hero />
       <ComingSoonSection className={sectionPadding} />
       <CurrentDrop />
-      <Facts />
+      {showOrderingFacts && <Facts />}
       <Collections />
       <ArchivePreview />
-      <AboutDrakon />
+      {showAbout && <AboutDrakon />}
     </>
   )
 }
@@ -79,7 +86,7 @@ function Hero() {
               See what’s coming
             </a>
           )}
-          <span className="text-caption text-ink-subtle">Cash on Delivery across Bangladesh</span>
+          {showOrderingFacts && <span className="text-caption text-ink-subtle">Cash on Delivery across Bangladesh</span>}
         </div>
       </div>
     </section>
