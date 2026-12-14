@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 // comingSoonProduct turns the first seeded product into a Coming soon demo.
@@ -98,5 +99,27 @@ func TestBriefActionRunsThroughTheNormalRoute(t *testing.T) {
 	sugg := res["suggestion"].(map[string]any)
 	if status != 200 || sugg["status"] != "DONE" || sugg["actionRanAt"] == nil {
 		t.Fatalf("ran: %d %v", status, res)
+	}
+}
+
+func TestErrorsStoppedSinceRestartAreMarked(t *testing.T) {
+	started := time.Date(2026, 12, 14, 13, 20, 0, 0, dhaka)
+	p := problems{
+		Errors: []siteErrorView{
+			{Source: "api", Place: "GET /api/admin/me", Message: "column s.needs_code does not exist", Hits: 5, LastSeen: started.Add(-time.Minute)},
+			{Source: "web", Place: "/cart", Message: "TypeError", Hits: 2, LastSeen: started.Add(time.Hour)},
+		},
+		ErrorDays: []errorDayView{{Date: "2026-12-13"}, {Date: "2026-12-14", Web: 2, API: 5}},
+	}
+	got := problemsForAdvisor(p, 5, 5, started)
+	if got.TopErrors[0].SinceRestart || !got.TopErrors[1].SinceRestart {
+		t.Fatalf("since restart = %+v", got.TopErrors)
+	}
+	f := strings.Join(findings(siteSnapshot{}, p, started), "\n")
+	if !strings.Contains(f, "1 of the error kinds have not happened since the server last restarted") {
+		t.Errorf("findings = %s", f)
+	}
+	if !strings.Contains(f, "ANALYTICS_ACCOUNT_ID") {
+		t.Errorf("visit counting hint missing: %s", f)
 	}
 }
