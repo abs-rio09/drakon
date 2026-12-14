@@ -68,6 +68,7 @@ type snapshotVisits struct {
 }
 
 type snapshotProduct struct {
+	ID         int64    `json:"productId"`
 	Name       string   `json:"name"`
 	Status     string   `json:"status"`
 	Interested int32    `json:"interested"`
@@ -87,6 +88,7 @@ type snapshotError struct {
 }
 
 type snapshotReport struct {
+	ID      int64     `json:"reportId"`
 	Topic   string    `json:"topic"`
 	Message string    `json:"message"`
 	Page    string    `json:"page,omitempty"`
@@ -149,7 +151,7 @@ func (s *Server) buildSnapshot(ctx context.Context) (siteSnapshot, error) {
 	snap.Visits = snapshotVisits{Counting: ins.Configured, UpdatedAt: ins.UpdatedAt, Last7: ins.Totals, Previous7: ins.Previous,
 		PerDay: ins.Days, TopPages: firstN(ins.Pages, 5), TopSources: firstN(ins.Sources, 5), Devices: ins.Devices, TopCities: firstN(ins.Cities, 5)}
 	for _, b := range ins.Board {
-		snap.ComingSoon = append(snap.ComingSoon, snapshotProduct{Name: b.Name, Status: b.Status, Interested: b.Interested, Goal: b.Goal,
+		snap.ComingSoon = append(snap.ComingSoon, snapshotProduct{ID: b.ID, Name: b.Name, Status: b.Status, Interested: b.Interested, Goal: b.Goal,
 			Last7Days: b.Last7, PerDay: b.PerDay, DaysToGoal: b.DaysToGoal, PageViews: b.Views, PerHundred: b.RatePct})
 	}
 
@@ -188,7 +190,7 @@ func problemsForAdvisor(p problems, maxErrors, maxReports int) snapshotProblems 
 		out.TopErrors = append(out.TopErrors, snapshotError{Where: where, Message: e.Message, Hits: e.Hits, LastSeen: e.LastSeen})
 	}
 	for _, r := range firstN(p.Reports, maxReports) {
-		out.OpenReports = append(out.OpenReports, snapshotReport{Topic: r.Topic, Message: clip(r.Message, 300), Page: r.Page,
+		out.OpenReports = append(out.OpenReports, snapshotReport{ID: r.ID, Topic: r.Topic, Message: clip(r.Message, 300), Page: r.Page,
 			Device: r.Device, Status: r.Status, At: r.CreatedAt})
 	}
 	return out
@@ -581,7 +583,7 @@ func (s *Server) handleAdminAgentAsk(w http.ResponseWriter, r *http.Request, adm
 // instructions, not saved) to the model, and fills in the answer, status,
 // tokens and time. Only a database problem while building the snapshot is
 // an error; a model problem is a FAILED or LIMIT run.
-func (s *Server) runAdvisor(ctx context.Context, run *db.InsertAgentRunParams, history []agent.Message, extra string) error {
+func (s *Server) runAdvisor(ctx context.Context, run *db.InsertAgentRunParams, history []agent.Message, extra string, moreTools ...agent.Tool) error {
 	snap, err := s.buildSnapshot(ctx)
 	if err != nil {
 		return err
@@ -602,7 +604,7 @@ func (s *Server) runAdvisor(ctx context.Context, run *db.InsertAgentRunParams, h
 		System:   advisorSystemPrompt,
 		History:  history,
 		Question: question,
-		Tools:    s.advisorTools(),
+		Tools:    append(s.advisorTools(), moreTools...),
 		MaxSteps: agentMaxSteps,
 	})
 	run.Ms = int32(time.Since(start).Milliseconds())

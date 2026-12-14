@@ -24,6 +24,8 @@ test('splitSuggestions', () => {
     status: 'NEW',
     decidedAt: null,
     createdAt: '',
+    action: null,
+    actionRanAt: null,
   })
   const { today, older } = splitSuggestions([s(1, 5), s(2, 4), s(3, 5)], 5)
   assert.deepEqual(

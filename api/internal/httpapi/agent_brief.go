@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -47,7 +48,8 @@ func (s *Server) briefInstructions(ctx context.Context, now time.Time) (string, 
 	var b strings.Builder
 	b.WriteString(`THIS IS THE DAILY BRIEF, written by itself each morning; the owner reads it on his admin Today page.
 Use the usual format. Under "What to do next:" write 1 to 3 numbered lines ("1. ..."), each ONE concrete action on ONE line, so he can mark it Done or Ignore.
-If nothing important changed since yesterday, say so in one line and suggest at most one action.`)
+If nothing important changed since yesterday, say so in one line and suggest at most one action.
+When a step is exactly a change the admin can make in one tap (a coming-soon goal, marking a customer report done, one shop setting) or is "go to this admin page", call propose_action for that step. Use only ids from the snapshot. Write the step in words too.`)
 	list := func(title string, rows []db.AgentSuggestion, status string) {
 		var lines []string
 		for _, r := range rows {
@@ -110,7 +112,8 @@ func (s *Server) writeBrief(ctx context.Context, set settings.Settings, now time
 	}
 	runCtx, cancel := context.WithTimeout(ctx, agentRunTimeout)
 	defer cancel()
-	if err := s.runAdvisor(runCtx, &run, nil, extra); err != nil {
+	props := map[int]suggestionAction{}
+	if err := s.runAdvisor(runCtx, &run, nil, extra, s.proposeActionTool(props)); err != nil {
 		return run, err
 	}
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -123,8 +126,12 @@ func (s *Server) writeBrief(ctx context.Context, set settings.Settings, now time
 			return nil
 		}
 		for i, text := range parseActions(run.Answer) {
+			var action []byte
+			if a, ok := props[i+1]; ok {
+				action, _ = json.Marshal(a)
+			}
 			if err := qtx.InsertAgentSuggestion(ctx, db.InsertAgentSuggestionParams{
-				RunID: saved.ID, Position: int16(i + 1), Text: text, CreatedAt: now,
+				RunID: saved.ID, Position: int16(i + 1), Text: text, Action: action, CreatedAt: now,
 			}); err != nil {
 				return err
 			}
@@ -199,10 +206,14 @@ type suggestionView struct {
 	Status    string     `json:"status"`
 	DecidedAt *time.Time `json:"decidedAt"`
 	CreatedAt time.Time  `json:"createdAt"`
+	// A one-tap action (B5), or null; actionRanAt = when the owner ran it.
+	Action      *suggestionAction `json:"action"`
+	ActionRanAt *time.Time        `json:"actionRanAt"`
 }
 
 func suggestionOf(r db.AgentSuggestion) suggestionView {
-	return suggestionView{ID: r.ID, RunID: r.RunID, Position: r.Position, Text: r.Text, Status: r.Status, DecidedAt: r.DecidedAt, CreatedAt: r.CreatedAt}
+	return suggestionView{ID: r.ID, RunID: r.RunID, Position: r.Position, Text: r.Text, Status: r.Status, DecidedAt: r.DecidedAt, CreatedAt: r.CreatedAt,
+		Action: actionOf(r.Action), ActionRanAt: r.ActionRanAt}
 }
 
 // briefState: today's brief (or null), the open suggestions, and whether
@@ -275,7 +286,8 @@ func (s *Server) handleAdminWriteBrief(w http.ResponseWriter, r *http.Request, a
 	return nil
 }
 
-// PUT /api/admin/agent/suggestions/{id}  {"status":"DONE"|"IGNORED"|"NEW"}
+// PUT /api/admin/agent/suggestions/{id}  {"status":"DONE"|"IGNORED"|"NEW", "ran":false}
+// "ran": the web has just sent the suggestion's action; it is marked DONE.
 func (s *Server) handleAdminDecideSuggestion(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -283,14 +295,18 @@ func (s *Server) handleAdminDecideSuggestion(w http.ResponseWriter, r *http.Requ
 	}
 	var in struct {
 		Status string `json:"status"`
+		Ran    bool   `json:"ran"`
 	}
 	if err := decodeJSON(w, r, &in); err != nil {
 		return err
 	}
+	if in.Ran {
+		in.Status = "DONE"
+	}
 	if in.Status != "DONE" && in.Status != "IGNORED" && in.Status != "NEW" {
 		return formError(map[string]string{"status": "Choose Done, Ignore or Open again."})
 	}
-	row, err := s.q.DecideSuggestion(r.Context(), db.DecideSuggestionParams{ID: id, Status: in.Status, At: s.now()})
+	row, err := s.q.DecideSuggestion(r.Context(), db.DecideSuggestionParams{ID: id, Status: in.Status, Ran: in.Ran, At: s.now()})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notFound("This suggestion does not exist.")
 	}

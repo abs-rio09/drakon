@@ -52,11 +52,11 @@ LIMIT 1;
 SELECT count(*)::int FROM agent_runs WHERE kind = 'brief' AND created_at >= $1;
 
 -- name: InsertAgentSuggestion :exec
-INSERT INTO agent_suggestions (run_id, position, text, created_at) VALUES ($1, $2, $3, $4);
+INSERT INTO agent_suggestions (run_id, position, text, action, created_at) VALUES ($1, $2, $3, $4, $5);
 
 -- name: ListOpenSuggestions :many
 -- Suggestions not answered yet, newest first (the Today page).
-SELECT id, run_id, position, text, status, decided_at, created_at
+SELECT id, run_id, position, text, status, decided_at, created_at, action, action_ran_at
 FROM agent_suggestions
 WHERE status = 'NEW'
 ORDER BY created_at DESC, position
@@ -64,7 +64,7 @@ LIMIT 20;
 
 -- name: ListRecentlyDecidedSuggestions :many
 -- What the owner did with earlier suggestions, for the next brief.
-SELECT id, run_id, position, text, status, decided_at, created_at
+SELECT id, run_id, position, text, status, decided_at, created_at, action, action_ran_at
 FROM agent_suggestions
 WHERE status <> 'NEW' AND decided_at >= $1
 ORDER BY decided_at DESC
@@ -73,6 +73,7 @@ LIMIT 20;
 -- name: DecideSuggestion :one
 UPDATE agent_suggestions
 SET status = sqlc.arg(status)::text,
-    decided_at = CASE WHEN sqlc.arg(status)::text = 'NEW' THEN NULL ELSE sqlc.arg(at)::timestamptz END
+    decided_at = CASE WHEN sqlc.arg(status)::text = 'NEW' THEN NULL ELSE sqlc.arg(at)::timestamptz END,
+    action_ran_at = CASE WHEN sqlc.arg(ran)::bool THEN sqlc.arg(at)::timestamptz ELSE action_ran_at END
 WHERE id = sqlc.arg(id)
-RETURNING id, run_id, position, text, status, decided_at, created_at;
+RETURNING id, run_id, position, text, status, decided_at, created_at, action, action_ran_at;

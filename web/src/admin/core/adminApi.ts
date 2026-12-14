@@ -2,6 +2,7 @@
 // cookie by itself (it is HttpOnly: this code can never read it), and it
 // adds the Origin header to every change, which the server checks.
 import { ApiError, apiFetch, type ApiInit } from '../../lib/api'
+import { isActionPath } from './actionPath'
 import type {
   ActivityPage,
   AgentRun,
@@ -291,3 +292,12 @@ export const getBrief = () => adminFetch<BriefState>('/agent/brief')
 export const writeBrief = () => adminPost<BriefState>('/agent/brief')
 export const decideSuggestion = (id: number, status: SuggestionStatus) =>
   adminFetch<{ suggestion: AgentSuggestion }>(`/agent/suggestions/${id}`, { method: 'PUT', body: { status } }).then((d) => d.suggestion)
+
+// Sends a suggestion's action through its normal admin route (that route's
+// own checks, password step and audit log), then marks the suggestion done.
+export async function runSuggestionAction(s: AgentSuggestion) {
+  const a = s.action
+  if (!a || a.method !== 'PUT' || !isActionPath(a.path)) throw new Error('This action cannot run here.')
+  await adminFetch<unknown>(a.path, { method: 'PUT', body: a.body ?? {} })
+  return adminFetch<{ suggestion: AgentSuggestion }>(`/agent/suggestions/${s.id}`, { method: 'PUT', body: { ran: true } }).then((d) => d.suggestion)
+}

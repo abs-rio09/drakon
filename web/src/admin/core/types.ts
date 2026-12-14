@@ -536,6 +536,16 @@ export type AgentSuggestion = {
   status: SuggestionStatus
   decidedAt: string | null
   createdAt: string
+  action: SuggestionAction | null // a one-tap action (B5)
+  actionRanAt: string | null
+}
+// The exact admin request the server built for a suggestion. GO = a link.
+export type SuggestionAction = {
+  kind: 'set_interest_goal' | 'update_report' | 'change_setting' | 'open_page'
+  label: string
+  method: 'PUT' | 'GO'
+  path: string
+  body?: unknown
 }
 export type BriefState = {
   brief: AgentRun | null

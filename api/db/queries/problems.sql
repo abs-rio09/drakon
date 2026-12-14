@@ -59,3 +59,6 @@ UPDATE customer_reports
 SET status = $2, admin_note = $3, updated_at = $4
 WHERE id = $1
 RETURNING id, topic, message, page, contact, device, status, admin_note, created_at, updated_at;
+
+-- name: GetCustomerReport :one
+SELECT id, topic, status, admin_note FROM customer_reports WHERE id = $1;

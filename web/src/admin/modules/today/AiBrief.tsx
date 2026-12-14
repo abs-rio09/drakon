@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { AdminPanel } from '../../core/adminUi'
-import { decideSuggestion, getBrief, writeBrief } from '../../core/adminApi'
+import { decideSuggestion, getBrief, runSuggestionAction, writeBrief } from '../../core/adminApi'
 import type { AgentSuggestion, BriefState, SuggestionStatus } from '../../core/types'
 import { AlertIcon, SparkIcon } from '../../../components/icons'
 import { Loaded } from '../../../components/ui/LoadState'
@@ -96,7 +96,25 @@ function Suggestions({ title, list, onChanged }: { title: string; list: AgentSug
 function SuggestionRow({ s, onChanged }: { s: AgentSuggestion; onChanged: () => void }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<SuggestionStatus | null>(null)
+  const [ran, setRan] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
+  const action = s.action
+
+  async function runAction() {
+    setBusy(true)
+    setError('')
+    try {
+      await runSuggestionAction(s)
+      setRan(true)
+      setDone('DONE')
+      setConfirming(false)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Something went wrong. Nothing was changed.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function decide(status: SuggestionStatus) {
     setBusy(true)
@@ -115,18 +133,45 @@ function SuggestionRow({ s, onChanged }: { s: AgentSuggestion; onChanged: () => 
   return (
     <li className="flex flex-col gap-2 py-3">
       <p className={'text-body wrap-anywhere ' + (done ? 'text-ink-subtle line-through' : 'text-ink-strong')}>{s.text}</p>
+      {confirming && action && (
+        <div role="group" aria-label="Confirm" className="flex flex-col gap-3 rounded-xl border border-line-strong p-4">
+          <p className="text-body text-ink-strong">
+            This will: {action.label}. It goes through the normal admin page rules and shows in Activity.
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="button" disabled={busy} onClick={runAction} className={button('primary')}>
+              {busy ? 'Doing it…' : 'Yes, do it'}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setConfirming(false)} className={ghostButton + ' min-h-11 min-w-11 px-2'}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-4">
         {done ? (
           <>
-            <span className="text-caption text-ink-subtle">{done === 'DONE' ? 'Marked done' : 'Ignored'}</span>
-            <button type="button" disabled={busy} onClick={() => decide('NEW')} className={ghostButton + ' min-h-11 min-w-11 px-2'}>
-              Undo
-            </button>
+            <span className="text-caption text-ink-subtle">{ran ? 'Done: ' + action?.label : done === 'DONE' ? 'Marked done' : 'Ignored'}</span>
+            {!ran && (
+              <button type="button" disabled={busy} onClick={() => decide('NEW')} className={ghostButton + ' min-h-11 min-w-11 px-2'}>
+                Undo
+              </button>
+            )}
           </>
-        ) : (
+        ) : confirming ? null : (
           <>
-            <button type="button" disabled={busy} onClick={() => decide('DONE')} className={button('secondary')}>
-              Done
+            {action?.method === 'PUT' && (
+              <button type="button" disabled={busy} onClick={() => setConfirming(true)} className={button('secondary')}>
+                {action.label}
+              </button>
+            )}
+            {action?.method === 'GO' && action.path.startsWith('/admin/') && (
+              <Link to={action.path} className={button('secondary')}>
+                {action.label}
+              </Link>
+            )}
+            <button type="button" disabled={busy} onClick={() => decide('DONE')} className={action ? ghostButton + ' min-h-11 min-w-11 px-2' : button('secondary')}>
+              {action?.method === 'PUT' ? 'Already done' : 'Done'}
             </button>
             <button type="button" disabled={busy} onClick={() => decide('IGNORED')} className={ghostButton + ' min-h-11 min-w-11 px-2'}>
               Ignore

@@ -279,7 +279,10 @@ Step 7 of the background sweep: once a Bangladesh day, after `agent_brief_hour` 
 ### `POST /api/admin/agent/brief` → same as GET plus `"status"`, `"error"` of the new run. Writes a brief now (counts as one question). `409 AGENT_BLOCKED` with the reason.
 
 ### `PUT /api/admin/agent/suggestions/{id}` `{"status":"DONE"|"IGNORED"|"NEW"}` → `{"suggestion": AgentSuggestion}`
-`AgentSuggestion = {"id","runId","position","text","status","decidedAt","createdAt"}`.
+`AgentSuggestion = {"id","runId","position","text","status","decidedAt","createdAt","action","actionRanAt"}`. With `"ran": true` the status becomes DONE and `actionRanAt` is set (the web sends this right after running the action).
+
+### One-tap actions (migration 00022)
+While writing a brief the model may call `propose_action` (step, kind + arguments). The server checks it and stores `action = {"kind","label","method","path","body"}` on that step's suggestion. Kinds: `set_interest_goal` (Coming soon product, 1–100000) → `PUT /products/{id}/interest-goal`; `update_report` (SEEN/DONE, keeps the note) → `PUT /reports/{id}`; `change_setting` (any rule except `login_*`, `rate_*`, `agent_*`, value checked by its rule) → `PUT /settings` (asks for the password again); `open_page` (a fixed list of admin pages) → `method: "GO"`, a link. The web shows the label as a button, asks "Yes, do it", sends the stored request through that normal admin route (`web/src/admin/core/actionPath.ts` allows only these paths), then `PUT /agent/suggestions/{id}` with `ran: true`. Nothing runs by itself.
 
 ## Background sweep (no endpoint)
 

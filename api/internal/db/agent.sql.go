@@ -57,19 +57,26 @@ func (q *Queries) CountBriefTriesSince(ctx context.Context, createdAt time.Time)
 const decideSuggestion = `-- name: DecideSuggestion :one
 UPDATE agent_suggestions
 SET status = $1::text,
-    decided_at = CASE WHEN $1::text = 'NEW' THEN NULL ELSE $2::timestamptz END
-WHERE id = $3
-RETURNING id, run_id, position, text, status, decided_at, created_at
+    decided_at = CASE WHEN $1::text = 'NEW' THEN NULL ELSE $2::timestamptz END,
+    action_ran_at = CASE WHEN $3::bool THEN $2::timestamptz ELSE action_ran_at END
+WHERE id = $4
+RETURNING id, run_id, position, text, status, decided_at, created_at, action, action_ran_at
 `
 
 type DecideSuggestionParams struct {
 	Status string
 	At     time.Time
+	Ran    bool
 	ID     int64
 }
 
 func (q *Queries) DecideSuggestion(ctx context.Context, arg DecideSuggestionParams) (AgentSuggestion, error) {
-	row := q.db.QueryRow(ctx, decideSuggestion, arg.Status, arg.At, arg.ID)
+	row := q.db.QueryRow(ctx, decideSuggestion,
+		arg.Status,
+		arg.At,
+		arg.Ran,
+		arg.ID,
+	)
 	var i AgentSuggestion
 	err := row.Scan(
 		&i.ID,
@@ -79,6 +86,8 @@ func (q *Queries) DecideSuggestion(ctx context.Context, arg DecideSuggestionPara
 		&i.Status,
 		&i.DecidedAt,
 		&i.CreatedAt,
+		&i.Action,
+		&i.ActionRanAt,
 	)
 	return i, err
 }
@@ -137,13 +146,14 @@ func (q *Queries) InsertAgentRun(ctx context.Context, arg InsertAgentRunParams) 
 }
 
 const insertAgentSuggestion = `-- name: InsertAgentSuggestion :exec
-INSERT INTO agent_suggestions (run_id, position, text, created_at) VALUES ($1, $2, $3, $4)
+INSERT INTO agent_suggestions (run_id, position, text, action, created_at) VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertAgentSuggestionParams struct {
 	RunID     int64
 	Position  int16
 	Text      string
+	Action    []byte
 	CreatedAt time.Time
 }
 
@@ -152,6 +162,7 @@ func (q *Queries) InsertAgentSuggestion(ctx context.Context, arg InsertAgentSugg
 		arg.RunID,
 		arg.Position,
 		arg.Text,
+		arg.Action,
 		arg.CreatedAt,
 	)
 	return err
@@ -271,7 +282,7 @@ func (q *Queries) ListConversationRuns(ctx context.Context, conversationID strin
 }
 
 const listOpenSuggestions = `-- name: ListOpenSuggestions :many
-SELECT id, run_id, position, text, status, decided_at, created_at
+SELECT id, run_id, position, text, status, decided_at, created_at, action, action_ran_at
 FROM agent_suggestions
 WHERE status = 'NEW'
 ORDER BY created_at DESC, position
@@ -296,6 +307,8 @@ func (q *Queries) ListOpenSuggestions(ctx context.Context) ([]AgentSuggestion, e
 			&i.Status,
 			&i.DecidedAt,
 			&i.CreatedAt,
+			&i.Action,
+			&i.ActionRanAt,
 		); err != nil {
 			return nil, err
 		}
@@ -352,7 +365,7 @@ func (q *Queries) ListRecentAgentRuns(ctx context.Context) ([]ListRecentAgentRun
 }
 
 const listRecentlyDecidedSuggestions = `-- name: ListRecentlyDecidedSuggestions :many
-SELECT id, run_id, position, text, status, decided_at, created_at
+SELECT id, run_id, position, text, status, decided_at, created_at, action, action_ran_at
 FROM agent_suggestions
 WHERE status <> 'NEW' AND decided_at >= $1
 ORDER BY decided_at DESC
@@ -377,6 +390,8 @@ func (q *Queries) ListRecentlyDecidedSuggestions(ctx context.Context, decidedAt 
 			&i.Status,
 			&i.DecidedAt,
 			&i.CreatedAt,
+			&i.Action,
+			&i.ActionRanAt,
 		); err != nil {
 			return nil, err
 		}
