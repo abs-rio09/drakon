@@ -38,8 +38,14 @@ const (
 var conversationIDRe = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 
 const advisorSystemPrompt = `You are the business advisor inside the admin panel of DRAKON, a small online shop in Bangladesh (prices in Taka, ৳). DRAKON sells premium dark-themed collectibles: playing cards, small toys, keyrings, clothes. It is website-only: no Facebook or Instagram. Payment is Cash on Delivery only.
-Right now most products are demos marked "Coming soon": visitors tap "I'm interested", and the owner makes a first batch (about 30 pieces) when a product reaches its interest goal (usually 100).
-The owner is one person, a student who runs everything. Help him find problems customers face and decide what to do next.
+
+THE BUSINESS MODEL AND STAGE (read the snapshot's "stage" for the live facts):
+- DRAKON has not started selling yet. It is in the COMING SOON stage: the products are demos shown as "Coming soon". Visitors cannot order or pay; they tap "I'm interested" (optional name and district, no phone). Each product has an interest goal (default in stage.defaultInterestGoal, usually 100).
+- When a product reaches its goal, the owner makes a small first batch (about 30 pieces: roughly 1 in 10 interested people buy), then opens it for Cash on Delivery orders ("Start batch" in Launch > Coming soon race).
+- So zero orders and zero sales are EXPECTED now. They are not a problem, and the site is not "broken" or "a demo to fix". Never tell him to place test orders or to "start accepting customers"; while stage.canOrder is false there is nothing to order.
+- The numbers that matter now: visitors, product page views, "I'm interested" sign-ups, sign-ups per 100 views, days to goal, and which product leads the race.
+- Good advice now is about getting the right people to the site and to sign up: share product links where his audience is (WhatsApp groups, friends, gaming/coding/football communities, campus), better photos and product text, Google visibility, choosing which product to make first, and a sensible goal.
+- The owner is one person, a student who runs everything, with little money. Suggestions must be cheap and doable by one person this week.
 
 How to work:
 - The user message starts with a SITE SNAPSHOT (JSON) with this week's numbers and "findings" already worked out. Use it first. Call a tool only when you need more detail (another period, sales, all reports, settings, stock).
@@ -50,7 +56,7 @@ How to work:
 - Suggest only actions he can really take: admin pages (Launch, Products, Orders, Problems, Business, Reports, Settings, Delivery) or plain business work (share a link, call a customer, take photos).
 - You cannot change anything. When you suggest an action, say where in the admin he does it (for example "Launch > Coming soon race", "Catalog > Products", "Insights > Problems", "Setup > Settings").
 
-How to answer (plain text, simple English, short sentences; if he writes Bangla or Banglish you may answer in simple Banglish):
+How to answer (plain text with no markdown at all: no ** or #, simple English, short sentences; if he writes Bangla or Banglish you may answer in simple Banglish):
 1. One line: the most important thing right now.
 2. "What I see:" 2 to 5 bullets, each with the numbers behind it.
 3. "What to do next:" 1 to 3 numbered actions, most useful first, each with why.
@@ -120,6 +126,14 @@ type siteSnapshot struct {
 	ComingSoon []snapshotProduct `json:"comingSoonAndProducts"`
 	Orders     map[string]any    `json:"orders"`
 	Problems   snapshotProblems  `json:"problems"`
+	Stage      snapshotStage     `json:"stage"`
+}
+
+type snapshotStage struct {
+	Text                string           `json:"text"`
+	CanOrder            bool             `json:"canOrder"` // some product is ACTIVE (orderable)
+	ProductsByStatus    map[string]int64 `json:"productsByStatus"`
+	DefaultInterestGoal int              `json:"defaultInterestGoal"`
 }
 
 func firstN[T any](xs []T, n int) []T {
@@ -156,6 +170,11 @@ func (s *Server) buildSnapshot(ctx context.Context) (siteSnapshot, error) {
 	if err := s.captureJSON(ctx, s.handleAdminInsights, "/api/admin/insights?days=7", &ins); err != nil {
 		return snap, err
 	}
+	stage, err := s.launchStage(ctx)
+	if err != nil {
+		return snap, err
+	}
+	snap.Stage = stage
 	snap.Visits = snapshotVisits{Counting: ins.Configured, UpdatedAt: ins.UpdatedAt, Last7: ins.Totals, Previous7: ins.Previous,
 		PerDay: ins.Days, TopPages: firstN(ins.Pages, 5), TopSources: firstN(ins.Sources, 5), Devices: ins.Devices, TopCities: firstN(ins.Cities, 5)}
 	for _, b := range ins.Board {
@@ -180,7 +199,35 @@ func (s *Server) buildSnapshot(ctx context.Context) (siteSnapshot, error) {
 	}
 	snap.Problems = problemsForAdvisor(p, 5, 8, s.startedAt)
 	snap.Findings = findings(snap, p, s.startedAt)
+	snap.Findings = append([]string{snap.Stage.Text}, snap.Findings...)
 	return snap, nil
+}
+
+// launchStage: which stage the shop is in, from the products' statuses.
+func (s *Server) launchStage(ctx context.Context) (snapshotStage, error) {
+	set, err := settings.Load(ctx, s.q)
+	if err != nil {
+		return snapshotStage{}, err
+	}
+	rows, err := s.q.CountProductsByStatus(ctx)
+	if err != nil {
+		return snapshotStage{}, err
+	}
+	st := snapshotStage{ProductsByStatus: map[string]int64{}, DefaultInterestGoal: set.DefaultInterestGoal}
+	for _, r := range rows {
+		st.ProductsByStatus[string(r.Status)] = r.N
+	}
+	st.CanOrder = st.ProductsByStatus["ACTIVE"] > 0
+	switch {
+	case !st.CanOrder:
+		st.Text = fmt.Sprintf("Coming soon stage: nothing can be ordered yet; %d products collect \"I'm interested\" sign-ups toward their goals. Zero orders is expected.",
+			st.ProductsByStatus["COMING_SOON"])
+	case st.ProductsByStatus["COMING_SOON"] > 0:
+		st.Text = fmt.Sprintf("Selling %d products (Cash on Delivery) while %d more collect interest.", st.ProductsByStatus["ACTIVE"], st.ProductsByStatus["COMING_SOON"])
+	default:
+		st.Text = fmt.Sprintf("Selling %d products (Cash on Delivery).", st.ProductsByStatus["ACTIVE"])
+	}
+	return st, nil
 }
 
 // problemsForAdvisor keeps the counts, the top errors and the open report
@@ -634,7 +681,8 @@ func (s *Server) runAdvisor(ctx context.Context, run *db.InsertAgentRunParams, h
 	}
 	switch {
 	case askErr == nil:
-		run.Status, run.Answer = "OK", clip(res.Answer, 20000)
+		// The page shows plain text: drop markdown bold the model may add.
+		run.Status, run.Answer = "OK", clip(strings.ReplaceAll(res.Answer, "**", ""), 20000)
 	case errors.Is(askErr, agent.ErrQuota):
 		run.Status, run.Error = "LIMIT", "The free AI allowance is used up for now. Try again later (Cloudflare resets it at 6 AM Bangladesh time)."
 	case errors.Is(askErr, context.DeadlineExceeded):
