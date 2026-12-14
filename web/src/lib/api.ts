@@ -1,6 +1,6 @@
 // Small typed helpers for calling the Go API. Every call goes to /api/...
 // on the same site (Vite forwards it to Go in dev, the Worker in production).
-import type { Category, DeliveryInfo, Interest, OrderStatus, OrderView, PlacedOrder, Product, PublicSettings, Quote } from './types'
+import type { Category, DeliveryInfo, OrderStatus, OrderView, PlacedOrder, Product, PublicSettings, Quote } from './types'
 
 // The API's error shape: {"error":{"code":"UPPER_SNAKE","message":"...","fields":{...}}}
 export class ApiError extends Error {
@@ -57,17 +57,25 @@ export async function apiFetch<T>(path: string, init?: ApiInit): Promise<T> {
 
 // ---------- Catalog ----------
 
-// Coming-soon demos (status COMING_SOON) with their "37 of 100" progress.
+// Coming-soon demos (status COMING_SOON). No interest count: only the
+// owner sees how many, in admin.
 export const getComingSoon = () => apiFetch<{ products: Product[] }>('/api/products/coming-soon').then((d) => d.products)
 
 export type InterestForm = { visitorKey: string; name?: string; district?: string; email?: string }
 
-// "I'm interested" in a coming-soon product. added = false: this browser
-// (or this email) was already counted; not an error.
+// "I'm interested" in a coming-soon product (the heart). added = false:
+// this browser (or this email) was already counted; not an error.
 export const addInterest = (slug: string, form: InterestForm) =>
-  apiFetch<{ added: boolean; interest: Interest | null }>(`/api/products/${encodeURIComponent(slug)}/interest`, {
+  apiFetch<{ added: boolean }>(`/api/products/${encodeURIComponent(slug)}/interest`, {
     method: 'POST',
     body: form,
+  })
+
+// The heart tapped again: this browser is no longer interested.
+export const removeInterest = (slug: string, visitorKey: string) =>
+  apiFetch<{ removed: boolean }>(`/api/products/${encodeURIComponent(slug)}/interest`, {
+    method: 'DELETE',
+    body: { visitorKey },
   })
 
 export const getCategories = () => apiFetch<{ categories: Category[] }>('/api/categories').then((d) => d.categories)

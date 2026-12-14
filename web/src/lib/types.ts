@@ -4,9 +4,6 @@
 // COMING_SOON: a demo people can say "I'm interested" in, never buy (yet).
 export type ProductStatus = 'DRAFT' | 'COMING_SOON' | 'ACTIVE' | 'SOLD_OUT' | 'ARCHIVED'
 
-// "37 of 100 interested" for a COMING_SOON product. Only the count is public.
-export type Interest = { count: number; goal: number }
-
 export type Category = {
   slug: string
   name: string // plural, for menus: "Playcards"
@@ -49,7 +46,6 @@ export type Product = {
   variants: Variant[]
   soldOutAt: string | null // ISO date-time
   successorSlug: string | null // a newer edition that is on sale now
-  interest: Interest | null // only for COMING_SOON
 }
 
 // GET /api/settings/public

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cartFullText, chosenVariantNote, interestPercent, isArchived, isComingSoon, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, totalStockLabel, variantName, variantStockFact } from './catalog.ts'
+import { cartFullText, chosenVariantNote, isArchived, isComingSoon, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, totalStockLabel, variantName, variantStockFact } from './catalog.ts'
 import type { Product, PublicSettings, Variant } from './types.ts'
 
 const settings = { defaultPurchaseLimit: 5, lowStockThreshold: 5 } as PublicSettings
@@ -101,15 +101,12 @@ test('a full cart says why: the limit, or every piece left is in it', () => {
   assert.equal(cartFullText(2, 2, 2, 2), 'Limit reached in your cart')
 })
 
-test('a coming-soon demo shows interest, not stock, and an expected price', () => {
-  const demo = product({ status: 'COMING_SOON', variants: [variant(0, 35000), variant(0, 0)], interest: { count: 37, goal: 100 } })
-  assert.equal(stockFact(demo, settings), '37 of 100 interested')
-  assert.equal(priceLabel(demo), 'Expected ৳350')
-  assert.equal(priceLabel(product({ status: 'COMING_SOON', variants: [] })), 'Price soon')
+test('a coming-soon demo shows no price, no stock and no interest count', () => {
+  const demo = product({ status: 'COMING_SOON', variants: [variant(0, 35000), variant(0, 0)] })
+  assert.equal(stockFact(demo, settings), 'Not on sale yet')
+  assert.equal(priceLabel(demo), '')
+  assert.equal(priceLabel(product({ status: 'COMING_SOON', variants: [] })), '')
   assert.equal(metaLine(product({ status: 'COMING_SOON', kind: 'Keyring' })), 'Keyring, coming soon')
   assert.equal(metaLine(product({ status: 'COMING_SOON', kind: 'Keyring', editionSize: 30 })), 'Keyring, first run of 30')
-  assert.equal(stockFact(product({ status: 'COMING_SOON', interest: { count: 104, goal: 100 } }), settings), 'Goal reached: 104 interested')
-  assert.equal(interestPercent(demo), 37)
-  assert.equal(interestPercent(product({ status: 'COMING_SOON', interest: { count: 250, goal: 100 } })), 100)
   assert.equal(isComingSoon(demo), true)
 })

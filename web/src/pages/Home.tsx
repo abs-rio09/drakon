@@ -15,7 +15,7 @@ import { countOf } from '../lib/text'
 import { ComingSoonSection } from './ComingSoon'
 
 // Home page, laid out from docs/design/screens/Main.dc.html.
-// Launch order: what is coming first (demos with "I'm interested"), then
+// Launch order: what is coming first (demos with the heart), then
 // what is on sale and how ordering works, and the motto and story last.
 export default function Home() {
   return (
@@ -63,12 +63,12 @@ function Hero() {
       <div className={container + ' relative z-10'}>
         <div className="flex max-w-135 flex-col items-start gap-8 pt-16 pb-4 sm:pt-24 xl:pt-20 xl:pb-0 [&>*]:motion-safe:animate-rise [&>*:nth-child(2)]:[animation-delay:120ms] [&>*:nth-child(3)]:[animation-delay:240ms] [&>*:nth-child(4)]:[animation-delay:360ms]">
           <h1 id="hero-title" className="flex flex-col text-display-sm text-ink-strong md:text-display-md lg:text-display">
-            <span>First drop.</span>
-            <span>Coming soon.</span>
+            <span>Welcome to DRAKON.</span>
+            <span>Choose your pieces.</span>
           </h1>
           <p className="max-w-115 text-body-lg text-ink-muted">
-            Playcards, sports toys, tech toys and clothes for people who come alive at night. Tap “I’m interested” on the
-            pieces you want: when enough people want one, we make it.
+            Playcards, sports toys, tech toys and clothes for people who come alive at night. Tap the heart on the ones
+            you love: when enough people want one, we make it.
           </p>
           {noDemos ? (
             <Link to="/shop" className={button('primary', 'hero')}>

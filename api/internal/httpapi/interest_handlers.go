@@ -55,7 +55,7 @@ type interestRequest struct {
 }
 
 // POST /api/products/{slug}/interest  (rate limited per IP)
-// Answers the new progress. The same browser or email twice is not an
+// Answers only whether it was added. The same browser or email twice is not an
 // error: the count just stays the same ("added": false).
 func (s *Server) handleAddInterest(w http.ResponseWriter, r *http.Request) error {
 	var in interestRequest
@@ -108,14 +108,37 @@ func (s *Server) handleAddInterest(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
-	products, err := catalog.LoadProducts(r.Context(), s.q, []int64{p.ID})
+	// No count in the answer: only the owner sees how many, in admin.
+	writeJSON(w, http.StatusOK, map[string]any{"added": added == 1})
+	return nil
+}
+
+// DELETE /api/products/{slug}/interest  (rate limited per IP, with POST)
+// Tap the heart again: this browser is no longer interested. Its row goes,
+// with any name, district or email it gave. Not there already is not an
+// error ("removed": false), so a double tap is harmless.
+func (s *Server) handleRemoveInterest(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		VisitorKey string `json:"visitorKey"`
+	}
+	if err := decodeJSON(w, r, &in); err != nil {
+		return err
+	}
+	in.VisitorKey = strings.TrimSpace(in.VisitorKey)
+	if n := utf8.RuneCountInString(in.VisitorKey); n < minVisitorKeyRunes || n > maxVisitorKeyRunes || !visitorKeyRe.MatchString(in.VisitorKey) {
+		return badRequest("BAD_VISITOR_KEY", "Please reload the page and try again.")
+	}
+	p, err := s.q.GetComingSoonProductBySlug(r.Context(), r.PathValue("slug"))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return notFound("This product is not taking sign-ups.")
+	}
 	if err != nil {
 		return err
 	}
-	var interest *catalog.Interest
-	if len(products) == 1 {
-		interest = products[0].Interest
+	removed, err := s.q.RemoveInterest(r.Context(), db.RemoveInterestParams{ProductID: p.ID, VisitorKey: in.VisitorKey})
+	if err != nil {
+		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"added": added == 1, "interest": interest})
+	writeJSON(w, http.StatusOK, map[string]any{"removed": removed > 0})
 	return nil
 }

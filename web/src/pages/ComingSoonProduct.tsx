@@ -8,19 +8,17 @@ import { productPhotoName } from '../components/product/photoName'
 import { ProductPhoto } from '../components/product/ProductPhoto'
 import { PageMeta } from '../components/ui/PageMeta'
 import { container, tapArea } from '../components/ui/styles'
-import { metaLine, priceLabel } from '../lib/catalog'
+import { metaLine } from '../lib/catalog'
 import { shortDescription } from '../lib/text'
 import type { Product } from '../lib/types'
 
-// /product/:slug for a COMING_SOON demo: the photos, the story, how many
-// people want it, and "I'm interested" in place of Add to cart. Nothing can
-// be bought here; the server refuses it too.
-export function ComingSoonProduct({ product: initial, related }: { product: Product; related: Product[] }) {
-  // The count goes up at once after a tap (the server sends the new one).
-  const [product, setProduct] = useState(initial)
+// /product/:slug for a COMING_SOON demo: the photos, the story and the
+// "I'm interested" heart in place of Add to cart. No price and no count
+// (only the owner sees how many, in admin). Nothing can be bought here;
+// the server refuses it too.
+export function ComingSoonProduct({ product, related }: { product: Product; related: Product[] }) {
   const [imageIndex, setImageIndex] = useState(0)
   const image = product.images[imageIndex] ?? product.images[0]
-  const price = priceLabel(product)
 
   return (
     <>
@@ -90,15 +88,14 @@ export function ComingSoonProduct({ product: initial, related }: { product: Prod
               <h1 className="text-heading-2 text-ink-strong sm:text-heading-1">{product.name}</h1>
               <span className="text-body text-ink-muted">{metaLine(product)}</span>
             </div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-line pt-4">
-              <span className="text-price-lg text-ink-strong tabular-nums">{price}</span>
-              <span className="text-figure text-ink-muted">Not on sale yet</span>
+            <div className="border-t border-line pt-4">
+              <span className="text-figure text-ink-muted">Coming soon, not on sale yet</span>
             </div>
           </div>
 
           {product.summary && <p className="max-w-130 text-body-lg text-ink-muted">{product.summary}</p>}
 
-          <InterestBox product={product} onCounted={setProduct} />
+          <InterestBox key={product.slug} product={product} />
 
           <ShareButtons title={`${product.name}, coming soon from DRAKON`} path={`/product/${product.slug}`} />
 
