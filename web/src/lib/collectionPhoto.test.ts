@@ -15,7 +15,7 @@ test('collectionPhoto: keeps the photo set in admin', () => {
 
 test('collectionPhoto: an empty photo gets a house photo that fits', () => {
   const cases: [string, string, string][] = [
-    ['playcards', 'Playcards', '/img/cat-playcard.webp'],
+    ['playcards', 'Playcards', '/img/p-dragon-flame-deck-2-box.webp'],
     ['sports-toys', 'Sports toys', '/img/cat-sports.webp'],
     ['tech-toys', 'Tech toys', '/img/cat-tech.webp'],
     ['clothes', 'Clothes', '/img/cat-clothes.webp'],
@@ -32,21 +32,22 @@ test('collectionLook: playcards fan out, unknown ones stay plain', () => {
   assert.equal(collectionLook({ slug: 'keyrings', name: 'Keyrings' }), 'plain')
 })
 
-test('collectionPhoto: the first product with a photo gives its title photo', () => {
+test('collectionPhoto: a collection with no house photo uses its first product photo', () => {
   const products = [
     { categorySlug: 'clothes', images: [{ src: '/img/tee.webp' }] },
-    { categorySlug: 'playcards', images: [] },
-    {
-      categorySlug: 'playcards',
-      images: [{ src: '/img/deck-box.webp' }, { src: '/img/deck-back.webp' }],
-    },
+    { categorySlug: 'keyrings', images: [] },
+    { categorySlug: 'keyrings', images: [{ src: '/img/ring-1.webp' }, { src: '/img/ring-2.webp' }] },
+    { categorySlug: 'playcards', images: [{ src: '/img/faces.webp' }] },
   ]
-  assert.equal(collectionPhoto({ slug: 'playcards', name: 'Playcards', image: '' }, products), '/img/deck-box.webp')
+  assert.equal(collectionPhoto({ slug: 'keyrings', name: 'Keyrings', image: '' }, products), '/img/ring-1.webp')
+  // Playcards keeps the deck box, not the product's first photo (the face sheet).
+  assert.equal(
+    collectionPhoto({ slug: 'playcards', name: 'Playcards', image: '' }, products),
+    '/img/p-dragon-flame-deck-2-box.webp',
+  )
   // A photo set in admin still wins.
   assert.equal(
-    collectionPhoto({ slug: 'playcards', name: 'Playcards', image: '/img/own.webp' }, products),
+    collectionPhoto({ slug: 'keyrings', name: 'Keyrings', image: '/img/own.webp' }, products),
     '/img/own.webp',
   )
-  // No product in the collection: the house photo.
-  assert.equal(collectionPhoto({ slug: 'tech-toys', name: 'Tech toys', image: '' }, products), '/img/cat-tech.webp')
 })

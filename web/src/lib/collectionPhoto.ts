@@ -10,7 +10,7 @@ type Rule = { look: CollectionLook; photo: string; words: string[] }
 
 // Checked in order; the first rule with a word in the slug or name wins.
 const rules: Rule[] = [
-  { look: 'cards', photo: '/img/cat-playcard.webp', words: ['card', 'deck'] },
+  { look: 'cards', photo: '/img/p-dragon-flame-deck-2-box.webp', words: ['card', 'deck'] },
   {
     look: 'ball',
     photo: '/img/cat-sports.webp',
@@ -38,18 +38,22 @@ function ruleFor(slug: string, name: string): Rule | undefined {
 
 // The photo to show, first that exists:
 // 1. the tile photo set in admin,
-// 2. the title photo (first photo) of the collection's first product,
-//    so Playcards shows the Dragon Flame deck (he asked 2026-12-14),
-// 3. a house photo that fits the name.
+// 2. the house photo for the kind of collection. For Playcards that is the
+//    title photo of the first product, the Dragon Flame deck box (he asked
+//    2026-12-14). It is named here because the deck's first photo is the
+//    card-face sheet, not the box.
+// 3. the first photo of the collection's first product,
+// 4. a general house photo.
 export function collectionPhoto(
   c: { slug: string; name: string; image: string },
   products: { categorySlug: string; images: { src: string }[] }[] = [],
 ): string {
   const own = c.image.trim()
   if (own !== '') return own
+  const house = ruleFor(c.slug, c.name)?.photo
+  if (house) return house
   const first = products.find((p) => p.categorySlug === c.slug && p.images.length > 0)
-  if (first) return first.images[0].src
-  return ruleFor(c.slug, c.name)?.photo ?? fallbackPhoto
+  return first ? first.images[0].src : fallbackPhoto
 }
 
 // Which hover motion the tile gets (playcards fan out their cards).
