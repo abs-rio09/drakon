@@ -73,10 +73,6 @@ function Hero() {
             <span>Welcome to DRAKON.</span>
             <span>Choose your pieces.</span>
           </h1>
-          <p className="max-w-115 text-body-lg text-ink-muted">
-            Playcards, sports toys, tech toys and clothes for people who come alive at night. Tap the heart on the ones
-            you love: when enough people want one, we make it.
-          </p>
           {noDemos ? (
             <Link to="/shop" className={button('primary', 'hero')}>
               Shop the drop
