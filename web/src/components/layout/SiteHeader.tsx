@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, useLocation } from 'react-router'
+import { shopOpen } from '../../lib/launch'
 import { LogoContent } from '../Logo'
 import { BagIcon, MenuIcon, SearchIcon } from '../icons'
 import { Sheet } from '../ui/Sheet'
@@ -8,12 +9,13 @@ import { pressable } from '../ui/styles'
 // The four main links. Keep it to four (NavBar README). "Coming soon"
 // took the place of Collections (2026-12-11, the site is the showcase);
 // Collections stays in the footer and on the home page.
+// "Shop" is hidden until the first real products go on sale (lib/launch.ts).
 const NAV_LINKS = [
   { label: 'Shop', href: '/shop' },
   { label: 'Coming soon', href: '/coming-soon' },
   { label: 'Sold out', href: '/sold-out' },
   { label: 'Track order', href: '/track' },
-]
+].filter((link) => shopOpen || link.href !== '/shop')
 
 type SiteHeaderProps = {
   // Total quantity in the cart. The bubble only shows when it is above 0.
@@ -29,7 +31,7 @@ type SiteHeaderProps = {
 // Which nav link belongs to the page we are on, so it gets the underline.
 function currentLink(pathname: string): string | undefined {
   if (pathname.startsWith('/coming-soon')) return '/coming-soon'
-  if (pathname.startsWith('/shop') || pathname.startsWith('/product')) return '/shop'
+  if (pathname.startsWith('/shop') || pathname.startsWith('/product')) return shopOpen ? '/shop' : '/coming-soon'
   if (pathname.startsWith('/sold-out')) return '/sold-out'
   if (pathname.startsWith('/track')) return '/track'
   if (pathname.startsWith('/search')) return '/search'

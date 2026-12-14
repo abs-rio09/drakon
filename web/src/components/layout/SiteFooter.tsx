@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
 import { LogoContent } from '../Logo'
+import { shopOpen } from '../../lib/launch'
 
 const FOOTER_GROUPS = [
   {
     title: 'Shop',
     links: [
-      { label: 'All products', href: '/shop' },
+      // Hidden until the first real products go on sale (lib/launch.ts).
+      ...(shopOpen ? [{ label: 'All products', href: '/shop' }] : []),
       { label: 'Coming soon', href: '/coming-soon' },
       { label: 'Collections', href: '/#collections' },
       { label: 'Sold out archive', href: '/sold-out' },
