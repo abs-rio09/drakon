@@ -123,3 +123,19 @@ func TestErrorsStoppedSinceRestartAreMarked(t *testing.T) {
 		t.Errorf("visit counting hint missing: %s", f)
 	}
 }
+
+func TestAdvisorKnowsTheLaunchStage(t *testing.T) {
+	f := &fakeAI{answer: "**Sign-ups** are slow."}
+	_, c := advisorServer(t, f)
+	exec(t, "UPDATE products SET status = 'COMING_SOON' WHERE status = 'ACTIVE'")
+	_, body := c.do("POST", "/api/admin/agent/ask", map[string]any{"conversationId": chatID, "question": "How is it going?"})
+	if run := body["run"].(map[string]any); run["answer"] != "Sign-ups are slow." {
+		t.Fatalf("markdown not removed: %v", run)
+	}
+	first := f.bodies[0]
+	for _, want := range []string{`Coming soon stage: nothing can be ordered yet`, `\"canOrder\":false`, `COMING SOON stage`, `defaultInterestGoal`} {
+		if !strings.Contains(first, want) {
+			t.Errorf("request misses %q", want)
+		}
+	}
+}
