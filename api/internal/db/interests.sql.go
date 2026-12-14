@@ -266,6 +266,25 @@ func (q *Queries) ListLaunchRace(ctx context.Context, since time.Time) ([]ListLa
 	return items, nil
 }
 
+const removeInterest = `-- name: RemoveInterest :execrows
+DELETE FROM product_interests
+WHERE product_id = $1 AND visitor_key = $2
+`
+
+type RemoveInterestParams struct {
+	ProductID  int64
+	VisitorKey string
+}
+
+// The visitor tapped the heart again. 0 rows = was not interested: fine.
+func (q *Queries) RemoveInterest(ctx context.Context, arg RemoveInterestParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeInterest, arg.ProductID, arg.VisitorKey)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setInterestGoal = `-- name: SetInterestGoal :exec
 UPDATE products SET interest_goal = $1, updated_at = $2
 WHERE id = $3

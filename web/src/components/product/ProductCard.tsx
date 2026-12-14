@@ -1,9 +1,9 @@
-import { useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useSite } from '../../features/site/SiteContext'
 import { getProduct } from '../../lib/api'
 import { isArchived, isComingSoon, metaLine, priceLabel, stockFact } from '../../lib/catalog'
-import type { Interest, Product } from '../../lib/types'
+import type { Product } from '../../lib/types'
 import { InterestButton } from '../interest/InterestButton'
 import { prefetchApi } from '../../lib/useApi'
 import { ComingSoonBadge, SoldOutBadge } from './Badge'
@@ -19,11 +19,8 @@ export type ProductLinkState = { photo?: { src: string; thumb?: string } }
 
 // The product tile in every grid. No box: the photo, then a flat gallery label.
 // See docs/design/components/ProductCard/README.md
-export function ProductCard({ product: given }: { product: Product }) {
+export function ProductCard({ product }: { product: Product }) {
   const { settings } = useSite()
-  // The newest count after this visitor taps "I'm interested" on the card.
-  const [counted, setCounted] = useState<Interest | null>(null)
-  const product = counted ? { ...given, interest: counted } : given
   const comingSoon = isComingSoon(product)
   const href = `/product/${product.slug}`
   const soldOut = isArchived(product)
@@ -66,7 +63,7 @@ export function ProductCard({ product: given }: { product: Product }) {
         fact={stockFact(product, settings)}
         soldOut={soldOut}
       />
-      {comingSoon && <InterestButton product={product} onCounted={setCounted} />}
+      {comingSoon && <InterestButton product={product} />}
     </article>
   )
 }

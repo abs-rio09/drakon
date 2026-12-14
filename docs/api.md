@@ -579,6 +579,7 @@ curl -s -b $J -H "$O" -H "$H" -d '{"reason":"Collectors asked for a second batch
 Publish needs a photo and an active priced variant (and stock for a limited run): `409 CANNOT_PUBLISH`; the confirmed prices must match: `409 PRICES_CHANGED`.
 
 ### Launch (coming-soon race, interest list, first batch)
+Public side (the shop's heart button, rate limited per IP): `POST /api/products/{slug}/interest` with `{visitorKey, name?, district?, email?}` → `{added}`; `DELETE /api/products/{slug}/interest` with `{visitorKey}` → `{removed}` (the heart tapped again: the row goes, with its details). The shop never gets a count or goal (decided 2026-12-14): only these admin routes show how many.
 ```zsh
 # Every COMING_SOON product, closest to its goal first, with sign-ups of the last 7 days
 curl -s -b $J $A/launch

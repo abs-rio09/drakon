@@ -38,9 +38,10 @@ export function productDescription(p: ProductMeta): string {
   const from = prices.length > 0 ? Math.min(...prices) : 0
   const lead =
     p.status === 'COMING_SOON'
-      ? `Coming soon from DRAKON. Tap “I'm interested”: we make it when enough people want it.`
+      ? `Coming soon from DRAKON. Tap the heart if you want one: we make it when enough people want it.`
       : `${p.kind} from DRAKON. Cash on Delivery across Bangladesh.`
-  const price = from > 0 ? (p.status === 'COMING_SOON' ? ` Expected ${taka(from)}.` : ` From ${taka(from)}.`) : ''
+  // A coming-soon demo shows no price (decided 2026-12-14).
+  const price = from > 0 && p.status !== 'COMING_SOON' ? ` From ${taka(from)}.` : ''
   const text = `${p.summary ? p.summary.trim() + ' ' : ''}${lead}${price}`
   return text.length > 300 ? text.slice(0, 297) + '…' : text
 }

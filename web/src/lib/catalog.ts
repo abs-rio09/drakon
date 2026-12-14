@@ -18,21 +18,6 @@ export function isComingSoon(product: Product): boolean {
   return product.status === 'COMING_SOON'
 }
 
-// Whole percent of the interest goal, 0 to 100 (the bar never overflows).
-export function interestPercent(product: Product): number {
-  const i = product.interest
-  if (!i || i.goal <= 0) return 0
-  return Math.min(100, Math.floor((i.count * 100) / i.goal))
-}
-
-// "37 of 100 interested", "Goal reached: 104 interested".
-export function interestFact(product: Product): string {
-  const i = product.interest
-  if (!i) return 'Coming soon'
-  if (i.count >= i.goal) return `Goal reached: ${i.count} interested`
-  return `${i.count} of ${i.goal} interested`
-}
-
 export function purchaseLimit(product: Product, settings: PublicSettings): number {
   return product.purchaseLimit ?? settings.defaultPurchaseLimit
 }
@@ -51,12 +36,9 @@ export function metaLine(product: Product): string {
 // variants a buyer can still get count, so a sold-out cheap option does not
 // set the "From" price. With nothing in stock (the archive's "Was ৳…") all count.
 export function priceLabel(product: Product): string {
-  if (isComingSoon(product)) {
-    // A demo has no stock: every price counts, and it is only expected.
-    const prices = product.variants.map((v) => v.pricePaisa).filter((n) => n > 0)
-    if (prices.length === 0) return 'Price soon'
-    return `Expected ${formatTaka(Math.min(...prices))}`
-  }
+  // A demo shows no price: people only say they are interested (he
+  // decided 2026-12-14). The price is set in admin for the first batch.
+  if (isComingSoon(product)) return ''
   const buyable = product.variants.filter((v) => v.stock > 0)
   const prices = (buyable.length > 0 ? buyable : product.variants).map((v) => v.pricePaisa)
   if (prices.length === 0) return ''
@@ -67,7 +49,8 @@ export function priceLabel(product: Product): string {
 
 // One stock fact, true to the data: "38 of 100 left", "Only 3 left", "Sold out".
 export function stockFact(product: Product, settings: PublicSettings): string {
-  if (isComingSoon(product)) return interestFact(product)
+  // How many are interested is only for the owner (admin), never shown.
+  if (isComingSoon(product)) return 'Not on sale yet'
   const left = totalStock(product)
   if (left === 0) return product.isLimited ? 'Sold out' : 'Out of stock'
   if (left <= settings.lowStockThreshold) return `Only ${left} left`

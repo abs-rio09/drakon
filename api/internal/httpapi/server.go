@@ -120,6 +120,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/orders/track", s.wrap(s.limited("track", trackLimit, s.handleTrackOrder)))
 	mux.HandleFunc("POST /api/orders/statuses", s.wrap(s.limited("track", trackLimit, s.handleOrderStatuses)))
 	mux.HandleFunc("POST /api/products/{slug}/interest", s.wrap(s.limited("interest", interestLimit, s.handleAddInterest)))
+	mux.HandleFunc("DELETE /api/products/{slug}/interest", s.wrap(s.limited("interest", interestLimit, s.handleRemoveInterest)))
 	mux.HandleFunc("POST /api/orders/cancel", s.wrap(s.limited("cancel", cancelLimit, s.handleCancelOrder)))
 	mux.HandleFunc("POST /api/reports", s.wrap(s.limited("report", reportLimit, s.handleCustomerReport)))
 	mux.HandleFunc("POST /api/errors", s.wrap(s.limited("error", errorLimit, s.handleBrowserError)))

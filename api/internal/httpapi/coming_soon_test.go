@@ -50,8 +50,7 @@ func TestComingSoonIsShownButNeverSold(t *testing.T) {
 	}
 	status, body = do(t, s, http.MethodGet, "/api/products/demo-keyring", nil)
 	p, _ := body["product"].(map[string]any)
-	in, _ := p["interest"].(map[string]any)
-	if status != 200 || p["status"] != "COMING_SOON" || num(in["count"]) != 0 || num(in["goal"]) != 100 {
+	if _, shown := p["interest"]; status != 200 || p["status"] != "COMING_SOON" || shown {
 		t.Fatalf("product page: %d %v", status, body)
 	}
 	// Not in the shop list of products on sale.
@@ -95,14 +94,12 @@ func TestInterestCountsEachBrowserAndEmailOnce(t *testing.T) {
 	id, _ := comingSoon(t, c, "Demo toy")
 
 	status, body := interest(t, s, "demo-toy", map[string]any{"visitorKey": keyA, "name": " Rahim ", "district": "Dhaka", "email": "Rahim@Example.com"})
-	in, _ := body["interest"].(map[string]any)
-	if status != 200 || body["added"] != true || num(in["count"]) != 1 {
+	if _, shown := body["interest"]; status != 200 || body["added"] != true || shown {
 		t.Fatalf("first: %d %v", status, body)
 	}
 	// Same browser again: no error, same count.
 	status, body = interest(t, s, "demo-toy", map[string]any{"visitorKey": keyA})
-	in, _ = body["interest"].(map[string]any)
-	if status != 200 || body["added"] != false || num(in["count"]) != 1 {
+	if status != 200 || body["added"] != false {
 		t.Fatalf("same browser: %d %v", status, body)
 	}
 	// Another browser, same email (other case): still one.
@@ -112,19 +109,22 @@ func TestInterestCountsEachBrowserAndEmailOnce(t *testing.T) {
 	}
 	// Another browser, no email: two.
 	status, body = interest(t, s, "demo-toy", map[string]any{"visitorKey": keyB})
-	in, _ = body["interest"].(map[string]any)
-	if status != 200 || body["added"] != true || num(in["count"]) != 2 {
+	if status != 200 || body["added"] != true {
 		t.Fatalf("second browser: %d %v", status, body)
 	}
 	if e := queryString(t, "SELECT email FROM product_interests WHERE visitor_key = $1", keyA); e != "rahim@example.com" {
 		t.Fatalf("stored email = %q", e)
 	}
 
-	// The public answer never shows who signed up.
+	if n := queryInt(t, "SELECT count(*) FROM product_interests"); n != 2 {
+		t.Fatalf("sign-ups = %d, want 2", n)
+	}
+
+	// The public answer shows neither who signed up nor how many: only
+	// the owner sees that, in admin.
 	_, body = do(t, s, http.MethodGet, "/api/products/demo-toy", nil)
-	p := body["product"].(map[string]any)
-	if fmt.Sprint(p["interest"]) != "map[count:2 goal:100]" {
-		t.Fatalf("public interest = %v", p["interest"])
+	if _, shown := body["product"].(map[string]any)["interest"]; shown {
+		t.Fatalf("public product shows interest: %v", body["product"])
 	}
 
 	// Admin: the list with emails, and an own goal.
@@ -139,15 +139,52 @@ func TestInterestCountsEachBrowserAndEmailOnce(t *testing.T) {
 	if status, body := c.do("PUT", fmt.Sprintf("/api/admin/products/%d/interest-goal", id), map[string]any{"goal": 0}); status != 422 || fieldError(body, "interestGoal") == "" {
 		t.Fatalf("goal 0: %d %v", status, body)
 	}
-	_, body = do(t, s, http.MethodGet, "/api/products/demo-toy", nil)
-	if g := num(body["product"].(map[string]any)["interest"].(map[string]any)["goal"]); g != 30 {
-		t.Fatalf("public goal = %v", g)
+	if g := queryInt(t, "SELECT interest_goal FROM products WHERE id = $1", id); g != 30 {
+		t.Fatalf("own goal saved = %d", g)
 	}
 	// Back to the default from the settings.
 	exec(t, "UPDATE settings SET value = '50' WHERE key = 'default_interest_goal'")
 	_, body = c.do("PUT", fmt.Sprintf("/api/admin/products/%d/interest-goal", id), map[string]any{"goal": nil})
 	if num(body["goal"]) != 50 {
 		t.Fatalf("default goal = %v", body["goal"])
+	}
+}
+
+// The heart is a toggle: tapping it again takes this browser off the list
+// (with any details it gave), and only this browser.
+func TestInterestCanBeTakenBack(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+	id, _ := comingSoon(t, c, "Demo deck")
+	unlike := func(key string) (int, map[string]any) {
+		t.Helper()
+		return do(t, s, http.MethodDelete, "/api/products/demo-deck/interest", map[string]any{"visitorKey": key})
+	}
+
+	interest(t, s, "demo-deck", map[string]any{"visitorKey": keyA, "email": "rahim@example.com"})
+	interest(t, s, "demo-deck", map[string]any{"visitorKey": keyB})
+	if status, body := unlike(keyA); status != 200 || body["removed"] != true {
+		t.Fatalf("unlike: %d %v", status, body)
+	}
+	if n := queryInt(t, "SELECT count(*) FROM product_interests WHERE product_id = $1", id); n != 1 {
+		t.Fatalf("after unlike: %d sign-ups, want 1 (the other browser)", n)
+	}
+	if n := queryInt(t, "SELECT count(*) FROM product_interests WHERE email = 'rahim@example.com'"); n != 0 {
+		t.Fatal("the email stayed after unlike")
+	}
+	// Twice is harmless.
+	if status, body := unlike(keyA); status != 200 || body["removed"] != false {
+		t.Fatalf("unlike again: %d %v", status, body)
+	}
+	// And it can be liked again.
+	if status, body := interest(t, s, "demo-deck", map[string]any{"visitorKey": keyA}); status != 200 || body["added"] != true {
+		t.Fatalf("like again: %d %v", status, body)
+	}
+	if status, body := unlike("short"); status != 400 || errorCode(body) != "BAD_VISITOR_KEY" {
+		t.Fatalf("bad key: %d %v", status, body)
+	}
+	if status, body := do(t, s, http.MethodDelete, "/api/products/no-such/interest", map[string]any{"visitorKey": keyA}); status != 404 {
+		t.Fatalf("unknown product: %d %v", status, body)
 	}
 }
 

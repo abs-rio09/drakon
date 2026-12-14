@@ -1,7 +1,7 @@
 // The browser side of "I'm interested" (coming-soon products).
 // visitorKey: a random id kept in this browser, so the server counts one
 // browser once per product. It is not personal data: it says nothing about
-// who you are. Saved slugs: so the button shows "You're in" after a reload.
+// who you are. Saved slugs: so the heart stays filled after a reload.
 
 const keyName = 'drakon.visitorKey'
 const savedName = 'drakon.interested'
@@ -38,6 +38,10 @@ export function interestedSlugs(): string[] {
 export function rememberInterest(slug: string) {
   const slugs = interestedSlugs()
   if (!slugs.includes(slug)) storage()?.setItem(savedName, JSON.stringify([...slugs, slug].slice(-200)))
+}
+
+export function forgetInterest(slug: string) {
+  storage()?.setItem(savedName, JSON.stringify(interestedSlugs().filter((s) => s !== slug)))
 }
 
 // Share links. WhatsApp's own link works on phones and on the web; the

@@ -11,6 +11,11 @@ INSERT INTO product_interests (product_id, visitor_key, name, district, email, c
 VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT DO NOTHING;
 
+-- name: RemoveInterest :execrows
+-- The visitor tapped the heart again. 0 rows = was not interested: fine.
+DELETE FROM product_interests
+WHERE product_id = $1 AND visitor_key = $2;
+
 -- name: CountInterestsForProducts :many
 SELECT product_id, count(*)::int AS interested
 FROM product_interests

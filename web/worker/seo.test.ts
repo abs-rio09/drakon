@@ -30,10 +30,10 @@ test('escapeHtml makes text safe inside an attribute', () => {
   assert.equal(escapeHtml(`a<b>"c"&'d'`), 'a&lt;b&gt;&quot;c&quot;&amp;&#39;d&#39;')
 })
 
-test('a coming-soon description asks for interest and shows the expected price', () => {
+test('a coming-soon description asks for interest and shows no price', () => {
   const d = productDescription(keyring)
-  assert.match(d, /I'm interested/)
-  assert.match(d, /Expected ৳350\./)
+  assert.match(d, /Tap the heart/)
+  assert.doesNotMatch(d, /৳/)
   assert.doesNotMatch(d, /Facebook/i)
 })
 
