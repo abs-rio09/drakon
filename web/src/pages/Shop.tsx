@@ -7,7 +7,7 @@ import { useStagger } from '../components/ui/stagger'
 import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, textLink } from '../components/ui/styles'
-import { ApiError, getCategories, getProducts, getShopFirstPage, shopKey, shopPageSize } from '../lib/api'
+import { ApiError, getCategories, getComingSoon, getProducts, getShopFirstPage, shopKey, shopPageSize } from '../lib/api'
 import type { Product } from '../lib/types'
 import { wordsFromSlug } from '../lib/search'
 import { useApi } from '../lib/useApi'
@@ -20,6 +20,11 @@ export default function Shop() {
   const { category: categorySlug } = useParams()
   const cats = useApi('categories', getCategories)
   const products = useApi(shopKey(categorySlug), () => getShopFirstPage(categorySlug))
+  // Coming soon pieces of this collection (or all of them on /shop) are
+  // shown first, with the heart: in the launch stage they are what the
+  // collection is (he decided 2026-12-14). Same cache as the home page.
+  const soon = useApi('coming-soon', getComingSoon)
+  const soonHere = (soon.data ?? []).filter((p) => !categorySlug || p.categorySlug === categorySlug)
 
   const item = useStagger(products.status)
   const categories = cats.data ?? []
@@ -43,8 +48,8 @@ export default function Shop() {
       <PageIntro title={title || 'Collection'}>
         <p>
           {category
-            ? `Every piece in ${category.name} that is on sale now.`
-            : 'Everything on sale now. Limited runs never come back once they sell out.'}
+            ? `Every piece in ${category.name}: coming soon and on sale now.`
+            : 'Everything coming soon and on sale now. Limited runs never come back once they sell out.'}
         </p>
       </PageIntro>
 
@@ -66,6 +71,15 @@ export default function Shop() {
         </ul>
       </nav>
 
+      {soonHere.length > 0 && (
+        <section aria-labelledby="shop-soon-title" className="flex flex-col gap-6">
+          <h2 id="shop-soon-title" className="text-heading-3 text-ink-strong">
+            Coming soon
+          </h2>
+          <ProductGrid products={soonHere} />
+        </section>
+      )}
+
       <Loaded
         state={products}
         loading={
@@ -79,13 +93,16 @@ export default function Shop() {
           </>
         }
       >
-        {({ products: items, total }) => (
+        {({ products: items, total }) =>
+          // Only coming-soon pieces here: no "0 pieces" and no empty message.
+          items.length === 0 && soonHere.length > 0 ? null : (
           <>
+            {soonHere.length > 0 && <h2 className="text-heading-3 text-ink-strong">On sale now</h2>}
             <p className="text-caption text-ink-subtle tabular-nums" aria-live="polite">
               {total === 1 ? '1 piece' : `${total} pieces`}
             </p>
 
-            <h2 className="sr-only">Products</h2>
+            {soonHere.length === 0 && <h2 className="sr-only">Products</h2>}
             {items.length > 0 ? (
               // key: another collection starts again from its first page
               <MoreProducts key={categorySlug ?? 'all'} first={items} total={total} category={categorySlug} item={item} />
@@ -98,7 +115,8 @@ export default function Shop() {
               </div>
             )}
           </>
-        )}
+          )
+        }
       </Loaded>
     </div>
   )
