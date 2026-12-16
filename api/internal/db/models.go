@@ -646,6 +646,17 @@ type Category struct {
 	IsActive  bool
 }
 
+type Customer struct {
+	ID           int64
+	GoogleSub    *string
+	Email        string
+	Name         string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	LastSigninAt *time.Time
+	ClosedAt     *time.Time
+}
+
 type CustomerReport struct {
 	ID        int64
 	Topic     string
@@ -657,6 +668,14 @@ type CustomerReport struct {
 	AdminNote string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type CustomerSession struct {
+	IDHash     []byte
+	CustomerID int64
+	CreatedAt  time.Time
+	LastSeenAt time.Time
+	ExpiresAt  time.Time
 }
 
 type DailyStat struct {
@@ -850,6 +869,7 @@ type ProductInterest struct {
 	District   string
 	Email      string
 	CreatedAt  time.Time
+	CustomerID *int64
 }
 
 type ProductVariant struct {

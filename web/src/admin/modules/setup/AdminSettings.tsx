@@ -23,6 +23,7 @@ const groups: { title: string; keys: string[]; note?: string }[] = [
   { title: 'Delivery', keys: ['free_delivery_enabled'], note: 'delivery' },
   { title: 'Home page', keys: ['home_hero_product_slug'] },
   { title: 'Admin login', keys: ['login_max_failures', 'login_lockout_minutes'] },
+  { title: 'Customer sign-in', keys: ['customer_session_days'] },
   {
     title: 'Too many tries (per IP address)',
     keys: [
@@ -36,6 +37,8 @@ const groups: { title: string; keys: string[]; note?: string }[] = [
       'rate_cancel_minutes',
       'rate_interest_tries',
       'rate_interest_minutes',
+      'rate_signin_tries',
+      'rate_signin_minutes',
       'rate_report_tries',
       'rate_report_minutes',
       'rate_error_tries',
