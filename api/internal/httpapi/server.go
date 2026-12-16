@@ -16,6 +16,7 @@ import (
 
 	"github.com/abs-rio09/drakon/api/internal/agent"
 	"github.com/abs-rio09/drakon/api/internal/auth"
+	"github.com/abs-rio09/drakon/api/internal/customers"
 	"github.com/abs-rio09/drakon/api/internal/db"
 	"github.com/abs-rio09/drakon/api/internal/images"
 	"github.com/abs-rio09/drakon/api/internal/ratelimit"
@@ -41,13 +42,14 @@ type Server struct {
 
 // Options are the security settings from the config (internal/config).
 type Options struct {
-	CookieSecure   bool          // "Secure" flag on the admin cookie
-	AllowedOrigins []string      // sites allowed to send admin changes
-	TrustedProxy   string        // "" or "cloudflare": who may tell us the visitor's IP
-	ProxySecret    string        // proves a request came through our Worker
-	VisitsOn       bool          // the sweep copies visit counts from Cloudflare (internal/visits)
-	AI             *agent.Client // the AI Advisor's model; nil = not set up (no AI_API_TOKEN)
-	TOTPKey        []byte        // encrypts the 2-step secret (TOTP_KEY); nil = 2-step cannot be turned on
+	CookieSecure   bool              // "Secure" flag on the admin cookie
+	AllowedOrigins []string          // sites allowed to send admin changes
+	TrustedProxy   string            // "" or "cloudflare": who may tell us the visitor's IP
+	ProxySecret    string            // proves a request came through our Worker
+	VisitsOn       bool              // the sweep copies visit counts from Cloudflare (internal/visits)
+	AI             *agent.Client     // the AI Advisor's model; nil = not set up (no AI_API_TOKEN)
+	TOTPKey        []byte            // encrypts the 2-step secret (TOTP_KEY); nil = 2-step cannot be turned on
+	Google         *customers.Google // "Sign in with Google" for customers; nil = off (GOOGLE_CLIENT_ID not set)
 }
 
 func NewServer(pool *pgxpool.Pool, logger *slog.Logger, opts Options) *Server {
@@ -124,6 +126,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/orders/cancel", s.wrap(s.limited("cancel", cancelLimit, s.handleCancelOrder)))
 	mux.HandleFunc("POST /api/reports", s.wrap(s.limited("report", reportLimit, s.handleCustomerReport)))
 	mux.HandleFunc("POST /api/errors", s.wrap(s.limited("error", errorLimit, s.handleBrowserError)))
+
+	// Customer accounts: Google sign-in, who am I, sign out (customer_auth.go).
+	s.customerRoutes(mux)
 
 	// Admin (admin_routes.go). Every route except login needs a session.
 	mux.HandleFunc("POST /api/admin/login", s.wrap(s.limited("login", loginLimit, s.handleAdminLogin)))

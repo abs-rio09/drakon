@@ -154,6 +154,33 @@ curl -s localhost:8080/api/settings/public
 #  "giftNoteMaxChars":150,"lowStockThreshold":5,"returnDays":3}
 ```
 
+## Customer accounts (Google sign-in)
+
+Customers sign in with Google only (no passwords). The session is an
+HttpOnly cookie `drakon_customer` (Path `/api`, `customer_session_days`).
+
+### `GET /api/auth/google/start?next=/product/x`
+A page visit, not a fetch: answers `303` to Google's sign-in page and sets a
+10-minute `drakon_signin` cookie (state, PKCE verifier, nonce). `next` must be
+a page of this site; anything else becomes `/`. Rate limited
+(`rate_signin_*`). Sign-in off (no `GOOGLE_*` settings): `303 /signin?error=off`.
+
+### `GET /api/auth/google/callback?code=&state=`
+Google sends the browser here. Success: sets `drakon_customer` and answers
+`303` to `next`. Failure: `303 /signin?error=<reason>`, reason one of
+`off`, `cancelled`, `expired` (no or wrong flow cookie), `google`, `email`
+(Google has not checked the email), `closed`, `taken` (the email belongs to
+another Google account).
+
+### `GET /api/me`
+```
+# {"customer":{"email":"rahim@example.com","name":"Rahim Uddin"},"signinOn":true}
+# {"customer":null,"signinOn":false}     (a guest; signinOn = show the Google button)
+```
+
+### `POST /api/me/signout`
+Needs an `Origin` from `ALLOWED_ORIGINS`. `204`, the cookie is cleared.
+
 ## Checkout and orders (Cash on Delivery only)
 
 ### `POST /api/checkout/quote`
