@@ -36,6 +36,9 @@ type Settings struct {
 	DefaultInterestGoal int
 	RateInterestTries   int
 	RateInterestMinutes int
+	CustomerSessionDays int
+	RateSigninTries     int
+	RateSigninMinutes   int
 	// Problems on the site (migration 00019).
 	RateReportTries   int
 	RateReportMinutes int
@@ -92,6 +95,9 @@ func Load(ctx context.Context, q Querier) (Settings, error) {
 		{"default_interest_goal", &s.DefaultInterestGoal},
 		{"rate_interest_tries", &s.RateInterestTries},
 		{"rate_interest_minutes", &s.RateInterestMinutes},
+		{"customer_session_days", &s.CustomerSessionDays},
+		{"rate_signin_tries", &s.RateSigninTries},
+		{"rate_signin_minutes", &s.RateSigninMinutes},
 		{"rate_report_tries", &s.RateReportTries},
 		{"rate_report_minutes", &s.RateReportMinutes},
 		{"rate_error_tries", &s.RateErrorTries},
