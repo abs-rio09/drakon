@@ -30,6 +30,8 @@ const AdminApp = lazy(() => import('./admin/AdminApp'))
 // (pages/loadCheckout.ts), so "Checkout" opens without a wait.
 const Checkout = lazy(loadCheckout)
 const Track = lazy(() => import('./pages/Track'))
+const SignIn = lazy(() => import('./pages/SignIn'))
+const Account = lazy(() => import('./pages/Account'))
 
 function Later({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Loading label="Opening the page" />}>{children}</Suspense>
@@ -73,6 +75,8 @@ function App() {
           <Route path="cart" element={<Cart />} />
           <Route path="order/:number" element={<OrderConfirmation />} />
           <Route path="track" element={<Later><Track /></Later>} />
+          <Route path="signin" element={<Later><SignIn /></Later>} />
+          <Route path="account" element={<Later><Account /></Later>} />
           <Route path="about" element={<About />} />
           <Route path="contact" element={<Contact />} />
           <Route path="report" element={<ReportProblem />} />

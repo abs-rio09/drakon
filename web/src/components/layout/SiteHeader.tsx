@@ -2,7 +2,8 @@ import { useEffect, useId, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { shopOpen } from '../../lib/launch'
 import { LogoContent } from '../Logo'
-import { BagIcon, MenuIcon, SearchIcon } from '../icons'
+import { useMe } from '../../features/account/useMe'
+import { BagIcon, MenuIcon, SearchIcon, UserIcon } from '../icons'
 import { Sheet } from '../ui/Sheet'
 import { pressable } from '../ui/styles'
 
@@ -79,6 +80,18 @@ export function SiteHeader({ cartCount = 0, overPhoto = false, trackNews = false
     return () => desktop.removeEventListener('change', onChange)
   }, [menuOpen])
 
+  // The account button shows once the server says sign-in is on (or the
+  // visitor is already signed in). Signed out, it opens the sign-in page
+  // and comes back to this page afterwards.
+  const me = useMe()
+  const account =
+    me && (me.signinOn || me.customer)
+      ? me.customer
+        ? { href: '/account', label: 'Your account' }
+        : { href: '/signin?next=' + encodeURIComponent(pathname), label: 'Sign in' }
+      : null
+  const onAccountPage = pathname === '/account' || pathname === '/signin'
+
   const cartLabel = cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart, empty'
 
   return (
@@ -131,6 +144,16 @@ export function SiteHeader({ cartCount = 0, overPhoto = false, trackNews = false
             >
               <SearchIcon />
             </Link>
+            {account && (
+              <Link
+                to={account.href}
+                aria-label={account.label}
+                aria-current={onAccountPage ? 'page' : undefined}
+                className={iconButton + ' hidden md:grid'}
+              >
+                <UserIcon />
+              </Link>
+            )}
             <Link
               to="/cart"
               aria-label={cartLabel}
@@ -171,8 +194,8 @@ export function SiteHeader({ cartCount = 0, overPhoto = false, trackNews = false
             close button close it; focus stays inside while open). */}
         <Sheet id={menuId} title="Menu" open={menuOpen} onClose={() => setMenuOpen(false)}>
           <ul className="flex flex-col">
-            {[...NAV_LINKS, { label: 'Search', href: '/search' }].map((link) => {
-              const isCurrent = current === link.href
+            {[...NAV_LINKS, { label: 'Search', href: '/search' }, ...(account ? [account] : [])].map((link) => {
+              const isCurrent = current === link.href || (link === account && onAccountPage)
               return (
                 <li key={link.href}>
                   <Link
