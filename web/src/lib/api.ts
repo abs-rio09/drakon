@@ -163,3 +163,19 @@ export type ReportForm = { topic: ReportTopic | ''; message: string; page?: stri
 
 // "Something wrong? Tell us" (POST /api/reports, rate limited per IP).
 export const sendReport = (form: ReportForm) => apiFetch<{ ok: true }>('/api/reports', { method: 'POST', body: form })
+
+// ---------- Customer accounts (Sign in with Google) ----------
+
+export type Customer = { email: string; name: string }
+// customer: null = a guest. signinOn: show the sign-in at all (false until
+// the Google settings are on the server).
+export type Me = { customer: Customer | null; signinOn: boolean }
+
+export const getMe = () => apiFetch<Me>('/api/me')
+
+export async function signOut(): Promise<void> {
+  const res = await fetch('/api/me/signout', { method: 'POST' }).catch(() => null)
+  if (!res || (!res.ok && res.status !== 204)) {
+    throw new ApiError(res?.status ?? 0, 'SIGNOUT_FAILED', 'We could not sign you out. Please try again.')
+  }
+}
