@@ -17,6 +17,7 @@ import (
 	"github.com/abs-rio09/drakon/api/internal/agent"
 	"github.com/abs-rio09/drakon/api/internal/audit"
 	"github.com/abs-rio09/drakon/api/internal/config"
+	"github.com/abs-rio09/drakon/api/internal/customers"
 	"github.com/abs-rio09/drakon/api/internal/digest"
 	"github.com/abs-rio09/drakon/api/internal/httpapi"
 	"github.com/abs-rio09/drakon/api/internal/jobs"
@@ -69,7 +70,11 @@ func run(logger *slog.Logger) error {
 		VisitsOn: cfg.AnalyticsAccountID != "",
 		AI:       aiClient(cfg),
 		TOTPKey:  cfg.TOTPKey,
+		Google:   googleClient(cfg),
 	})
+	if cfg.GoogleClientID == "" {
+		logger.Info("customer sign-in is off (GOOGLE_CLIENT_ID not set)")
+	}
 	if cfg.TOTPKey == nil {
 		logger.Info("2-step login cannot be turned on (TOTP_KEY not set)")
 	}
@@ -145,4 +150,16 @@ func aiClient(cfg config.Config) *agent.Client {
 		return nil
 	}
 	return agent.NewClient(cfg.AIURL, cfg.AIToken)
+}
+
+// googleClient is "Sign in with Google", or nil when it is not set up.
+func googleClient(cfg config.Config) *customers.Google {
+	if cfg.GoogleClientID == "" {
+		return nil
+	}
+	return &customers.Google{
+		ClientID: cfg.GoogleClientID, ClientSecret: cfg.GoogleClientSecret, RedirectURL: cfg.GoogleRedirectURL,
+		AuthURL: customers.GoogleAuthURL, TokenURL: customers.GoogleTokenURL,
+		HTTP: &http.Client{Timeout: 15 * time.Second},
+	}
 }

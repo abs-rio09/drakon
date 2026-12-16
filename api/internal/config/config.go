@@ -60,6 +60,14 @@ type Config struct {
 	// same Cloudflare account). The token needs "Workers AI: Read".
 	AIURL   string
 	AIToken string
+	// "Sign in with Google" for customers (internal/customers). All three or
+	// none (= the sign-in button is hidden). GOOGLE_CLIENT_SECRET is a
+	// secret: Render only, never in git. GOOGLE_REDIRECT_URL must be exactly
+	// the "Authorized redirect URI" in Google Cloud:
+	// https://<site>/api/auth/google/callback
+	GoogleClientID     string
+	GoogleClientSecret string
+	GoogleRedirectURL  string
 }
 
 // workersAIURL is Cloudflare's OpenAI-compatible endpoint for one account.
@@ -143,6 +151,12 @@ func Load() (Config, error) {
 	if cfg.AIURL != "" && !strings.HasPrefix(cfg.AIURL, "https://") {
 		return cfg, errors.New("AI_API_URL must start with https://")
 	}
+	cfg.GoogleClientID = strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID"))
+	cfg.GoogleClientSecret = strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET"))
+	cfg.GoogleRedirectURL = strings.TrimSpace(os.Getenv("GOOGLE_REDIRECT_URL"))
+	if err := checkGoogle(cfg); err != nil {
+		return cfg, err
+	}
 	origins, err := ParseOrigins(os.Getenv("ALLOWED_ORIGINS"))
 	if err != nil {
 		return cfg, err
@@ -220,4 +234,27 @@ func LoadDotEnv(paths ...string) (string, error) {
 		return path, scanner.Err()
 	}
 	return "", nil
+}
+
+// checkGoogle: all three Google settings or none, and a redirect URL that
+// ends at our callback route (https, or http only for localhost in dev).
+func checkGoogle(cfg Config) error {
+	set := 0
+	for _, v := range []string{cfg.GoogleClientID, cfg.GoogleClientSecret, cfg.GoogleRedirectURL} {
+		if v != "" {
+			set++
+		}
+	}
+	if set == 0 {
+		return nil
+	}
+	if set != 3 {
+		return errors.New("set all of GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URL, or none")
+	}
+	u, err := url.Parse(cfg.GoogleRedirectURL)
+	if err != nil || u.Path != "/api/auth/google/callback" || u.RawQuery != "" ||
+		!(u.Scheme == "https" || (u.Scheme == "http" && u.Hostname() == "localhost")) {
+		return errors.New("GOOGLE_REDIRECT_URL must be https://<your site>/api/auth/google/callback")
+	}
+	return nil
 }

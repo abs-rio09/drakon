@@ -187,7 +187,38 @@ If login does not stick (you land on the login page again): `ALLOWED_ORIGINS` or
 | `AI_API_TOKEN` | Render (optional; empty = AI Advisor off) | a Cloudflare token with only *Workers AI: Read* (free plan: 10,000 neurons a day) | **yes** |
 | `AI_ACCOUNT_ID` | Render (optional) | the Cloudflare account id for Workers AI; empty = `ANALYTICS_ACCOUNT_ID` | no |
 | `AI_API_URL` | Render (optional) | another OpenAI-compatible Chat Completions URL (e.g. Gemini, Groq); empty = Workers AI | no |
+| `GOOGLE_CLIENT_ID` | Render (optional, all three Google ones or none; none = no customer sign-in) | from Google Cloud → Clients (ends in `.apps.googleusercontent.com`) | no |
+| `GOOGLE_CLIENT_SECRET` | Render (optional) | from the same Google client | **yes** |
+| `GOOGLE_REDIRECT_URL` | Render (optional) | `https://drakon.abubakkar.workers.dev/api/auth/google/callback` (exactly as in Google Cloud) | no |
 | `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD` | only your PC's `.env` (dev) | made by `make dev-owner` | yes, never on a server |
+
+## Customer sign-in with Google
+
+Customers sign in with their Google account (migration 00023,
+`internal/customers`). DRAKON stores no customer password. Only the basic
+scopes are asked (`openid email profile`), so Google does not need to review
+the app. Without the three `GOOGLE_*` settings the sign-in is simply off.
+
+1. Open https://console.cloud.google.com/auth/overview . Make a project if it
+   asks (name: `DRAKON`), then **Get started**: app name `DRAKON`, your email
+   as support and contact email, audience **External**.
+2. https://console.cloud.google.com/auth/clients → **Create client**:
+   type **Web application**, name `DRAKON shop`.
+   - Authorized JavaScript origins: `https://drakon.abubakkar.workers.dev`
+     (and `http://localhost:5173` for your PC)
+   - Authorized redirect URIs:
+     `https://drakon.abubakkar.workers.dev/api/auth/google/callback`
+     (and `http://localhost:5173/api/auth/google/callback`)
+   - **Create**. Copy the Client ID and the Client secret once, into your
+     password manager. Never paste the secret in a chat, a screenshot or git.
+3. https://console.cloud.google.com/auth/audience → **Publish app** (In
+   production). While it is "Testing", only the test users you list can sign in.
+4. Render → the API service → Environment: add `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URL`. Save: Render restarts.
+5. Check: `https://drakon.abubakkar.workers.dev/api/me` shows `"signinOn":true`.
+
+On your PC: put the same three in the repo-root `.env`, with
+`GOOGLE_REDIRECT_URL=http://localhost:5173/api/auth/google/callback`.
 
 ## 2-step login (authenticator app)
 
