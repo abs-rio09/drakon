@@ -138,11 +138,15 @@ func (s *Server) handleAdminInterestsCSV(w http.ResponseWriter, r *http.Request,
 		return nil
 	}
 	c := csv.NewWriter(w)
-	_ = c.Write([]string{"Name", "District", "Email", "Signed up (Dhaka time)"})
+	_ = c.Write([]string{"Name", "District", "Email", "Signed up (Dhaka time)", "Signed in"})
 	for _, x := range rows {
+		signedIn := "no"
+		if x.SignedIn {
+			signedIn = "yes"
+		}
 		_ = c.Write([]string{
 			csvCell(x.Name), csvCell(x.District), csvCell(x.Email),
-			x.CreatedAt.In(dhaka).Format("2006-01-02 15:04"),
+			x.CreatedAt.In(dhaka).Format("2006-01-02 15:04"), signedIn,
 		})
 	}
 	c.Flush()

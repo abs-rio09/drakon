@@ -35,6 +35,8 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"GET", "/api/admin/blocked-phones", s.handleBlockedPhones},
 		{"POST", "/api/admin/blocked-phones", s.handleBlockPhone},
 		{"POST", "/api/admin/blocked-phones/unblock", s.handleUnblockPhone},
+		// Customer accounts, read only (admin_customers.go)
+		{"GET", "/api/admin/customers", s.handleAdminCustomers},
 
 		// Products (admin_products.go). No DELETE for products or variants.
 		{"GET", "/api/admin/products", s.handleAdminProducts},

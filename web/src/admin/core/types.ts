@@ -208,7 +208,8 @@ export type ProductStatus = 'DRAFT' | 'COMING_SOON' | 'ACTIVE' | 'SOLD_OUT' | 'A
 
 // GET /api/admin/products/{id}/interests: "I'm interested" sign-ups.
 export type InterestList = {
-  interests: { name: string; district: string; email: string; at: string }[]
+  // signedIn: tapped while signed in to a customer account (Google).
+  interests: { name: string; district: string; email: string; at: string; signedIn: boolean }[]
   count: number
   goal: number
   ownGoal: number | null // null = the default from Settings
@@ -555,3 +556,14 @@ export type BriefState = {
   status?: AgentRunStatus // after "Write it now"
   error?: string
 }
+
+// GET /api/admin/customers: customer accounts (Sign in with Google), newest first.
+export type AdminCustomer = {
+  email: string
+  name: string
+  createdAt: string
+  lastSigninAt: string | null
+  closed: boolean
+  hearts: number
+}
+export type CustomerList = { total: number; recent: number; recentDays: number; customers: AdminCustomer[] }

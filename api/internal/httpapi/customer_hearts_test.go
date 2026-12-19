@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -110,5 +111,51 @@ func TestHeartsFollowTheSignedInCustomer(t *testing.T) {
 	}
 	if rec := raw(s, "POST", "/api/me/hearts", []*http.Cookie{laptop}, "https://evil.example"); rec.Code != http.StatusForbidden {
 		t.Fatalf("from another site: %d", rec.Code)
+	}
+}
+
+// Admin > Customers lists the accounts with their hearts, and the interest
+// list (and its CSV) says which hearts came from a signed-in customer.
+func TestAdminSeesSignedInCustomers(t *testing.T) {
+	s, f := withGoogle(t, newTestServer(t, true))
+	owner := loginOwner(t, s)
+	deck, _ := comingSoon(t, owner, "Demo deck")
+
+	status, body := owner.do("GET", "/api/admin/customers", nil)
+	if status != 200 || body["total"] != float64(0) || len(body["customers"].([]any)) != 0 {
+		t.Fatalf("no customers yet: %d %v", status, body)
+	}
+
+	f.person("google-sub-1", "rahim@example.com", "Rahim Uddin", adminStart)
+	_, c := signIn(t, s, f, "/")
+	asCustomer(t, s, c, "POST", "/api/products/demo-deck/interest", map[string]any{"visitorKey": keyA})
+	asCustomer(t, s, nil, "POST", "/api/products/demo-deck/interest", map[string]any{"visitorKey": keyB})
+
+	status, body = owner.do("GET", "/api/admin/customers", nil)
+	list, _ := body["customers"].([]any)
+	if status != 200 || body["total"] != float64(1) || body["recent"] != float64(1) || len(list) != 1 {
+		t.Fatalf("customers: %d %v", status, body)
+	}
+	row, _ := list[0].(map[string]any)
+	if row["email"] != "rahim@example.com" || row["name"] != "Rahim Uddin" || row["hearts"] != float64(1) || row["closed"] != false {
+		t.Fatalf("customer row: %v", row)
+	}
+	if _, hasID := row["id"]; hasID {
+		t.Fatal("the database id is not needed on the page")
+	}
+
+	status, body = owner.do("GET", fmt.Sprintf("/api/admin/products/%d/interests", deck), nil)
+	items, _ := body["interests"].([]any)
+	if status != 200 || len(items) != 2 {
+		t.Fatalf("interests: %d %v", status, body)
+	}
+	signedIn := 0
+	for _, it := range items {
+		if it.(map[string]any)["signedIn"] == true {
+			signedIn++
+		}
+	}
+	if signedIn != 1 {
+		t.Fatalf("%d signed-in hearts, want 1", signedIn)
 	}
 }

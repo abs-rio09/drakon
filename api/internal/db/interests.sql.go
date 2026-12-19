@@ -244,7 +244,7 @@ func (q *Queries) ListCustomerHearts(ctx context.Context, customerID *int64) ([]
 }
 
 const listInterestsForProduct = `-- name: ListInterestsForProduct :many
-SELECT id, name, district, email, created_at
+SELECT id, name, district, email, created_at, (customer_id IS NOT NULL)::bool AS signed_in
 FROM product_interests
 WHERE product_id = $1
   AND ($2::text IS NULL OR district = $2)
@@ -264,10 +264,12 @@ type ListInterestsForProductRow struct {
 	District  string
 	Email     string
 	CreatedAt time.Time
+	SignedIn  bool
 }
 
 // Admin: newest first. The email is shown only to the admin, never public.
 // district is optional (NULL = every district; ” = people who left it empty).
+// signed_in: the heart belongs to a customer account (migration 00023).
 func (q *Queries) ListInterestsForProduct(ctx context.Context, arg ListInterestsForProductParams) ([]ListInterestsForProductRow, error) {
 	rows, err := q.db.Query(ctx, listInterestsForProduct, arg.ProductID, arg.District, arg.MaxRows)
 	if err != nil {
@@ -283,6 +285,7 @@ func (q *Queries) ListInterestsForProduct(ctx context.Context, arg ListInterests
 			&i.District,
 			&i.Email,
 			&i.CreatedAt,
+			&i.SignedIn,
 		); err != nil {
 			return nil, err
 		}

@@ -163,6 +163,7 @@ function People({
                 </span>
                 <span className="text-caption text-ink-subtle wrap-anywhere">
                   {i.email || 'No email'} · {formatDateTime(i.at)}
+                  {i.signedIn && <span className="text-ink-muted"> · Signed in</span>}
                 </span>
               </li>
             ))}
