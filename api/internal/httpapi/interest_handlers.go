@@ -101,9 +101,20 @@ func (s *Server) handleAddInterest(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
+	// Signed in: the heart belongs to the account too, so it shows on the
+	// customer's other devices. A guest heart stays one tap, no account.
+	customer, err := s.currentCustomer(w, r)
+	if err != nil {
+		return err
+	}
+	var customerID *int64
+	if customer != nil {
+		customerID = &customer.ID
+	}
 	added, err := s.q.AddInterest(r.Context(), db.AddInterestParams{
 		ProductID: p.ID, VisitorKey: in.VisitorKey, Name: in.Name,
 		District: in.District, Email: in.Email, CreatedAt: time.Now(),
+		CustomerID: customerID,
 	})
 	if err != nil {
 		return err
@@ -115,7 +126,8 @@ func (s *Server) handleAddInterest(w http.ResponseWriter, r *http.Request) error
 
 // DELETE /api/products/{slug}/interest  (rate limited per IP, with POST)
 // Tap the heart again: this browser is no longer interested. Its row goes,
-// with any name, district or email it gave. Not there already is not an
+// with any name, district or email it gave. A signed-in customer's heart
+// goes from every device. Not there already is not an
 // error ("removed": false), so a double tap is harmless.
 func (s *Server) handleRemoveInterest(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
@@ -135,7 +147,19 @@ func (s *Server) handleRemoveInterest(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return err
 	}
-	removed, err := s.q.RemoveInterest(r.Context(), db.RemoveInterestParams{ProductID: p.ID, VisitorKey: in.VisitorKey})
+	customer, err := s.currentCustomer(w, r)
+	if err != nil {
+		return err
+	}
+	var removed int64
+	if customer != nil {
+		// Also the heart this customer gave on another device.
+		removed, err = s.q.RemoveCustomerInterest(r.Context(), db.RemoveCustomerInterestParams{
+			ProductID: p.ID, VisitorKey: in.VisitorKey, CustomerID: &customer.ID,
+		})
+	} else {
+		removed, err = s.q.RemoveInterest(r.Context(), db.RemoveInterestParams{ProductID: p.ID, VisitorKey: in.VisitorKey})
+	}
 	if err != nil {
 		return err
 	}

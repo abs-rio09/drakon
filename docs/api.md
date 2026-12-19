@@ -181,6 +181,21 @@ another Google account).
 ### `POST /api/me/signout`
 Needs an `Origin` from `ALLOWED_ORIGINS`. `204`, the cookie is cleared.
 
+### `POST /api/me/hearts`
+The website calls it once per page load while a customer is signed in. Body
+`{"visitorKey":"<this browser's key>"}` (may be empty). The hearts this browser
+gave as a guest move to the account; a guest heart for a product the account
+already has is dropped, so a person counts once. Answers every heart of the
+account, newest first (drafts and archived products left out):
+```
+# {"hearts":[{"slug":"dragon-flame-deck","name":"Dragon Flame Playcard Deck","status":"COMING_SOON","thumb":"/img/..."}]}
+```
+Needs an `Origin` from `ALLOWED_ORIGINS`. `401 SIGNED_OUT` for a guest.
+
+While signed in, `POST /api/products/{slug}/interest` also marks the heart as
+the account's (one per product, on any device), and `DELETE` takes it back on
+every device.
+
 ## Checkout and orders (Cash on Delivery only)
 
 ### `POST /api/checkout/quote`

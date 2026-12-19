@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { shopOpen } from '../../lib/launch'
 import { LogoContent } from '../Logo'
+import { HeartSync } from '../../features/account/useHearts'
 import { useMe } from '../../features/account/useMe'
 import { BagIcon, MenuIcon, SearchIcon, UserIcon } from '../icons'
 import { Sheet } from '../ui/Sheet'
@@ -108,6 +109,8 @@ export function SiteHeader({ cartCount = 0, overPhoto = false, trackNews = false
             : 'border-transparent bg-surface backdrop-blur-[0px]')
       }
     >
+      {/* Signed in: the account's hearts, once per page load. */}
+      {me?.customer && <HeartSync />}
       <div className="relative mx-auto max-w-page px-4 sm:px-6 lg:px-8">
         <nav aria-label="Main" className="flex min-h-18 items-center justify-between gap-4">
           <Link to="/" className="inline-flex min-h-11 items-center gap-2">

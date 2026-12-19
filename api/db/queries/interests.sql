@@ -7,14 +7,48 @@ WHERE slug = $1 AND status = 'COMING_SOON';
 -- name: AddInterest :execrows
 -- 0 rows = this browser (or this email) already said it is interested:
 -- not an error, the count simply stays the same.
-INSERT INTO product_interests (product_id, visitor_key, name, district, email, created_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+-- customer_id is set when a signed-in customer taps it (migration 00023);
+-- that customer also counts once per product, on any device.
+INSERT INTO product_interests (product_id, visitor_key, name, district, email, created_at, customer_id)
+VALUES ($1, $2, $3, $4, $5, $6, sqlc.narg('customer_id'))
 ON CONFLICT DO NOTHING;
 
 -- name: RemoveInterest :execrows
 -- The visitor tapped the heart again. 0 rows = was not interested: fine.
 DELETE FROM product_interests
 WHERE product_id = $1 AND visitor_key = $2;
+
+-- name: RemoveCustomerInterest :execrows
+-- A signed-in customer tapped the heart again: the heart goes from this
+-- browser and from the account (it may have been tapped on another device).
+DELETE FROM product_interests
+WHERE product_id = sqlc.arg('product_id')
+  AND (visitor_key = sqlc.arg('visitor_key') OR customer_id = sqlc.arg('customer_id'));
+
+-- name: DropGuestHeartsTheCustomerHas :exec
+-- Before linking: this browser's guest hearts for products the customer
+-- already hearted on another device would count the person twice.
+DELETE FROM product_interests g
+WHERE g.visitor_key = sqlc.arg('visitor_key') AND g.customer_id IS NULL
+  AND EXISTS (SELECT 1 FROM product_interests c
+              WHERE c.product_id = g.product_id AND c.customer_id = sqlc.arg('customer_id'));
+
+-- name: LinkGuestHearts :execrows
+-- The hearts this browser gave as a guest now belong to the customer.
+UPDATE product_interests SET customer_id = sqlc.arg('customer_id')
+WHERE visitor_key = sqlc.arg('visitor_key') AND customer_id IS NULL;
+
+-- name: ListCustomerHearts :many
+-- "Your hearts" on the account page, newest first. Drafts and archived
+-- products are left out (nothing to see there).
+SELECT p.slug, p.name, p.status::text AS status,
+       COALESCE((SELECT im.thumb_url FROM product_images im WHERE im.product_id = p.id ORDER BY im.sort_order, im.id LIMIT 1), '')::text AS thumb
+FROM product_interests i
+JOIN products p ON p.id = i.product_id
+WHERE i.customer_id = sqlc.arg('customer_id')
+  AND p.status IN ('COMING_SOON', 'ACTIVE', 'SOLD_OUT')
+ORDER BY i.created_at DESC, i.id DESC
+LIMIT 200;
 
 -- name: CountInterestsForProducts :many
 SELECT product_id, count(*)::int AS interested

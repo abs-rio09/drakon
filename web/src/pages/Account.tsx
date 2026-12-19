@@ -6,10 +6,12 @@ import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, panel } from '../components/ui/styles'
 import { useMe } from '../features/account/useMe'
+import { YourHearts } from '../features/account/YourHearts'
 import { signOut } from '../lib/api'
+import { resetVisitor } from '../lib/interest'
 
-// /account — the signed-in customer: name, email, sign out.
-// Orders and hearts come here in later steps.
+// /account — the signed-in customer: name, email, their hearts, sign out.
+// Orders come here in a later step.
 export default function Account() {
   const me = useMe()
   const [busy, setBusy] = useState(false)
@@ -20,6 +22,8 @@ export default function Account() {
     setError(null)
     try {
       await signOut()
+      // This browser forgets the account's hearts and becomes a new guest.
+      resetVisitor()
       // A fresh page load: every part of the site forgets the account.
       window.location.assign('/')
     } catch (err) {
@@ -69,6 +73,7 @@ export default function Account() {
               {busy ? 'Signing out…' : 'Sign out'}
             </button>
           </section>
+          <YourHearts />
         </>
       )}
     </div>

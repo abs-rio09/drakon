@@ -173,6 +173,14 @@ export type Me = { customer: Customer | null; signinOn: boolean }
 
 export const getMe = () => apiFetch<Me>('/api/me')
 
+// A heart of the signed-in customer (status: COMING_SOON, ACTIVE, SOLD_OUT).
+export type Heart = { slug: string; name: string; status: string; thumb: string }
+
+// Moves this browser's guest hearts to the account and answers all of the
+// account's hearts, newest first (POST /api/me/hearts).
+export const syncHearts = (visitorKey: string) =>
+  apiFetch<{ hearts: Heart[] }>('/api/me/hearts', { method: 'POST', body: { visitorKey } }).then((d) => d.hearts)
+
 export async function signOut(): Promise<void> {
   const res = await fetch('/api/me/signout', { method: 'POST' }).catch(() => null)
   if (!res || (!res.ok && res.status !== 204)) {
