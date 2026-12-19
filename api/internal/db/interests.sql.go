@@ -11,8 +11,8 @@ import (
 )
 
 const addInterest = `-- name: AddInterest :execrows
-INSERT INTO product_interests (product_id, visitor_key, name, district, email, created_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO product_interests (product_id, visitor_key, name, district, email, created_at, customer_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT DO NOTHING
 `
 
@@ -23,10 +23,13 @@ type AddInterestParams struct {
 	District   string
 	Email      string
 	CreatedAt  time.Time
+	CustomerID *int64
 }
 
 // 0 rows = this browser (or this email) already said it is interested:
 // not an error, the count simply stays the same.
+// customer_id is set when a signed-in customer taps it (migration 00023);
+// that customer also counts once per product, on any device.
 func (q *Queries) AddInterest(ctx context.Context, arg AddInterestParams) (int64, error) {
 	result, err := q.db.Exec(ctx, addInterest,
 		arg.ProductID,
@@ -35,6 +38,7 @@ func (q *Queries) AddInterest(ctx context.Context, arg AddInterestParams) (int64
 		arg.District,
 		arg.Email,
 		arg.CreatedAt,
+		arg.CustomerID,
 	)
 	if err != nil {
 		return 0, err
@@ -108,6 +112,25 @@ func (q *Queries) CountInterestsForProducts(ctx context.Context, ids []int64) ([
 	return items, nil
 }
 
+const dropGuestHeartsTheCustomerHas = `-- name: DropGuestHeartsTheCustomerHas :exec
+DELETE FROM product_interests g
+WHERE g.visitor_key = $1 AND g.customer_id IS NULL
+  AND EXISTS (SELECT 1 FROM product_interests c
+              WHERE c.product_id = g.product_id AND c.customer_id = $2)
+`
+
+type DropGuestHeartsTheCustomerHasParams struct {
+	VisitorKey string
+	CustomerID *int64
+}
+
+// Before linking: this browser's guest hearts for products the customer
+// already hearted on another device would count the person twice.
+func (q *Queries) DropGuestHeartsTheCustomerHas(ctx context.Context, arg DropGuestHeartsTheCustomerHasParams) error {
+	_, err := q.db.Exec(ctx, dropGuestHeartsTheCustomerHas, arg.VisitorKey, arg.CustomerID)
+	return err
+}
+
 const getComingSoonProductBySlug = `-- name: GetComingSoonProductBySlug :one
 
 SELECT id, interest_goal FROM products
@@ -125,6 +148,25 @@ func (q *Queries) GetComingSoonProductBySlug(ctx context.Context, slug string) (
 	var i GetComingSoonProductBySlugRow
 	err := row.Scan(&i.ID, &i.InterestGoal)
 	return i, err
+}
+
+const linkGuestHearts = `-- name: LinkGuestHearts :execrows
+UPDATE product_interests SET customer_id = $1
+WHERE visitor_key = $2 AND customer_id IS NULL
+`
+
+type LinkGuestHeartsParams struct {
+	CustomerID *int64
+	VisitorKey string
+}
+
+// The hearts this browser gave as a guest now belong to the customer.
+func (q *Queries) LinkGuestHearts(ctx context.Context, arg LinkGuestHeartsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, linkGuestHearts, arg.CustomerID, arg.VisitorKey)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const listComingSoonProductIDs = `-- name: ListComingSoonProductIDs :many
@@ -149,6 +191,51 @@ func (q *Queries) ListComingSoonProductIDs(ctx context.Context) ([]int64, error)
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCustomerHearts = `-- name: ListCustomerHearts :many
+SELECT p.slug, p.name, p.status::text AS status,
+       COALESCE((SELECT im.thumb_url FROM product_images im WHERE im.product_id = p.id ORDER BY im.sort_order, im.id LIMIT 1), '')::text AS thumb
+FROM product_interests i
+JOIN products p ON p.id = i.product_id
+WHERE i.customer_id = $1
+  AND p.status IN ('COMING_SOON', 'ACTIVE', 'SOLD_OUT')
+ORDER BY i.created_at DESC, i.id DESC
+LIMIT 200
+`
+
+type ListCustomerHeartsRow struct {
+	Slug   string
+	Name   string
+	Status string
+	Thumb  string
+}
+
+// "Your hearts" on the account page, newest first. Drafts and archived
+// products are left out (nothing to see there).
+func (q *Queries) ListCustomerHearts(ctx context.Context, customerID *int64) ([]ListCustomerHeartsRow, error) {
+	rows, err := q.db.Query(ctx, listCustomerHearts, customerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCustomerHeartsRow
+	for rows.Next() {
+		var i ListCustomerHeartsRow
+		if err := rows.Scan(
+			&i.Slug,
+			&i.Name,
+			&i.Status,
+			&i.Thumb,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -264,6 +351,28 @@ func (q *Queries) ListLaunchRace(ctx context.Context, since time.Time) ([]ListLa
 		return nil, err
 	}
 	return items, nil
+}
+
+const removeCustomerInterest = `-- name: RemoveCustomerInterest :execrows
+DELETE FROM product_interests
+WHERE product_id = $1
+  AND (visitor_key = $2 OR customer_id = $3)
+`
+
+type RemoveCustomerInterestParams struct {
+	ProductID  int64
+	VisitorKey string
+	CustomerID *int64
+}
+
+// A signed-in customer tapped the heart again: the heart goes from this
+// browser and from the account (it may have been tapped on another device).
+func (q *Queries) RemoveCustomerInterest(ctx context.Context, arg RemoveCustomerInterestParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeCustomerInterest, arg.ProductID, arg.VisitorKey, arg.CustomerID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const removeInterest = `-- name: RemoveInterest :execrows

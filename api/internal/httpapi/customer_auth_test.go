@@ -75,7 +75,12 @@ func (f *fakeGoogle) set(key string, v any) {
 
 func newGoogleServer(t *testing.T) (*Server, *fakeGoogle) {
 	t.Helper()
-	s := newTestServer(t, false)
+	return withGoogle(t, newTestServer(t, false))
+}
+
+// withGoogle turns on Google sign-in (the fake one) for a test server.
+func withGoogle(t *testing.T, s *Server) (*Server, *fakeGoogle) {
+	t.Helper()
 	useClock(s, adminStart)
 	f := newFakeGoogle(t)
 	s.opts.Google = &customers.Google{

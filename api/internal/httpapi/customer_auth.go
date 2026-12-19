@@ -5,8 +5,13 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/abs-rio09/drakon/api/internal/customers"
+	"github.com/abs-rio09/drakon/api/internal/db"
 )
 
 // customerCookie holds a customer's session token. Path=/api: only API
@@ -32,6 +37,7 @@ func (s *Server) customerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/auth/google/callback", s.wrap(s.limited("signin", signinLimit, s.handleGoogleCallback)))
 	mux.HandleFunc("GET /api/me", s.wrap(s.handleMe))
 	mux.HandleFunc("POST /api/me/signout", s.wrap(s.handleSignOut))
+	mux.HandleFunc("POST /api/me/hearts", s.wrap(s.handleMyHearts))
 }
 
 // signinFailed sends the browser to the sign-in page with a short reason
@@ -170,5 +176,78 @@ func (s *Server) handleSignOut(w http.ResponseWriter, r *http.Request) error {
 	}
 	s.clearCustomerCookie(w)
 	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+type heart struct {
+	Slug   string `json:"slug"`
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Thumb  string `json:"thumb"`
+}
+
+// POST /api/me/hearts {"visitorKey": "..."} -> {"hearts": [...]}
+// The website calls it once per page load while a customer is signed in.
+// First the hearts this browser gave as a guest move to the account (so
+// they follow the customer to other devices), then it answers every heart
+// of the account, newest first. visitorKey may be empty (storage off): then
+// it only answers the list. Not rate limited: it needs a live session and
+// does nothing new when called twice.
+func (s *Server) handleMyHearts(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", "no-store")
+	// It changes rows, so like sign out it must come from our own site.
+	if !slices.Contains(s.opts.AllowedOrigins, r.Header.Get("Origin")) {
+		return errorf(http.StatusForbidden, "BAD_ORIGIN", "This request did not come from the DRAKON site.")
+	}
+	var in struct {
+		VisitorKey string `json:"visitorKey"`
+	}
+	if err := decodeJSON(w, r, &in); err != nil {
+		return err
+	}
+	in.VisitorKey = strings.TrimSpace(in.VisitorKey)
+	if in.VisitorKey != "" {
+		if n := utf8.RuneCountInString(in.VisitorKey); n < minVisitorKeyRunes || n > maxVisitorKeyRunes || !visitorKeyRe.MatchString(in.VisitorKey) {
+			return badRequest("BAD_VISITOR_KEY", "Please reload the page and try again.")
+		}
+	}
+	c, err := s.currentCustomer(w, r)
+	if err != nil {
+		return err
+	}
+	if c == nil {
+		return errorf(http.StatusUnauthorized, "SIGNED_OUT", "Please sign in again.")
+	}
+
+	hearts := []heart{}
+	err = pgx.BeginFunc(r.Context(), s.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		if in.VisitorKey != "" {
+			// A guest heart for a product the account already has would
+			// count this person twice: it goes, then the rest are linked.
+			if err := q.DropGuestHeartsTheCustomerHas(r.Context(), db.DropGuestHeartsTheCustomerHasParams{
+				VisitorKey: in.VisitorKey, CustomerID: &c.ID,
+			}); err != nil {
+				return err
+			}
+			if _, err := q.LinkGuestHearts(r.Context(), db.LinkGuestHeartsParams{
+				VisitorKey: in.VisitorKey, CustomerID: &c.ID,
+			}); err != nil {
+				return err
+			}
+		}
+		rows, err := q.ListCustomerHearts(r.Context(), &c.ID)
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			hearts = append(hearts, heart{Slug: row.Slug, Name: row.Name, Status: row.Status, Thumb: row.Thumb})
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"hearts": hearts})
 	return nil
 }
