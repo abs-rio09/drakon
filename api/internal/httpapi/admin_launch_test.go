@@ -106,7 +106,7 @@ func TestInterestDistrictFilterAndCSV(t *testing.T) {
 		t.Fatalf("csv: %d %v", res.StatusCode, res.Header)
 	}
 	lines := strings.Split(strings.TrimSpace(strings.TrimPrefix(text, "\xef\xbb\xbf")), "\n")
-	if len(lines) != 2 || lines[0] != "Name,District,Email,Signed up (Dhaka time)" ||
+	if len(lines) != 2 || lines[0] != "Name,District,Email,Signed up (Dhaka time),Signed in" ||
 		!strings.HasPrefix(lines[1], `"'=HYPERLINK(""http://x"")",Sylhet,,`) {
 		t.Fatalf("csv body:\n%s", text)
 	}

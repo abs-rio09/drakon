@@ -39,3 +39,18 @@ UPDATE customer_sessions SET last_seen_at = sqlc.arg('at') WHERE id_hash = $1;
 
 -- name: DeleteCustomerSession :exec
 DELETE FROM customer_sessions WHERE id_hash = $1;
+
+-- name: ListAdminCustomers :many
+-- Admin > Customers: newest accounts first, with how many hearts each has.
+SELECT c.id, c.email, c.name, c.created_at, c.last_signin_at, c.closed_at,
+       (SELECT count(*) FROM product_interests i WHERE i.customer_id = c.id)::int AS hearts
+FROM customers c
+ORDER BY c.created_at DESC, c.id DESC
+LIMIT sqlc.arg('max_rows');
+
+-- name: CountAdminCustomers :one
+-- Open accounts, and how many of them signed in since `since`.
+SELECT count(*)::int AS total,
+       (count(*) FILTER (WHERE last_signin_at >= sqlc.arg('since')))::int AS recent
+FROM customers
+WHERE closed_at IS NULL;

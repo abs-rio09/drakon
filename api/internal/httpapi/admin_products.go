@@ -433,10 +433,11 @@ func (s *Server) handleAdminInterests(w http.ResponseWriter, r *http.Request, _ 
 		District string    `json:"district"`
 		Email    string    `json:"email"`
 		At       time.Time `json:"at"`
+		SignedIn bool      `json:"signedIn"` // tapped while signed in to a customer account
 	}
 	items := make([]item, 0, len(rows))
 	for _, x := range rows {
-		items = append(items, item{x.Name, x.District, x.Email, x.CreatedAt})
+		items = append(items, item{x.Name, x.District, x.Email, x.CreatedAt, x.SignedIn})
 	}
 	var count int32
 	if len(counts) == 1 {

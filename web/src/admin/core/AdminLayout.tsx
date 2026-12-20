@@ -18,6 +18,7 @@ import {
   SlidersIcon,
   TagIcon,
   TruckIcon,
+  UserIcon,
 } from '../../components/icons'
 import { ScrollManager } from '../../components/layout/ScrollManager'
 import { Loading } from '../../components/ui/LoadState'
@@ -28,6 +29,7 @@ import { useAutoRefresh } from './useAutoRefresh'
 
 // The menu itself (groups, labels, which item is lit) is in nav.ts.
 const icons: Record<NavIcon, ComponentType<{ size?: number }>> = {
+  user: UserIcon,
   dashboard: DashboardIcon,
   clock: ClockIcon,
   clipboard: ClipboardIcon,

@@ -59,7 +59,8 @@ GROUP BY product_id;
 -- name: ListInterestsForProduct :many
 -- Admin: newest first. The email is shown only to the admin, never public.
 -- district is optional (NULL = every district; '' = people who left it empty).
-SELECT id, name, district, email, created_at
+-- signed_in: the heart belongs to a customer account (migration 00023).
+SELECT id, name, district, email, created_at, (customer_id IS NOT NULL)::bool AS signed_in
 FROM product_interests
 WHERE product_id = sqlc.arg('product_id')
   AND (sqlc.narg('district')::text IS NULL OR district = sqlc.narg('district'))

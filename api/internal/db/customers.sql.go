@@ -10,6 +10,26 @@ import (
 	"time"
 )
 
+const countAdminCustomers = `-- name: CountAdminCustomers :one
+SELECT count(*)::int AS total,
+       (count(*) FILTER (WHERE last_signin_at >= $1))::int AS recent
+FROM customers
+WHERE closed_at IS NULL
+`
+
+type CountAdminCustomersRow struct {
+	Total  int32
+	Recent int32
+}
+
+// Open accounts, and how many of them signed in since `since`.
+func (q *Queries) CountAdminCustomers(ctx context.Context, since *time.Time) (CountAdminCustomersRow, error) {
+	row := q.db.QueryRow(ctx, countAdminCustomers, since)
+	var i CountAdminCustomersRow
+	err := row.Scan(&i.Total, &i.Recent)
+	return i, err
+}
+
 const deleteCustomerSession = `-- name: DeleteCustomerSession :exec
 DELETE FROM customer_sessions WHERE id_hash = $1
 `
@@ -132,6 +152,53 @@ func (q *Queries) InsertCustomerSession(ctx context.Context, arg InsertCustomerS
 		arg.ExpiresAt,
 	)
 	return err
+}
+
+const listAdminCustomers = `-- name: ListAdminCustomers :many
+SELECT c.id, c.email, c.name, c.created_at, c.last_signin_at, c.closed_at,
+       (SELECT count(*) FROM product_interests i WHERE i.customer_id = c.id)::int AS hearts
+FROM customers c
+ORDER BY c.created_at DESC, c.id DESC
+LIMIT $1
+`
+
+type ListAdminCustomersRow struct {
+	ID           int64
+	Email        string
+	Name         string
+	CreatedAt    time.Time
+	LastSigninAt *time.Time
+	ClosedAt     *time.Time
+	Hearts       int32
+}
+
+// Admin > Customers: newest accounts first, with how many hearts each has.
+func (q *Queries) ListAdminCustomers(ctx context.Context, maxRows int32) ([]ListAdminCustomersRow, error) {
+	rows, err := q.db.Query(ctx, listAdminCustomers, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAdminCustomersRow
+	for rows.Next() {
+		var i ListAdminCustomersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.CreatedAt,
+			&i.LastSigninAt,
+			&i.ClosedAt,
+			&i.Hearts,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const recordCustomerSignin = `-- name: RecordCustomerSignin :exec

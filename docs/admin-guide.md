@@ -21,6 +21,10 @@ Not confirmed in time: the server cancels the order by itself and puts the stock
 
 Finding an order: the search on **Orders** takes the order number, the buyer's name or the phone (any format), or several words together ("nusrat 01712").
 
+## Customers
+
+**Customers** (in Sell) lists the people who signed in with Google: name, email, when they joined and how many hearts they gave. It only shows; nothing here changes an account. On a Coming soon product's **Interested people** list, a heart from a signed-in customer says **Signed in** (and the CSV has a Signed in column). A signed-in person counts once per product, on every device.
+
 ## Returns (rule 3)
 
 Returns are open for 3 days after delivery. The buyer contacts you; you record it on the order page, under **Returns → Record a return**:

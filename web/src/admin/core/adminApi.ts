@@ -29,6 +29,7 @@ import type {
   SettingRow,
   VariantInput,
   BlockedPhone,
+  CustomerList,
   CallListRow,
   Dashboard,
   Today,
@@ -155,6 +156,7 @@ export const saveOrderNote = (number: string, note: string) =>
 
 // ---------- Blocked phones ----------
 
+export const getCustomers = () => adminFetch<CustomerList>('/customers')
 export const getBlockedPhones = () => adminFetch<{ phones: BlockedPhone[] }>('/blocked-phones').then((d) => d.phones)
 
 export const blockPhone = (phone: string, reason: string) =>

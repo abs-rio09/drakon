@@ -534,6 +534,15 @@ curl -s -b $J -H "$O" -H "$H" -d '{"phone":"01712345678"}' $A/blocked-phones/unb
 ```
 Unblocking is a POST with the phone in the body (not in the URL), so the phone never lands in a log.
 
+### Customers (read only)
+
+```zsh
+curl -s -b $J $A/customers
+# {"total":1,"recent":1,"recentDays":30,"customers":[{"email":"rahim@example.com","name":"Rahim Uddin",
+#   "createdAt":"…","lastSigninAt":"…","closed":false,"hearts":2}]}
+```
+Customer accounts (Sign in with Google), newest first, at most 200. `total` and `recent` (signed in within `recentDays`) count open accounts only. Nothing here changes an account.
+
 ### Products
 
 There is **no DELETE** for products or variants. New products are always DRAFT.
@@ -633,6 +642,7 @@ curl -s -b $J -o interested.csv "$A/products/11/interests.csv?district=Dhaka"
 curl -s -b $J -H "$O" -H "$H" -d '{"lines":[{"variantId":31,"pricePaisa":170000,"pieces":30}]}' $A/products/11/start-batch
 ```
 - `GET /launch` → `{products:[{id,slug,name,thumb,isLimited,interested,recent,goal,ownGoal,minPricePaisa,maxPricePaisa}], paceDays, defaultGoal}`. Order: share of the goal (a reached goal counts as 100 %), then most sign-ups.
+- Each interest has `signedIn` (tapped while signed in to a customer account); the CSV has a `Signed in` column (yes/no).
 - `GET /products/{id}/interests` also returns `districts:[{district,interested}]` (most first, `""` = not given) and `district` (the filter in use, or `null`).
 - CSV cells that start with `= + - @` get a leading `'`, so a typed formula never runs in a spreadsheet.
 - `start-batch` runs in one transaction: sets each price, adds the pieces to the stock book (`RESTOCK`, note "First batch"), then the Publish checks and a `PUBLISH` record ending "(first batch: N pieces)". Every active variant must be listed once (`409 BATCH_CHANGED`), at least one piece in total and prices above ৳0 (`422`), and only from COMING_SOON (`409 NOT_COMING_SOON`).
