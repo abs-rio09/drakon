@@ -6,18 +6,30 @@ import { container, inlineLink } from '../components/ui/styles'
 import { useSite } from '../features/site/SiteContext'
 import { countOf } from '../lib/text'
 
-// Return / Terms / Privacy. The text is a PLACEHOLDER until Abu Bakkar Siddik
-// writes the real policies; the numbers come from settings, not from here.
+// Return / Terms / Privacy. Returns and Terms are still DRAFT text until Abu
+// Bakkar Siddik writes them; the numbers come from settings, not from here.
 
 type Section = { heading: string; body: ReactNode }
 
-function PolicyPage({ title, intro, sections }: { title: string; intro: string; sections: Section[] }) {
+type PolicyProps = {
+  title: string
+  intro: string
+  sections: Section[]
+  draft?: boolean // shows "Draft text" under the intro until the policy is final
+  updated?: string // "Last updated" date, for a final policy
+}
+
+function PolicyPage({ title, intro, sections, draft = true, updated }: PolicyProps) {
   return (
     <div className={container + ' flex flex-col gap-14 py-16 sm:py-20'}>
       <PageMeta title={`${title}: Drakon`} description={intro} />
       <PageIntro title={title}>
         <p>{intro}</p>
-        <p className="mt-2 text-caption text-ink-subtle">Draft text. The final policy will replace it before launch.</p>
+        {draft ? (
+          <p className="mt-2 text-caption text-ink-subtle">Draft text. The final policy will replace it before launch.</p>
+        ) : (
+          updated && <p className="mt-2 text-caption text-ink-subtle">Last updated {updated}.</p>
+        )}
       </PageIntro>
       <div className="flex max-w-form flex-col gap-10">
         {sections.map((s) => (
@@ -114,18 +126,73 @@ export function TermsPolicy() {
   )
 }
 
+// The privacy policy. Written 2026-12-19 for the coming-soon stage, Google
+// sign-in and Cash on Delivery orders. Abu Bakkar Siddik checks the text;
+// update `privacyUpdated` with every change.
+const privacyUpdated = '19 December 2026'
+
 export function PrivacyPolicy() {
   return (
     <PolicyPage
       title="Privacy"
-      intro="What we keep about you, and why."
+      intro="What we keep about you, why we keep it, and who else sees it."
+      draft={false}
+      updated={privacyUpdated}
       sections={[
         {
-          heading: 'What we collect',
+          heading: 'Who we are',
           body: (
             <p>
-              Your name, phone number, delivery address and, if you give it, your email. We need them to deliver your
-              order and to call you to confirm it.
+              Drakon is a small shop in Bangladesh that makes limited playcards, toys, tech pieces and clothes. We run this
+              website ourselves. If you have a question about your data, or want us to remove it,{' '}
+              <Link to="/contact" className={inlineLink}>
+                contact us
+              </Link>
+              .
+            </p>
+          ),
+        },
+        {
+          heading: 'Hearts on Coming soon pieces',
+          body: (
+            <>
+              <p>
+                When you tap the heart on a Coming soon piece, we save that this browser wants it. This browser keeps a
+                random number for that (it says nothing about who you are) and the list of pieces you tapped. If you also
+                give a name, district or email, we keep them with the heart.
+              </p>
+              <p>
+                Only we see how many people tapped a heart, and who. We use it to decide what to make, and we may email you
+                once, when a piece you want is ready, if you gave an email. Tap the heart again and it is removed, with
+                anything you gave with it.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: 'Signing in with Google',
+          body: (
+            <>
+              <p>
+                You can sign in with your Google account. Google tells us your name, your email address and an account
+                number that stays the same. We never see your Google password, and we do not ask Google for your contacts,
+                photos or anything else.
+              </p>
+              <p>
+                While you are signed in, your hearts belong to your account, so they show on every device you sign in on.
+                A sign-in cookie keeps you signed in. It holds only a random key, and the website's own code cannot read it.
+                It ends when you sign out, or after a set number of days. Signing out also clears this browser's hearts.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: 'Orders',
+          body: (
+            <p>
+              When you order, we need your name, phone number and delivery address, and an email if you give one. We use
+              them to call you to confirm the order, to deliver it, and for returns. We keep orders as a record of what we
+              sold, also after delivery.
             </p>
           ),
         },
@@ -155,10 +222,43 @@ export function PrivacyPolicy() {
           ),
         },
         {
-          heading: 'Sharing',
-          body: <p>We share your name, phone and address only with the courier who delivers your order.</p>,
+          heading: 'Problem reports',
+          body: (
+            <p>
+              If you send us a problem on the Report a problem page, we keep your message, the page it was about, and the
+              email or phone you give (both optional). When the website itself breaks in your browser, it sends us the
+              error so we can fix it, with numbers and email addresses taken out. Our private admin tool may pass a
+              report's message (never the email or phone you left) to Cloudflare's AI service to help us sort them;
+              Cloudflare does not keep it.
+            </p>
+          ),
         },
-        { heading: 'More', body: <p>[Full privacy policy to be written.]</p> },
+        {
+          heading: 'Who else sees it',
+          body: (
+            <>
+              <p>We never sell your data, and we do not use advertising or social media trackers.</p>
+              <p>
+                Your name, phone and address go to the courier who delivers your order, and to nobody else. To run the
+                website we use a few services that store or carry data for us: Cloudflare (the website), Render (our server)
+                and Neon (our database, in Singapore). Google handles sign-in.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: 'Your choices',
+          body: (
+            <p>
+              You can take back any heart by tapping it again, and sign out at any time.{' '}
+              <Link to="/contact" className={inlineLink}>
+                Contact us
+              </Link>{' '}
+              to see what we keep about you, to correct it, or to close your account. A closed account cannot sign in
+              again, and its hearts are removed. Orders stay as our sales record.
+            </p>
+          ),
+        },
       ]}
     />
   )
