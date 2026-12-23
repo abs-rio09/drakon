@@ -169,3 +169,28 @@
     transform: rotate(var(--turn)) translateY(-22px) scaleY(1);
   }
 }
+
+/* The card on the Dragon Flame page that is turned by hand
+   (components/product/TurningCard.tsx sets --turn and --lean). */
+.turning-stage {
+  perspective: 1100px;
+}
+.turning-stage button {
+  transform-style: preserve-3d;
+}
+.turning-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 512 / 720;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--lean, 0deg)) rotateY(var(--turn, 0deg));
+  transition: transform var(--duration-slow) var(--ease-out-drakon);
+}
+.turning-card[data-held] {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turning-card {
+    transition: none;
+  }
+}

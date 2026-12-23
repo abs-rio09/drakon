@@ -243,7 +243,7 @@ export function Walk() {
         {/* A shade under the words, so they read on every world */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-surface/90 via-surface/50 to-transparent md:inset-y-0 md:right-auto md:h-full md:w-3/5 md:bg-linear-to-r md:from-surface/80 md:via-surface/35"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-surface/90 via-surface/50 to-transparent landscape:inset-y-0 landscape:right-auto landscape:h-full landscape:w-3/5 landscape:bg-linear-to-r landscape:from-surface/80 landscape:via-surface/35"
         />
         {/* The end of the night melts into the page below */}
         <div
@@ -254,7 +254,8 @@ export function Walk() {
 
         {worlds.map((w, i) => (
           <button
-            key={w.suit}
+            // A new element when the scene stops: the old one carries its last position
+            key={w.suit + (live ? '-live' : '')}
             ref={(el) => {
               emberButtons.current[w.suit] = el
             }}
@@ -311,7 +312,7 @@ export function Walk() {
 
       {/* The words. They scroll over the stage and let the pointer through. */}
       <div className="pointer-events-none relative z-10 -mt-[100svh]">
-        <div className={container + ' flex items-end pb-28 md:items-center md:pb-0'} style={{ height: `${gateScreens * 100}svh` }}>
+        <div className={container + ' flex items-end pb-28 landscape:items-center landscape:pt-18 landscape:pb-0'} style={{ height: `${gateScreens * 100}svh` }}>
           <div
             ref={(el) => {
               words.current[0] = el
@@ -337,7 +338,7 @@ export function Walk() {
           <div
             key={w.suit}
             id={`night-${i + 1}`}
-            className={container + ' flex items-start pt-[74svh] md:items-center md:pt-0'}
+            className={container + ' flex items-start landscape:items-center landscape:pt-0 ' + (i === 3 ? 'pt-[68svh]' : 'pt-[74svh]')}
             style={{ height: `${worldScreens * 100}svh` }}
           >
             <div

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { dreamPicture, nightNumber, nightWords } from './nights.ts'
 import { allFound, readProgress, withEmber } from './progress.ts'
 import { chooseVersion, newWatch, sharpness, watchFrame, type Device } from './quality.ts'
+import { dreamItems } from './scene/dreamItems.ts'
 import { nearness, placeAt, screensAt } from './walk.ts'
 
 const at = (iso: string) => Date.parse(iso)
@@ -78,4 +79,8 @@ test('scroll and place agree', () => {
   for (const stop of [0, 1, 2, 3, 4]) assert.ok(Math.abs(placeAt(screensAt(stop)) - stop) < 1e-9)
   assert.equal(nearness(2, 2), 1)
   assert.equal(nearness(2.5, 2), 0)
+})
+
+test('something new arrives in the dream on each of the 30 nights', () => {
+  assert.equal(dreamItems.length, 30)
 })

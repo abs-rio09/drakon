@@ -135,24 +135,24 @@ export function makeDragon(points: ArrayBuffer, cardBack: Texture) {
   skin.position.set(-0.017, -0.054, 0)
   dragon.add(skin)
 
-  let wokeAt = -1
+  let wokeAt: number | null = null // scene time; can be below 0 for a visitor who woke it before
   let asleepFor = 0
 
   return {
     dragon,
     get awake() {
-      return wokeAt >= 0
+      return wokeAt !== null
     },
     wake(time: number, atOnce = false) {
-      if (wokeAt < 0) wokeAt = atOnce ? time - wakeSeconds : time
+      if (wokeAt === null) wokeAt = atOnce ? time - wakeSeconds : time
     },
     update(time: number, gather: number, pixels: number) {
       uniforms.uTime.value = time
       uniforms.uGather.value = gather
       uniforms.uPixels.value = pixels
-      const t = wokeAt < 0 ? 0 : (time - wokeAt) / wakeSeconds
+      const t = wokeAt === null ? 0 : (time - wokeAt) / wakeSeconds
       // eyes: closed (almost dark) until it wakes
-      const open = wokeAt < 0 ? 0 : smooth(0, 0.08, t)
+      const open = wokeAt === null ? 0 : smooth(0, 0.08, t)
       const blink = open * (Math.sin(time * 0.7) > 0.985 ? 0.1 : 1)
       eye.material.opacity = blink * gather
       eyeHalo.material.opacity = blink * gather * (0.75 + 0.25 * Math.sin(time * 3))
@@ -165,6 +165,10 @@ export function makeDragon(points: ArrayBuffer, cardBack: Texture) {
       uniforms.uFly.value = fly
       const settle = smooth(0.82, 1, clamp01(t))
       uniforms.uFlat.value = settle
+      // the finished card stands lower, smaller and in front of the island
+      dragon.position.y -= 0.22 * settle
+      dragon.position.z += 0.5 * settle
+      dragon.scale.setScalar(1 - 0.26 * settle)
       uniforms.uPower.value = mix(0.95 + 0.7 * open * (1 - settle), 0.4, settle)
       card.visible = settle > 0.01
       card.material.uniforms.uShown.value = settle
