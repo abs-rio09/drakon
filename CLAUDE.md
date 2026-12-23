@@ -38,6 +38,8 @@ Open decisions: `docs/open-questions.md` — **do not build anything marked 🟡
 - Dark only. Tokens: `docs/design/tokens.json`. Rules: `docs/design/README.md` + `docs/design/components/*/README.md`.
 - Screen mockups to copy layout from: `docs/design/screens/*.dc.html` — read them as HTML/CSS reference (they need the canvas runtime, so they don't render standalone). Live view: https://claude.ai/code/artifact/c00ae8d0-de73-4f36-850c-fcc74e04bd75
 - Dummy product photos (original art, OK to use in dev): `docs/design/screens/img/` — copy needed ones into `web/public/img/`.
+- Home page = the dream world walk (`web/src/dream/`, approved 2026-12-24): one night through four worlds, one card suit each. Switch: `dreamWorld` in `web/src/lib/launch.ts` (false = the old hero). `dreamFirstNight` there is night 1 of 30: set it to the go-live date. `three` is the only 3D package and is imported only in `web/src/dream/scene/`, which loads after the page shows. Try a version with `/?dream=full`, `light` or `still`.
+- Pictures of the worlds (`web/public/dream/world-*.webp`) are taken from the scene itself: after changing a world, take them again (`web/src/dream/README.md`).
 - Colors: midnight `#0a0f1b` page, bone `#f6f3ee` text, steel `#b3b8c4` secondary, ember `#ed751a` **only** for the logo and the one main action per screen.
 - Fonts: Outfit + Noto Sans Bengali (needed for the ৳ sign). 4/8 px spacing grid. Subtle animation only.
 - Text with a number: settings can be 1, so never write `${n} hours`. Web: `countOf(n, 'hour')` / `pluralKind(kind)` (`web/src/lib/text.ts`); Go: `words.Count(n, "hour")` (`api/internal/words`). Money text only through `formatTaka` (web) / `money.Taka` (Go).

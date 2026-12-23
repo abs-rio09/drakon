@@ -6,7 +6,8 @@ DRAKON sells limited playcards, sports toys, tech toys and clothes to night work
 - **Colour:** deep midnight ground, warm bone-white text, cool steel greys. Ember orange on the logo mark and on the one main action of a screen, nowhere else.
 - **Type:** Outfit only, with Noto Sans Bengali loaded for the Taka sign. Big, tight display; calm body; tabular figures on every price; sentence case everywhere.
 - **Photos:** top-down on dark slate, one warm key light from the upper left at a low angle, long soft shadows, matte materials, fine grain. Collection tiles are material close-ups, never repeats of the product shots.
-- **Motion:** one reveal when the home page loads, images fade in once, a slow zoom on photo hover. Nothing loops.
+- **Motion:** one reveal when the home page loads, images fade in once, a slow zoom on photo hover. Nothing loops, except inside the 3D night on the home page.
+- **Depth:** buttons are thick tiles that sink when pressed, and product cards lean toward the pointer. The admin stays flat.
 
 ## The gallery label
 
@@ -40,6 +41,7 @@ Dark only. Build every page on `surface` with the grain texture; put task panels
 - **Text on orange** uses `on-accent`, never white.
 - **Edges:** `line` is a hairline for decoration. Anything you click or type in gets `line-strong`.
 - **Errors** use `danger-text`, always with a word or an icon.
+- **World light:** inside the 3D night each world has its own light (lamp gold, warm room, cold city blue, dawn violet). It never leaves the canvas: text and buttons on top keep the colours above.
 - **Don't:** gradient washes, coloured glows, a second accent, light backgrounds, cards inside cards.
 
 ## Type
@@ -99,7 +101,7 @@ Calm, fast, soft: better animation, not more. Full rules: `.claude/skills/drakon
 | Lists (shop grid, archive) on first load | first 6 items rise, 40ms apart |
 
 - Never over 500ms. Only `transform` and `opacity` move (and the glass header's blur). Nothing may shift the layout.
-- No floating, spinning, shimmer or pulse loops, parallax, counters, bounce or cards that lift.
+- No floating, spinning, shimmer or pulse loops, parallax, counters or bounce on the page. The 3D night (`web/src/dream/`) is the one place where things move slowly without end.
 - Under `prefers-reduced-motion`, drop all movement; fades stay at 150ms or less.
 
 ## States

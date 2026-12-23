@@ -10,12 +10,14 @@ Buttons start an action: `dk-btn` plus one variant class. Labels are sentence ca
 
 What you provide: a `<button>` (or an `<a>` for navigation), the label, and an optional 16px icon before it.
 
+**Depth (2026-12-24):** in the shop every filled or outlined button is a tile with a visible lower edge, lit from the upper left. Pointer over it: it leans up to 6 degrees and a soft light follows the pointer. Pressed: it sinks until the edge is gone. Checkout, cart, account and tracking pages have the press only. Disabled buttons and the admin are flat. Code: `web/src/depth.css`.
+
 **Do:**
 - Use a verb first: "Add to cart", not "Cart".
 - Show the loading state as disabled with the same label.
 
 **Don't:**
 - Put two primary buttons on one screen.
-- Append arrows to the label, use gradients, white text on orange, or hover lifts.
+- Append arrows to the label, use gradients, or white text on orange.
 
 Hand-written from `src/components/home/Hero.tsx` and `FeaturedProducts.tsx`, with the gradient replaced by a flat `accent` fill; refreshed for the Ember Gallery direction.
