@@ -6,9 +6,11 @@ import { Loaded, ProductGridSkeleton } from '../components/ui/LoadState'
 import { PageMeta } from '../components/ui/PageMeta'
 import { SectionHeader } from '../components/ui/SectionHeader'
 import { button, container, secondaryButton, textLink } from '../components/ui/styles'
+import { Walk } from '../dream/Walk'
 import { useSite } from '../features/site/SiteContext'
 import { getCategories, getComingSoon, getFeatured, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
 import { deliveryWords } from '../lib/delivery'
+import { dreamWorld } from '../lib/launch'
 import { formatTaka } from '../lib/money'
 import { collectionPhoto } from '../lib/collectionPhoto'
 import { useApi } from '../lib/useApi'
@@ -29,7 +31,7 @@ export default function Home() {
   return (
     <>
       <PageMeta title="Drakon: made once, never again" />
-      <Hero />
+      {dreamWorld ? <Walk /> : <Hero />}
       <ComingSoonSection className={sectionPadding} />
       <CurrentDrop />
       {showOrderingFacts && <Facts />}
@@ -42,7 +44,7 @@ export default function Home() {
 
 const sectionPadding = 'py-20 sm:py-24 lg:py-32'
 
-// The launch hero: short, so the coming-soon products show right below it.
+// The old launch hero, shown when dreamWorld is off (lib/launch.ts): short, so the coming-soon products show right below it.
 // The photo appears only on wide screens, behind the text; on phones and
 // tablets it would push the products a whole screen down.
 function Hero() {

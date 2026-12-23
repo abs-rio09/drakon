@@ -1,0 +1,26 @@
+# The dream world (home page)
+
+One night, walked by scrolling: the gate, then four worlds, one for each suit.
+
+| File | What it does |
+| --- | --- |
+| `Walk.tsx` | The words, buttons and pictures; loads the 3D after the page |
+| `worlds.ts` | The four worlds and their lines of text |
+| `walk.ts` | Scroll position to "place" (0 gate, 1 to 4 the worlds) |
+| `quality.ts` | Which version a device gets; lowers sharpness when slow |
+| `nights.ts` | Night 1 to 30, Bangladesh time |
+| `progress.ts` | Embers found, kept in the browser only |
+| `scene/engine.ts` | Camera, cards, lights, drawing loop |
+| `scene/historical.ts`, `present.ts`, `tech.ts`, `dream.ts` | One file for each world |
+| `scene/dreamItems.ts` | What appears on each of the 30 nights |
+| `scene/dragon.ts` | The dragon of light |
+
+## Look at one version
+
+`/?dream=full`, `/?dream=light`, `/?dream=still`
+
+## Files in `public/dream/`
+
+- `card-*.webp`: 512 x 720, cut straight from our own product photos (`card-ace` is our own drawing).
+- `dragon.bin`: 6,500 points picked from the card back. Four signed bytes each: x, y, depth, brightness.
+- `world-*.webp`: pictures of the scene for visitors without 3D. After changing a world, take them again: open the dev site, call `startNight()` with a canvas of 1600 x 1000 (wide) or 780 x 1560 (tall), then `still(place, 4)` at places 0, 1, 2, 3 and 4.1 (nights 1, 15 and 30 for the last), and save the canvas.
