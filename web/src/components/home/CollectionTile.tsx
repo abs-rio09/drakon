@@ -20,7 +20,7 @@ export function CollectionTile({ category, count, photo }: { category: Category;
   const look = collectionLook(category)
 
   return (
-    <Link to={`/shop/${category.slug}`} className="group relative block overflow-hidden rounded-2xl">
+    <Link to={`/shop/${category.slug}`} data-tilt="6" className="tilt-card group relative isolate block overflow-hidden rounded-2xl">
       <span className="block aspect-[4/5] bg-field">
         {src !== undefined && (
           <img

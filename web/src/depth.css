@@ -1,0 +1,171 @@
+/*
+  Depth: 3D buttons and tilting product cards (docs/design, "Depth").
+
+  Everything here works only inside an element with data-depth:
+    data-depth="full"   shop pages: buttons and cards lean toward the pointer
+    data-depth="press"  checkout, cart, account, tracking: buttons only sink
+  The admin has no data-depth, so nothing changes there.
+
+  lib/tilt.ts sets the numbers while the pointer moves:
+    --tilt-x, --tilt-y    how far the thing leans (degrees)
+    --light-x, --light-y  where the light sits on it (percent)
+
+  Not in a @layer on purpose: these rules must win over the Tailwind
+  classes that button() also sets (the flat button's shrink and fades).
+*/
+
+[data-depth] .btn-3d {
+  --edge: 5px; /* how thick the tile is */
+  --edge-color: #05080f;
+  position: relative;
+  isolation: isolate;
+  /* The lower edge, a thin light along the top, then a soft shadow */
+  box-shadow:
+    0 var(--edge) 0 0 var(--edge-color),
+    inset 0 1px 0 0 rgb(255 255 255 / 0.1),
+    0 calc(var(--edge) + 8px) 16px -8px rgb(0 0 0 / 0.7);
+  transform: perspective(600px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(var(--sink, 0px));
+  transition:
+    transform var(--duration-base) var(--ease-out-drakon),
+    box-shadow var(--duration-base) var(--ease-out-drakon),
+    color var(--duration-fast) var(--ease-out-drakon),
+    background-color var(--duration-fast) var(--ease-out-drakon),
+    border-color var(--duration-fast) var(--ease-out-drakon),
+    opacity var(--duration-fast) var(--ease-out-drakon);
+  /* Sinking replaces the flat button's shrink */
+  scale: 1;
+}
+
+/* Dark stone: a solid face, so the edge under it makes sense */
+[data-depth] .btn-3d-stone {
+  --edge-color: #2b3a5c;
+  background-color: var(--color-surface-raised);
+}
+[data-depth] .btn-3d-stone:hover:not(:disabled) {
+  background-color: var(--color-field);
+}
+
+/* The ember tile: the edge is the same orange in shadow */
+[data-depth] .btn-3d-ember {
+  --edge-color: #8f400c;
+}
+
+/* The light on the face. It follows the pointer (full depth only). */
+[data-depth='full'] .btn-3d::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at var(--light-x, 30%) var(--light-y, 0%),
+    rgb(255 255 255 / 0.28),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out-drakon);
+  pointer-events: none;
+}
+
+/* While held the tile sinks, but the place you can press stays put:
+   this invisible box covers the few pixels the face moved away from. */
+[data-depth] .btn-3d::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+  z-index: -2;
+}
+
+[data-depth] .btn-3d:active:not(:disabled) {
+  --edge: 1px;
+  --sink: 4px;
+  transition-duration: 60ms;
+}
+
+[data-depth] .btn-3d:disabled {
+  --edge: 0px;
+  transform: none;
+}
+
+@media (hover: hover) {
+  [data-depth='full'] .btn-3d:hover:not(:disabled)::before {
+    opacity: 1;
+  }
+}
+
+/* A product photo or a collection tile that leans toward the pointer.
+   The shadow falls to the other side. */
+[data-depth='full'] .tilt-card {
+  border-radius: var(--radius-2xl);
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform var(--duration-slow) var(--ease-out-drakon);
+}
+[data-depth='full'] .tilt-card::before {
+  content: '';
+  position: absolute;
+  inset: 6% 4% -2%;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(0 0 0 / 0.65);
+  filter: blur(18px);
+  opacity: 0;
+  translate: calc(var(--tilt-y, 0deg) / 1deg * -2px) calc(var(--tilt-x, 0deg) / 1deg * 2px + 10px);
+  transition: opacity var(--duration-slow) var(--ease-out-drakon);
+  pointer-events: none;
+}
+[data-depth='full'] .tilt-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--light-x, 50%) var(--light-y, 0%), rgb(255 255 255 / 0.14), transparent 55%);
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out-drakon);
+  pointer-events: none;
+}
+[data-depth='full'] .tilt-card[data-leaning]::before,
+[data-depth='full'] .tilt-card[data-leaning]::after {
+  opacity: 1;
+}
+
+/* The ring of sparks when a heart is given: once per tap */
+.heart-sparks {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+.heart-sparks > i {
+  position: absolute;
+  width: 3px;
+  height: 7px;
+  margin: -3.5px 0 0 -1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+  transform: rotate(var(--turn)) translateY(-8px);
+  animation: heart-spark var(--duration-slow) var(--ease-out-drakon);
+}
+
+/* Reduced motion: the thickness stays (it is a picture, not a movement);
+   nothing leans and the press is instant. */
+@media (prefers-reduced-motion: reduce) {
+  [data-depth] .btn-3d,
+  [data-depth] .tilt-card {
+    transform: translateY(var(--sink, 0px));
+    transition-duration: 0ms;
+  }
+  .heart-sparks {
+    display: none;
+  }
+}
+
+@keyframes heart-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--turn)) translateY(-8px) scaleY(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(-22px) scaleY(1);
+  }
+}

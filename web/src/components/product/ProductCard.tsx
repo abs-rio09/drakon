@@ -37,7 +37,16 @@ export function ProductCard({ product }: { product: Product }) {
     <article className="group relative flex flex-col gap-4">
       <div className="relative z-10">
         {/* The photo repeats the title link, so screen readers and the Tab key skip it */}
-        <Link to={href} state={linkState} tabIndex={-1} aria-hidden="true" onPointerEnter={warm} onPointerDown={warm}>
+        <Link
+          to={href}
+          state={linkState}
+          tabIndex={-1}
+          aria-hidden="true"
+          onPointerEnter={warm}
+          onPointerDown={warm}
+          data-tilt="8"
+          className="tilt-card relative isolate block"
+        >
           <ProductPhoto
             src={cover?.src ?? ''}
             thumb={cover?.thumb}

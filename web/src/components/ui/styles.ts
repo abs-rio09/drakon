@@ -10,15 +10,17 @@
 export const pressable =
   'transition-[color,background-color,border-color,opacity,scale] duration-fast ease-out-drakon motion-safe:not-disabled:active:scale-[0.97]'
 
+// btn-3d: in the shop a button is a thick tile (src/depth.css); in the
+// admin the class does nothing and the button stays flat.
 const buttonBase =
-  'inline-flex items-center gap-2 rounded-xl ' + pressable + ' disabled:cursor-not-allowed disabled:opacity-40'
+  'btn-3d inline-flex items-center gap-2 rounded-xl ' + pressable + ' disabled:cursor-not-allowed disabled:opacity-40'
 
 const buttonVariants = {
   // One primary button per screen: the thing the page is for.
-  primary: 'bg-accent font-semibold text-on-accent hover:bg-accent-hover disabled:hover:bg-accent',
+  primary: 'btn-3d-ember bg-accent font-semibold text-on-accent hover:bg-accent-hover disabled:hover:bg-accent',
   // The second choice on a screen.
   secondary:
-    'border border-line-strong font-medium text-ink-strong hover:border-ink-subtle hover:bg-field disabled:hover:border-line-strong disabled:hover:bg-transparent',
+    'btn-3d-stone border border-line-strong font-medium text-ink-strong hover:border-ink-subtle hover:bg-field disabled:hover:border-line-strong disabled:hover:bg-transparent',
 }
 
 const buttonSizes = {

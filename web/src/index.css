@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./depth.css";
 
 /*
   DRAKON design tokens (source: docs/design/tokens.json).
