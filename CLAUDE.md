@@ -41,7 +41,7 @@ Open decisions: `docs/open-questions.md` — **do not build anything marked 🟡
 - Home page = the dream world walk (`web/src/dream/`, approved 2026-12-24): one night through four worlds, one card suit each. Switch: `dreamWorld` in `web/src/lib/launch.ts` (false = the old hero). `dreamFirstNight` there is night 1 of 30: set it to the go-live date. `three` is the only 3D package and is imported only in `web/src/dream/scene/`, which loads after the page shows. Try a version with `/?dream=full`, `light` or `still`.
 - Pictures of the worlds (`web/public/dream/world-*.webp`) are taken from the scene itself: after changing a world, take them again (`web/src/dream/README.md`).
 - Colors: midnight `#0a0f1b` page, bone `#f6f3ee` text, steel `#b3b8c4` secondary, ember `#ed751a` **only** for the logo and the one main action per screen.
-- Fonts: Outfit + Noto Sans Bengali (needed for the ৳ sign). 4/8 px spacing grid. Subtle animation only.
+- Fonts: Outfit + Noto Sans Bengali (needed for the ৳ sign). 4/8 px spacing grid. Motion: slow and soft, never flat (`.claude/skills/drakon-motion`).
 - Text with a number: settings can be 1, so never write `${n} hours`. Web: `countOf(n, 'hour')` / `pluralKind(kind)` (`web/src/lib/text.ts`); Go: `words.Count(n, "hour")` (`api/internal/words`). Money text only through `formatTaka` (web) / `money.Taka` (Go).
 - Text people type (names, addresses, notes, reasons) gets `wrap-anywhere` where it is shown: a long string with no spaces ("House#12,Road#5,...") otherwise widens the page on a phone. Not on `body`: that moves the layout of 7 pages.
 - An optional input's placeholder must not look like a value already filled in (an empty refund box once showed a grey "690" but saved no refund): show what empty means ("0", "Never free").

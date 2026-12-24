@@ -6,6 +6,7 @@ import { useTilt } from '../../lib/tilt'
 import { PageTransition } from './PageTransition'
 import { ScrollManager } from './ScrollManager'
 import { SiteFooter } from './SiteFooter'
+import { SlowSky } from './SlowSky'
 import { SiteHeader } from './SiteHeader'
 
 // Pages where people pay, sign in or check an order stay calm: their buttons
@@ -22,7 +23,8 @@ export function RootLayout() {
   const calm = calmPages.test(pathname)
   useTilt(page, !calm)
   return (
-    <div ref={page} data-depth={calm ? 'press' : 'full'} className="flex min-h-screen flex-col">
+    <div ref={page} data-depth={calm ? 'press' : 'full'} className="relative isolate flex min-h-screen flex-col">
+      {!calm && <SlowSky />}
       <ScrollManager />
       <a
         href="#main"

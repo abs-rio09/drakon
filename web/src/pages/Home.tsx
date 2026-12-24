@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { CollectionTile } from '../components/home/CollectionTile'
 import { ArchiveCard } from '../components/product/ArchiveCard'
@@ -13,6 +14,7 @@ import { deliveryWords } from '../lib/delivery'
 import { dreamWorld } from '../lib/launch'
 import { formatTaka } from '../lib/money'
 import { collectionPhoto } from '../lib/collectionPhoto'
+import { reveal } from '../lib/slow'
 import { useApi } from '../lib/useApi'
 import { countOf } from '../lib/text'
 import { ComingSoonSection } from './ComingSoon'
@@ -226,8 +228,8 @@ function Collections() {
         />
         {cats.status !== 'ready' && <Loaded state={cats}>{() => null}</Loaded>}
         <ul className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
-          {categories.map((c) => (
-            <li key={c.slug}>
+          {categories.map((c, i) => (
+            <li key={c.slug} ref={reveal} style={{ '--turn-in': i % 4 } as CSSProperties}>
               <CollectionTile
                 category={c}
                 count={countIn(c.slug)}
@@ -261,8 +263,8 @@ function ArchivePreview() {
         <Loaded state={archive}>
           {(products) => (
             <ul className="grid border-t border-line md:grid-cols-3 md:gap-6 md:border-0 lg:gap-10">
-              {products.slice(0, 3).map((p) => (
-                <li key={p.id}>
+              {products.slice(0, 3).map((p, i) => (
+                <li key={p.id} ref={reveal} style={{ '--turn-in': i } as CSSProperties}>
                   <ArchiveCard product={p} />
                 </li>
               ))}

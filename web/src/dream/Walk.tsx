@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import { SlowWords } from '../components/ui/SlowWords'
 import { button, container } from '../components/ui/styles'
 import { dreamFirstNight } from '../lib/launch'
+import { glideTo } from '../lib/slow'
 import { countOf } from '../lib/text'
 import { dreamPicture, nightNumber, nightWords } from './nights'
 import { allFound, loadProgress, saveProgress, withEmber } from './progress'
-import { chooseVersion, readDevice, type Version } from './quality'
+import { chooseVersion, readDevice, videoIsFine, type Version } from './quality'
 import type { Night, Spot, Spots } from './scene/engine'
 import { SuitIcon } from './SuitIcon'
 import { gateScreens, nearness, placeAt, screensAt, worldScreens } from './walk'
@@ -34,6 +36,7 @@ export function Walk() {
   const [version, setVersion] = useState<Version>(() =>
     chooseVersion(readDevice(), new URLSearchParams(window.location.search).get('dream')),
   )
+  const [withVideo] = useState(() => videoIsFine(readDevice()))
   const [live, setLive] = useState(false) // the 3D scene is on the screen
   const [stop, setStop] = useState(0) // the nearest stop: 0 the gate, 1-4 the worlds
   const [progress, setProgress] = useState(loadProgress)
@@ -183,8 +186,7 @@ export function Walk() {
   function goTo(e: MouseEvent, screens: number) {
     e.preventDefault()
     const top = (section.current?.getBoundingClientRect().top ?? 0) + window.scrollY
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.scrollTo({ top: top + screens * (stage.current?.clientHeight ?? 0), behavior: calm ? 'auto' : 'smooth' })
+    glideTo(top + screens * (stage.current?.clientHeight ?? 0))
   }
 
   const showPicture = (i: number) => (version === 'full' ? !live && (i === 0 || i === stop) : Math.abs(i - stop) <= 1)
@@ -211,7 +213,7 @@ export function Walk() {
         {['gate', ...worlds.map((w) => w.suit)].map(
           (name, i) =>
             showPicture(i) && (
-              <picture
+              <div
                 key={name}
                 ref={(el) => {
                   pictures.current[i] = el
@@ -219,15 +221,18 @@ export function Walk() {
                 className="absolute inset-0"
                 style={{ opacity: i === 0 && stop === 0 ? 1 : 0 }}
               >
-                <source media="(max-aspect-ratio: 9/10)" srcSet={pictureSrc(name, 'tall', night)} />
-                <img
-                  src={pictureSrc(name, 'wide', night)}
-                  alt=""
-                  fetchPriority={i === 0 ? 'high' : undefined}
-                  decoding="async"
-                  className="size-full object-cover"
-                />
-              </picture>
+                <picture className={'absolute inset-0' + (version === 'light' ? ' slow-push' : '')}>
+                  <source media="(max-aspect-ratio: 9/10)" srcSet={pictureSrc(name, 'tall', night)} />
+                  <img
+                    src={pictureSrc(name, 'wide', night)}
+                    alt=""
+                    fetchPriority={i === 0 ? 'high' : undefined}
+                    decoding="async"
+                    className={'size-full object-cover' + (i === 0 ? ' slow-dawn' : '')}
+                  />
+                </picture>
+                {version === 'light' && withVideo && i === stop && <WorldVideo src={videoSrc(name, night)} />}
+              </div>
             ),
         )}
         {version === 'full' && (
@@ -235,7 +240,7 @@ export function Walk() {
             ref={canvas}
             aria-hidden="true"
             className={
-              'absolute inset-0 size-full transition-opacity duration-slow ease-out-drakon ' + (live ? 'opacity-100' : 'opacity-0')
+              'absolute inset-0 size-full transition-opacity duration-[1600ms] ease-in-out ' + (live ? 'opacity-100' : 'opacity-0')
             }
           />
         )}
@@ -320,7 +325,7 @@ export function Walk() {
             className="flex max-w-135 flex-col items-start gap-6 md:gap-8"
           >
             <h1 id="hero-title" className="text-heading-1 text-ink-strong sm:text-display-sm lg:text-display">
-              Welcome to DRAKON.
+              <SlowWords text="Welcome to DRAKON." />
             </h1>
             <p className="max-w-100 text-body-lg text-ink">Four worlds, one night. Something is hidden in each.</p>
             <div className="flex flex-wrap gap-4">
@@ -330,6 +335,11 @@ export function Walk() {
                 </a>
               )}
               {enter}
+              {version === 'still' && (
+                <button type="button" onClick={() => setVersion('full')} className={button('secondary', 'hero') + ' pointer-events-auto'}>
+                  Play it with motion
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -353,12 +363,12 @@ export function Walk() {
                 <span className="sr-only">, {w.name}</span>
               </p>
               <h2 className="text-heading-3 text-balance text-ink-strong sm:text-heading-2 lg:text-heading-1">
-                {i === 3 && complete ? 'You stayed awake. This was made for you.' : w.line}
+                <SlowWords text={i === 3 && complete ? 'You stayed awake. This was made for you.' : w.line} on={stop === i + 1} />
               </h2>
               {i === 3 && (
                 <>
                   <p className="text-body text-ink-muted tabular-nums">{nightWords(night)}</p>
-                  <a href="#pieces" className={button('primary', 'hero') + (stop === 4 ? ' pointer-events-auto' : '') + ' mt-2'}>
+                  <a href="#pieces" onClick={(e) => goTo(e, (section.current?.offsetHeight ?? 0) / (stage.current?.clientHeight || 1) - 0.08)} className={button('primary', 'hero') + (stop === 4 ? ' pointer-events-auto' : '') + ' mt-2'}>
                     See the pieces
                   </a>
                 </>
@@ -367,6 +377,8 @@ export function Walk() {
           </div>
         ))}
       </div>
+      {/* and goes on melting for a moment under the walk */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full -z-1 h-72 bg-linear-to-b from-surface to-transparent" />
       <div id="pieces" className="scroll-mt-18" />
     </section>
   )
@@ -375,6 +387,52 @@ export function Walk() {
 function pictureSrc(name: string, shape: 'tall' | 'wide', night: number) {
   const which = name === 'clubs' ? `clubs-${dreamPicture(night)}` : name
   return `/dream/world-${which}-${shape}.webp`
+}
+
+function videoSrc(name: string, night: number) {
+  const shape = window.matchMedia('(max-aspect-ratio: 9/10)').matches ? 'tall' : 'wide'
+  return pictureSrc(name, shape, night).replace('.webp', '.webm')
+}
+
+// The world in slow motion, for devices that cannot draw it live. It covers
+// the picture once it really plays; a browser that cannot play it shows the
+// picture.
+function WorldVideo({ src }: { src: string }) {
+  const [playing, setPlaying] = useState(false)
+  const [file, setFile] = useState<string>()
+  // Downloaded whole, not streamed: Safari refuses to stream from a host that
+  // does not send files in parts, and the loop never has to load again.
+  useEffect(() => {
+    const leave = new AbortController()
+    let made: string | undefined
+    fetch(src, { signal: leave.signal })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error('no video'))))
+      .then((blob) => {
+        if (leave.signal.aborted) return
+        made = URL.createObjectURL(blob)
+        setFile(made)
+      })
+      .catch(() => undefined) // the picture stays
+    return () => {
+      leave.abort()
+      if (made) URL.revokeObjectURL(made)
+    }
+  }, [src])
+  if (!file) return null
+  return (
+    <video
+      src={file}
+      autoPlay
+      muted
+      loop
+      playsInline
+      disablePictureInPicture
+      aria-hidden="true"
+      tabIndex={-1}
+      onPlaying={() => setPlaying(true)}
+      className={'absolute inset-0 size-full object-cover transition-opacity duration-[1600ms] ease-in-out ' + (playing ? 'opacity-100' : 'opacity-0')}
+    />
+  )
 }
 
 // Where the embers glow on the pictures (visitors without the 3D scene).

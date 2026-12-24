@@ -54,7 +54,7 @@ export function makeDragon(points: ArrayBuffer, cardBack: Texture) {
           float seed = hash(position.xy * 91.0);
           // breathing, and the wave that runs through the body
           float wave = p.y * 3.4 - uTime * (1.1 + uFly * 3.0);
-          p.x += sin(wave) * (0.018 + 0.07 * uFly) * (1.0 - uFlat);
+          p.x += sin(wave) * (0.055 + 0.05 * uFly) * (1.0 - uFlat);
           p.z = p.z * (1.0 - uFlat) * (1.0 + 0.06 * sin(uTime * 0.9)) + cos(wave) * 0.10 * uFly * (1.0 - uFlat);
           p += (vec3(noise(position.xy * 9.0 + uTime * 0.3), noise(position.yx * 9.0 - uTime * 0.25), 0.5) - 0.5) * 0.03 * (1.0 - uFlat);
           // before it gathers, every point drifts in a wide slow ring
@@ -113,7 +113,7 @@ export function makeDragon(points: ArrayBuffer, cardBack: Texture) {
         void main() {
           vec3 p = position; vUv = uv;
           float wave = p.y * 3.4 - uTime * (1.1 + uFly * 3.0);
-          p.x += sin(wave) * (0.018 + 0.07 * uFly) * (1.0 - uFlat);
+          p.x += sin(wave) * (0.055 + 0.05 * uFly) * (1.0 - uFlat);
           p.z += cos(wave) * 0.10 * uFly * (1.0 - uFlat);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
@@ -159,8 +159,8 @@ export function makeDragon(points: ArrayBuffer, cardBack: Texture) {
       // one flight around the islands, then onto the card
       const fly = smooth(0.1, 0.2, t) * (1 - smooth(0.68, 0.82, t))
       const round = smooth(0.1, 0.8, t) * Math.PI * 2
-      dragon.position.set(Math.sin(round) * 2.6, Math.sin(round * 2) * 0.5 + 0.12 * Math.sin(time * 0.5), (Math.cos(round) - 1) * 2.2)
-      dragon.rotation.y = Math.sin(round) * 0.9 + 0.22 * Math.sin(time * 0.23) * (1 - smooth(0.7, 0.9, t))
+      dragon.position.set(Math.sin(round) * 2.6, Math.sin(round * 2) * 0.5 + 0.16 * Math.sin(time * 0.5), (Math.cos(round) - 1) * 2.2)
+      dragon.rotation.y = Math.sin(round) * 0.9 + 0.4 * Math.sin(time * 0.26) * (1 - smooth(0.7, 0.9, t))
       dragon.rotation.z = -Math.sin(round * 2) * 0.18
       uniforms.uFly.value = fly
       const settle = smooth(0.82, 1, clamp01(t))

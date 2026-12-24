@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { dreamPicture, nightNumber, nightWords } from './nights.ts'
 import { allFound, readProgress, withEmber } from './progress.ts'
-import { chooseVersion, newWatch, sharpness, watchFrame, type Device } from './quality.ts'
+import { chooseVersion, newWatch, sharpness, videoIsFine, watchFrame, type Device } from './quality.ts'
 import { dreamItems } from './scene/dreamItems.ts'
 import { nearness, placeAt, screensAt } from './walk.ts'
 
@@ -69,7 +69,9 @@ test('slow frames lower the sharpness step by step, then stop the 3D', () => {
   }
   assert.deepEqual(run(16, 1000), [])
   assert.deepEqual(run(33.4, 1000), []) // a steady 30 frames per second is fine
-  assert.deepEqual(run(60, 45 * sharpness.length), ['lower', 'lower', 'lower', 'stop'])
+  assert.deepEqual(run(45, 60), []) // the first seconds are slow on every device
+  assert.deepEqual(run(45, 800), sharpness.slice(1).map(() => 'lower')) // slow: softer and softer, but it keeps moving
+  assert.deepEqual(run(120, 75), ['lower', 'lower', 'lower', 'stop']) // hopeless: the videos
   assert.deepEqual(run(900, 5), []) // a few pauses do not count
   assert.equal(run(900, 12)[0], 'stop') // but this device cannot do it
 })
@@ -83,4 +85,11 @@ test('scroll and place agree', () => {
 
 test('something new arrives in the dream on each of the 30 nights', () => {
   assert.equal(dreamItems.length, 30)
+})
+
+test('no video on a data saver or a slow connection', () => {
+  assert.equal(videoIsFine({ reducedMotion: false, saveData: false, connection: '4g' }), true)
+  assert.equal(videoIsFine({ reducedMotion: false, saveData: false }), true) // Safari and Firefox do not say
+  assert.equal(videoIsFine({ reducedMotion: false, saveData: true, connection: '4g' }), false)
+  assert.equal(videoIsFine({ reducedMotion: false, saveData: false, connection: '3g' }), false)
 })

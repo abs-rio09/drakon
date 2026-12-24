@@ -55,6 +55,7 @@ export type Night = {
   resize(): void
   run(on: boolean): void // draw, or rest (off screen, hidden tab)
   still(place: number, time: number): void // one picture (used to take the world pictures)
+  film(): (dt: number, swayX: number, swayY: number) => void // the next frame of a video, after still()
   dispose(): void
 }
 
@@ -162,7 +163,7 @@ export async function startNight(options: Options): Promise<Night> {
 
   // Tiny lights in the air around the visitor. They wrap around the camera,
   // so a few hundred are enough for the whole walk.
-  const dustCount = narrow ? 160 : 260
+  const dustCount = narrow ? 240 : 420
   const rand = seeded(3)
   const dustAt = new Float32Array(dustCount * 3).map(() => rand() * 12)
   const dustShape = new BufferGeometry()
@@ -184,7 +185,7 @@ export async function startNight(options: Options): Promise<Night> {
           vec4 v = viewMatrix * vec4(p, 1.0);
           float s = hash(position.xy);
           vA = smoothstep(6.0, 3.0, length(p - uAt)) * smoothstep(0.5, 1.6, -v.z) * (0.6 + 0.9 * s) * (0.6 + 0.4 * sin(uTime * (0.8 + s * 2.0) + s * 30.0));
-          gl_PointSize = clamp(uPixels * (0.014 + 0.034 * s * s) / -v.z, 1.0, 16.0);
+          gl_PointSize = clamp(uPixels * (0.014 + 0.05 * s * s) / -v.z, 1.0, 16.0);
           gl_Position = projectionMatrix * v;
         }`,
       fragmentShader: /* glsl */ `
@@ -273,6 +274,10 @@ export async function startNight(options: Options): Promise<Night> {
     ]
   }
 
+  // The camera never quite stands still: a slow drift from side to side with a
+  // push toward the world, like a slow-motion shot in a film. 0 = off (videos).
+  let drift = 1
+  let hurry = 0 // how fast the visitor travels: the view tips over a little
   const from = new Vector3()
   const lookAt = new Vector3()
   function moveCamera(place: number, w: number, h: number, swayX: number, swayY: number) {
@@ -290,8 +295,12 @@ export async function startNight(options: Options): Promise<Night> {
     // The view leans a little with the pointer, never while passing a card
     from.x += swayX * 0.28 * aside
     from.y += swayY * 0.14 * aside
+    from.x += Math.sin(time * 0.24) * 0.42 * aside * drift
+    from.y += Math.sin(time * 0.17 + 1) * 0.13 * aside * drift
+    from.z -= (0.5 - 0.5 * Math.cos(time * 0.2)) * 0.6 * aside * drift
     camera.position.copy(from)
     camera.lookAt(lookAt)
+    camera.rotateZ((Math.sin(time * 0.19) * 0.012 * drift - hurry * 0.05) * aside)
     // Make room for the words: the scene moves right on wide screens, up on phones
     camera.setViewOffset(w, h, narrow ? 0 : -w * 0.17 * aside, narrow ? h * 0.13 * aside : 0, w, h)
     camera.updateMatrixWorld()
@@ -321,7 +330,6 @@ export async function startNight(options: Options): Promise<Night> {
   const pointerGoal = { x: 0, y: 0 }
   let pointedAtTime = -100 // when the visitor last moved the pointer
   let holding = false
-  let cardTurn = 0
 
   function breathe(air: Air) {
     skyUniforms.uTop.value.set(air.top)
@@ -380,16 +388,16 @@ export async function startNight(options: Options): Promise<Night> {
     })
     // The first card turns toward the pointer, then turns over: dragon -> king
     const turned = smooth(0.05, 0.3, place)
-    cardTurn = ease(cardTurn, 1, 1.6, dt)
     const free = 1 - smooth(0.28, 0.38, place)
     const first = gates[0].card
-    first.rotation.y = Math.PI * (1 - turned) + (pointer.x * 0.42 + Math.sin(time * 0.5) * 0.1) * free + (1 - cardTurn) * 1.4
+    first.rotation.y = Math.PI * (1 - turned) + (pointer.x * 0.42 + Math.sin(time * 0.42) * 0.38) * free
     first.rotation.x = -pointer.y * 0.24 * free
-    first.position.y = 1.75 + Math.sin(time * 0.7) * 0.04 * free
+    first.position.y = 1.75 + Math.sin(time * 0.6) * 0.09 * free
     // The other cards look back at the visitor a little, until close
     for (let i = 1; i < 4; i++) {
       const wait = 1 - smooth(i + 0.22, i + 0.36, place)
-      gates[i].card.rotation.y = pointer.x * 0.16 * wait
+      gates[i].card.rotation.y = (pointer.x * 0.16 + Math.sin(time * 0.45 + i) * 0.2) * wait
+      gates[i].card.rotation.z = Math.sin(time * 0.33 + i) * 0.035 * wait
       gates[i].card.rotation.x = i === 2 ? -0.1 * wait : 0
     }
 
@@ -430,7 +438,9 @@ export async function startNight(options: Options): Promise<Night> {
     lastTick = now
     const dt = Math.min(0.05, ms / 1000)
     // The camera glides after the scroll; a big jump (a link) goes at once
-    place = Math.abs(target - place) > 1.6 ? target : ease(place, target, 7, dt)
+    const before = place
+    place = Math.abs(target - place) > 1.6 ? target : ease(place, target, 3.2, dt)
+    if (dt > 0) hurry = ease(hurry, Math.max(-1, Math.min(1, (place - before) / dt)), 3, dt)
     // Nobody points (a phone in the hand): the flame and the drone wander
     if (!holding && time - pointedAtTime > 3.5) {
       pointerGoal.x = Math.sin(time * 0.31) * 0.8
@@ -480,11 +490,18 @@ export async function startNight(options: Options): Promise<Night> {
     still(p, t) {
       place = target = p
       time = 0
-      cardTurn = 1
       // let everything that glides arrive
       for (let i = 0; i < 40; i++) draw0(t / 40)
       draw(0.016)
       report()
+    },
+    film() {
+      return (dt, x, y) => {
+        drift = 0
+        pointerGoal.x = pointer.x = x
+        pointerGoal.y = pointer.y = y
+        draw(dt)
+      }
     },
     dispose() {
       self.run(false)
