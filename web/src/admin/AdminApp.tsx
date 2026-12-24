@@ -23,6 +23,7 @@ const AdminOrder = lazy(() => sell().then((m) => ({ default: m.AdminOrder })))
 const AdminPackingSlip = lazy(() => sell().then((m) => ({ default: m.AdminPackingSlip })))
 const AdminBlockedPhones = lazy(() => sell().then((m) => ({ default: m.AdminBlockedPhones })))
 const AdminCustomers = lazy(() => sell().then((m) => ({ default: m.AdminCustomers })))
+const AdminReviews = lazy(() => sell().then((m) => ({ default: m.AdminReviews })))
 const AdminProducts = lazy(() => catalog().then((m) => ({ default: m.AdminProducts })))
 const AdminProductEdit = lazy(() => catalog().then((m) => ({ default: m.AdminProductEdit })))
 const AdminCategories = lazy(() => catalog().then((m) => ({ default: m.AdminCategories })))
@@ -66,6 +67,7 @@ export default function AdminApp() {
             <Route path="security" element={<AdminSecurity />} />
             <Route path="blocked-phones" element={<AdminBlockedPhones />} />
             <Route path="customers" element={<AdminCustomers />} />
+            <Route path="reviews" element={<AdminReviews />} />
             <Route path="*" element={<AdminNotFound />} />
           </Route>
         </Route>

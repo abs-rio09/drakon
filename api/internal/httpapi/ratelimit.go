@@ -34,6 +34,7 @@ func interestLimit(s settings.Settings) (int, int) {
 }
 func signinLimit(s settings.Settings) (int, int) { return s.RateSigninTries, s.RateSigninMinutes }
 func reportLimit(s settings.Settings) (int, int) { return s.RateReportTries, s.RateReportMinutes }
+func reviewLimit(s settings.Settings) (int, int) { return s.RateReviewTries, s.RateReviewMinutes }
 func errorLimit(s settings.Settings) (int, int)  { return s.RateErrorTries, s.RateErrorMinutes }
 
 // limited counts the request for this visitor's IP before h runs. Over the

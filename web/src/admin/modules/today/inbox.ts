@@ -48,6 +48,16 @@ export function inboxItems(t: Today, now = Date.now()): InboxItem[] {
       to: '#low-h',
     })
   }
+  const reviews = t.reviewsWaiting ?? 0
+  if (reviews > 0) {
+    items.push({
+      key: 'reviews',
+      hot: true,
+      title: `${countOf(reviews, 'review')} to approve`,
+      detail: 'Visitors see a comment only after you make it public.',
+      to: '/admin/reviews',
+    })
+  }
   const toShip = t.numbers.counts.CONFIRMED
   if (toShip > 0) {
     items.push({

@@ -49,6 +49,8 @@ var Rules = []Rule{
 	{Key: "rate_report_minutes", Label: "“Something wrong?”: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
 	{Key: "rate_error_tries", Label: "Browser error reports per IP address", Kind: "int", Min: 1, Max: 1000, Unit: "tries"},
 	{Key: "rate_error_minutes", Label: "Browser error reports: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
+	{Key: "rate_review_tries", Label: "Comments and reviews per IP address", Kind: "int", Min: 1, Max: 100, Unit: "tries"},
+	{Key: "rate_review_minutes", Label: "Comments and reviews: window", Kind: "int", Min: 1, Max: 1440, Unit: "minutes"},
 	{Key: "agent_enabled", Label: "AI Advisor answers questions", Kind: "bool"},
 	{Key: "agent_model", Label: "AI Advisor model (everyday)", Kind: "text"},
 	{Key: "agent_deep_model", Label: "AI Advisor model (Think deeper)", Kind: "text"},

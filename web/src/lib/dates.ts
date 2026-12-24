@@ -12,3 +12,10 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
 export function formatDateTime(iso: string): string {
   return dateTime.format(new Date(iso))
 }
+
+const dateOnly = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' })
+
+// "16 Oct 2026"
+export function formatDate(iso: string): string {
+  return dateOnly.format(new Date(iso))
+}

@@ -7,6 +7,7 @@ import { ProductGrid } from '../components/product/ProductCard'
 import { productPhotoName } from '../components/product/photoName'
 import { TurningCard } from '../components/product/TurningCard'
 import { ProductPhoto } from '../components/product/ProductPhoto'
+import { ReviewSection } from '../components/review/ReviewSection'
 import { PageMeta } from '../components/ui/PageMeta'
 import { container, tapArea } from '../components/ui/styles'
 import { metaLine } from '../lib/catalog'
@@ -145,6 +146,8 @@ export function ComingSoonProduct({ product, related }: { product: Product; rela
           </div>
         </section>
       )}
+
+      <ReviewSection product={product} />
 
       {related.length > 0 && (
         <section aria-labelledby="related-title" className="border-t border-line">

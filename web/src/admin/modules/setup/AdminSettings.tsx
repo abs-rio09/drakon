@@ -43,6 +43,8 @@ const groups: { title: string; keys: string[]; note?: string }[] = [
       'rate_report_minutes',
       'rate_error_tries',
       'rate_error_minutes',
+      'rate_review_tries',
+      'rate_review_minutes',
     ],
   },
   { title: 'AI Advisor', keys: ['agent_enabled', 'agent_daily_runs', 'agent_brief_hour', 'agent_model', 'agent_deep_model'], note: 'advisor' },

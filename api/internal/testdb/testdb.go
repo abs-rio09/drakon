@@ -40,7 +40,7 @@ var appTables = []string{
 	"order_status_history", "order_items", "orders",
 	"product_variants", "product_images", "product_details", "products", "categories",
 	"area_suggestions", "delivery_areas", "delivery_zones", "settings",
-	"daily_stats", "site_errors", "customer_reports", "agent_runs", "agent_suggestions",
+	"daily_stats", "site_errors", "customer_reports", "product_reviews", "agent_runs", "agent_suggestions",
 }
 
 // tables whose starting rows come from the migrations. Setup copies them

@@ -13,6 +13,8 @@ import type {
   CustomerReport,
   Problems,
   ReportStatus,
+  ReviewList,
+  ReviewStatus,
   Admin,
   AdminCategory,
   AdminDelivery,
@@ -153,6 +155,12 @@ export const recordReturn = (number: string, body: ReturnInput) =>
 
 export const saveOrderNote = (number: string, note: string) =>
   adminFetch<AdminOrderAnswer>(`/orders/${encodeURIComponent(number)}/note`, { method: 'PUT', body: { note } })
+
+// ---------- Comments and reviews ----------
+
+export const getReviews = (status: ReviewStatus) => adminFetch<ReviewList>(`/reviews?status=${status}`)
+export const setReviewStatus = (id: number, status: 'PUBLISHED' | 'HIDDEN') =>
+  adminFetch<{ ok: true }>(`/reviews/${id}`, { method: 'PUT', body: { status } })
 
 // ---------- Blocked phones ----------
 

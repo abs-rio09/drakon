@@ -872,6 +872,17 @@ type ProductInterest struct {
 	CustomerID *int64
 }
 
+type ProductReview struct {
+	ID        int64
+	ProductID int64
+	Name      string
+	Rating    *int32
+	Message   string
+	Status    string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type ProductVariant struct {
 	ID         int64
 	ProductID  int64

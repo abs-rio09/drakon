@@ -40,6 +40,7 @@ export type Today = {
   comingSoon: number
   lowStock: LowStock
   milestones?: Milestone[] // last 14 days, newest first (optional: the web can deploy before the API)
+  reviewsWaiting?: number // comments and reviews to approve (optional: same reason)
 }
 
 // GET /api/admin/products/low-stock
@@ -478,6 +479,20 @@ export type CustomerReport = {
   createdAt: string
   updatedAt: string
 }
+// GET /api/admin/reviews: comments and reviews from product pages.
+export type ReviewStatus = 'PENDING' | 'PUBLISHED' | 'HIDDEN'
+export type AdminReview = {
+  id: number
+  name: string
+  rating: number | null
+  message: string
+  status: ReviewStatus
+  createdAt: string
+  productName: string
+  productSlug: string
+}
+export type ReviewList = { reviews: AdminReview[]; counts: Record<ReviewStatus, number> }
+
 export type SiteError = {
   source: 'web' | 'api'
   place: string
