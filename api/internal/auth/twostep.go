@@ -44,8 +44,10 @@ func checkCode(ctx context.Context, q *db.Queries, adminID int64, secret []byte,
 	if s, ok := totp.Check(secret, code, now, lastStep); ok {
 		return s, false, nil
 	}
-	if len(totp.CleanCode(code)) == totp.Digits {
-		return 0, false, ErrWrongCode // a 6-digit number is never a backup code
+	// A 6-character code is never a backup code (those have 10). Count the
+	// letters too: a backup code can have exactly 6 digits among its 10.
+	if len(totp.NormalizeBackup(code)) == totp.Digits {
+		return 0, false, ErrWrongCode
 	}
 	n, err := q.UseBackupCode(ctx, db.UseBackupCodeParams{AdminID: adminID, CodeHash: totp.HashBackup(code), At: &now})
 	if err != nil {

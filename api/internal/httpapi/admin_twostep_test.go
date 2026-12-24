@@ -132,6 +132,35 @@ func TestTwoStepLogin(t *testing.T) {
 	}
 }
 
+// A backup code with exactly 6 digits was once taken for an app code and
+// refused. Codes are random, so this test uses fixed ones.
+func TestBackupCodeWithSixDigits(t *testing.T) {
+	s := newTestServer(t, false)
+	clock := useClock(s, adminStart)
+	allowManyLogins(t)
+	turnOnTwoStep(t, loginOwner(t, s), clock)
+	const forLogin, forOff = "k7m2p-94x35", "234ab-c567d"
+	for _, code := range []string{forLogin, forOff} {
+		if n := len(totp.CleanCode(code)); n != totp.Digits {
+			t.Fatalf("%s has %d digits, the test needs %d", code, n, totp.Digits)
+		}
+		exec(t, "INSERT INTO admin_backup_codes (admin_id, code_hash, created_at) SELECT id, $1, $2 FROM admins", totp.HashBackup(code), clock.Now())
+	}
+
+	c := loginStepOne(t, s)
+	if status, body := c.do("POST", "/api/admin/login/code", map[string]any{"code": forLogin}); status != 200 {
+		t.Fatalf("login with a backup code: %d %v", status, body)
+	}
+	// It still works only once.
+	if status, _ := loginStepOne(t, s).do("POST", "/api/admin/login/code", map[string]any{"code": forLogin}); status != 422 {
+		t.Fatalf("a used backup code worked again: %d", status)
+	}
+	// Turning 2-step login off takes a backup code too.
+	if status, body := c.do("POST", "/api/admin/two-step/disable", map[string]any{"code": forOff}); status != 200 {
+		t.Fatalf("off with a backup code: %d %v", status, body)
+	}
+}
+
 func TestTwoStepWrongCodesLockLikePasswords(t *testing.T) {
 	s := newTestServer(t, false)
 	clock := useClock(s, adminStart)
