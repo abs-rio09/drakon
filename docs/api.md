@@ -92,6 +92,8 @@ A **Product** looks like this:
   "soldOutAt": null, "successorSlug": null
 }
 ```
+
+A `COMING_SOON` product answers `pricePaisa: 0`: its planned price is only the owner's guess and shows in the admin alone.
 `purchaseLimit: null` means "use `defaultPurchaseLimit` from the settings".
 
 ### `GET /api/products/featured`
