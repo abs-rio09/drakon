@@ -1,4 +1,4 @@
-// Slow motion for the page itself (the styles are in src/slow.css).
+// Soft motion for the page itself (the styles are in src/slow.css).
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -33,10 +33,10 @@ export function reveal(el: HTMLElement | null) {
   }
 }
 
-const glideMs = 2600
+const glideMs = 1200
 let stopGlide: (() => void) | undefined
 
-// Travels to a place on the page in slow motion. The visitor always wins: a
+// Travels to a place on the page in one smooth move. The visitor always wins: a
 // wheel, a touch or a key ends it.
 export function glideTo(top: number) {
   stopGlide?.()

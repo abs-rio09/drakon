@@ -6,12 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Browser bar colour. HTML can't read CSS variables; keep equal to --color-surface in src/index.css -->
     <meta name="theme-color" content="#0a0f1b" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400..700&family=Outfit:wght@400..700&display=swap"
-    />
+    <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Home page only: ask for the first picture now, not after the scripts have run -->
+    <script>
+      if (location.pathname === '/') {
+        const first = document.createElement('link')
+        first.rel = 'preload'
+        first.as = 'image'
+        first.fetchPriority = 'high'
+        first.href = '/dream/world-gate-' + (matchMedia('(max-aspect-ratio: 9/10)').matches ? 'tall' : 'wide') + '.webp'
+        document.head.append(first)
+      }
+    </script>
     <meta
       name="description"
       content="Limited playcards, sports toys, tech toys and clothes. Each run is made once and never restocked. Cash on Delivery across Bangladesh."
