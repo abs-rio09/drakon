@@ -1,0 +1,159 @@
+/*
+  Slow motion on the shop pages (.claude/skills/drakon-motion, "Slow motion").
+  Only transform, translate and opacity move, so a phone can do it cheaply.
+  Not in a @layer, like depth.css.
+*/
+:root {
+  --slow-reveal: 1200ms;
+  --ease-slow: cubic-bezier(0.16, 0.84, 0.3, 1);
+}
+
+/* Things that come up out of the depth when they are scrolled into view
+   (lib/slow.ts, reveal). --turn-in: their place in the row. */
+[data-reveal] {
+  transition:
+    opacity var(--slow-reveal) var(--ease-slow),
+    transform var(--slow-reveal) var(--ease-slow);
+  transition-delay: calc(var(--turn-in, 0) * 120ms);
+}
+[data-reveal='wait'] {
+  opacity: 0;
+  transform: perspective(900px) translate3d(0, 64px, -90px) rotateX(16deg);
+}
+
+/* Product photos hang in the air. translate, so the lean (transform) stays free. */
+@keyframes slow-float {
+  from {
+    translate: 0 3px;
+  }
+  to {
+    translate: 0 -7px;
+  }
+}
+[data-depth='full'] .slow-float {
+  animation: slow-float 4.5s ease-in-out infinite alternate;
+}
+[data-depth='full'] li:nth-child(2n) .slow-float {
+  animation-duration: 5.6s;
+  animation-delay: -2s;
+}
+[data-depth='full'] li:nth-child(3n) .slow-float {
+  animation-duration: 5.1s;
+  animation-delay: -3.4s;
+}
+
+/* Headlines, word by word */
+.slow-words {
+  perspective: 700px;
+}
+.slow-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 0.55em, -60px) rotateX(-65deg);
+  transform-origin: 50% 100%;
+  transition: opacity 300ms linear;
+}
+.slow-words[data-on] .slow-word {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 1100ms var(--ease-slow),
+    transform 1300ms var(--ease-slow);
+}
+/* The first time on the page there is nothing to transition from */
+@starting-style {
+  .slow-words[data-on] .slow-word {
+    opacity: 0;
+    transform: translate3d(0, 0.55em, -60px) rotateX(-65deg);
+  }
+}
+
+/* The air behind the page */
+.slow-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.slow-sky > b {
+  position: absolute;
+  width: 90vmax;
+  height: 90vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(70 96 168 / 0.26), transparent);
+  top: -30vmax;
+  left: -25vmax;
+  animation: sky-one 31s ease-in-out infinite alternate;
+}
+.slow-sky > b + b {
+  background: radial-gradient(closest-side, rgb(118 62 142 / 0.22), transparent);
+  top: auto;
+  left: auto;
+  right: -30vmax;
+  bottom: -40vmax;
+  animation: sky-two 39s ease-in-out infinite alternate;
+}
+.slow-sky > i {
+  position: absolute;
+  bottom: -2vh;
+  border-radius: 50%;
+  background: var(--color-ink-strong);
+  opacity: 0;
+  animation: sky-dust 30s linear infinite;
+}
+@keyframes sky-one {
+  to {
+    transform: translate3d(38vw, 26vh, 0) scale(1.25);
+  }
+}
+@keyframes sky-two {
+  to {
+    transform: translate3d(-34vw, -24vh, 0) scale(1.2);
+  }
+}
+@keyframes sky-dust {
+  15%,
+  70% {
+    opacity: 0.4;
+  }
+  50% {
+    translate: 3vw 0;
+  }
+  to {
+    transform: translate3d(0, -106vh, 0);
+  }
+}
+
+/* The dream world's pictures (light version): a slow push in while the video
+   of the world loads, or instead of it on a slow connection. */
+@keyframes slow-push {
+  from {
+    transform: scale(1.01) translate3d(-0.6%, 0, 0);
+  }
+  to {
+    transform: scale(1.11) translate3d(1.2%, -1%, 0);
+  }
+}
+.slow-push {
+  animation: slow-push 16s ease-in-out infinite alternate;
+}
+
+/* The first picture comes out of the dark instead of popping in */
+.slow-dawn {
+  animation: fade-in 1200ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slow-word {
+    opacity: 1;
+    transform: none;
+    transition: none !important;
+  }
+  .slow-push,
+  .slow-dawn,
+  [data-depth='full'] .slow-float,
+  .slow-sky > * {
+    animation: none !important;
+  }
+}

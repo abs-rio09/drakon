@@ -388,8 +388,9 @@ export function historical(clay: MeshStandardMaterial, narrow: boolean): Scenery
       lights[0].intensity = 34 * flicker
       lights[0].distance = 13
 
-      boat.position.y = 0.02 + Math.sin(time * 0.8) * 0.05
-      boat.rotation.z = Math.sin(time * 0.6) * 0.025
+      boat.position.y = 0.02 + Math.sin(time * 0.7) * 0.07
+      boat.rotation.z = Math.sin(time * 0.6) * 0.05
+      boat.rotation.x = Math.sin(time * 0.43) * 0.03
       lampWorld.copy(lampAt).applyMatrix4(boat.matrixWorld)
       lights[1].color.set('#ffb36e')
       lights[1].position.copy(lampWorld)

@@ -7,7 +7,7 @@ One night, walked by scrolling: the gate, then four worlds, one for each suit.
 | `Walk.tsx` | The words, buttons and pictures; loads the 3D after the page |
 | `worlds.ts` | The four worlds and their lines of text |
 | `walk.ts` | Scroll position to "place" (0 gate, 1 to 4 the worlds) |
-| `quality.ts` | Which version a device gets; lowers sharpness when slow |
+| `quality.ts` | Which version a device gets; lowers sharpness when slow, shows the videos when hopeless |
 | `nights.ts` | Night 1 to 30, Bangladesh time |
 | `progress.ts` | Embers found, kept in the browser only |
 | `scene/engine.ts` | Camera, cards, lights, drawing loop |
@@ -23,4 +23,5 @@ One night, walked by scrolling: the gate, then four worlds, one for each suit.
 
 - `card-*.webp`: 512 x 720, cut straight from our own product photos (`card-ace` is our own drawing).
 - `dragon.bin`: 6,500 points picked from the card back. Four signed bytes each: x, y, depth, brightness.
+- `world-*.webm`: ten-second loops of the same views for the light version (no sound, VP9, 960 x 600 and 480 x 960). `film()` in `scene/engine.ts` draws them frame by frame with the pointer going round once, so the last frame meets the first; ffmpeg blends the last 20 frames into the first 20. Take them again after changing a world.
 - `world-*.webp`: pictures of the scene for visitors without 3D. After changing a world, take them again: open the dev site, call `startNight()` with a canvas of 1600 x 1000 (wide) or 780 x 1560 (tall), then `still(place, 4)` at places 0, 1, 2, 3 and 4.1 (nights 1, 15 and 30 for the last), and save the canvas.
