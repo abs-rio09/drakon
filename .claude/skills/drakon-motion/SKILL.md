@@ -11,6 +11,8 @@ paths:
 
 Calm, fast, soft. Better animation, not more. If unsure, leave it still.
 
+These rules are for the page: text, buttons, sheets, lists. The 3D night on the home page has its own section below, "The dream world" (he approved it 2026-12-24).
+
 ## Tokens (web/src/index.css, `@theme`)
 | Use | Class | Value |
 |---|---|---|
@@ -20,7 +22,7 @@ Calm, fast, soft. Better animation, not more. If unsure, leave it still.
 | Entering | `ease-out-drakon` | `cubic-bezier(.2,.7,.2,1)` |
 | Leaving | `ease-in-drakon` | `cubic-bezier(.4,0,1,1)` |
 
-- Never over 500 ms. No bounce, no elastic, no springs, nothing that loops (no `animate-pulse`, no shimmer).
+- Never over 500 ms. No bounce, no elastic, no springs, nothing that loops (no `animate-pulse`, no shimmer). Only the 3D scene may loop.
 - Components use the classes above or `var(--duration-*)` / `var(--ease-*-drakon)` in CSS. Never `duration-300`, `ease-[cubic-bezier(...)]` or ms numbers in components.
 - Keyframe animations live in `@theme` as `--animate-*` and use the tokens.
 
@@ -28,7 +30,8 @@ Calm, fast, soft. Better animation, not more. If unsure, leave it still.
 - Only `transform` and `opacity` (plus `backdrop-filter`/`filter: blur` for the glass header). Colour and border fades are fine at `duration-fast`.
 - Never animate `width`, `height`, `top`, `left`, `margin`, `padding` or `grid-template-rows`: they relayout every frame and stutter.
 - Nothing may shift the layout: reserve space (fixed heights, aspect boxes, skeletons in the real shape).
-- Press: `active:scale-[.97]` with `transition-transform duration-fast` (already in `button()` in `components/ui/styles.ts`).
+- 3D buttons (`.btn-3d` in `web/src/depth.css`) also move their own short edge with `box-shadow`. That is the only shadow that may animate, and only on buttons.
+- Press: inside `[data-depth]` a button sinks into its edge; in the admin it is still `active:scale-[.97]` with `transition-transform duration-fast` (already in `button()` in `components/ui/styles.ts`).
 - Ember (`accent`) only for the logo and the one main action per screen. Motion never adds orange.
 
 ## Reduced motion (required for every animation)
@@ -50,8 +53,20 @@ Calm, fast, soft. Better animation, not more. If unsure, leave it still.
 ## Lists
 - Stagger only on the first load of a list (shop grid, archive): at most the first 6 items, `--stagger-step` (40 ms) apart, `animate-rise`. Use `useStagger(state.status)` from `components/ui/stagger.ts`; it already skips cached lists, filter changes and reduced motion. Never on scroll.
 
+## Depth: 3D buttons and tilting cards (`web/src/depth.css`, `web/src/lib/tilt.ts`)
+- `button()` always adds `btn-3d`, but the depth shows only inside `[data-depth="full"]` (tilt + press) or `[data-depth="press"]` (press only: checkout, cart, account, tracking). The admin has no `data-depth`, so it stays flat.
+- `data-tilt="<degrees>"` on an element makes it lean toward the pointer. One listener (`useTilt` in `RootLayout`) sets `--tilt-x`, `--tilt-y`, `--light-x`, `--light-y`; CSS does the rest. Never add a pointer listener per card.
+- Buttons tilt at most 6 degrees, cards 8. Text must stay readable and inside the tap area.
+
+## The dream world (`web/src/dream/`, home page only)
+- Slow, endless movement (water, rain, floating islands, the dragon) is allowed inside the canvas only. It must stop when the walk is off screen or the tab is hidden.
+- The scroll belongs to the visitor: the camera follows the page, the page never waits for the camera. Never cancel a wheel or touch event.
+- Three versions (`quality.ts`): `full` (live 3D), `light` (a picture of each world), `still` (reduced motion: pictures that only fade). Everything a visitor can read, tap or find must work in all three.
+- Each world has its own light inside the canvas. Page text and buttons stay bone, steel and ember.
+- Free everything in `dispose()` when the page closes. No shadow maps, no post-processing, at most 3 moving lights near the camera.
+
 ## Check before you commit
 1. `cd web && npm run build && npm run lint && npm test`.
 2. Playwright at 390 and 1440: accessibility snapshot, console has no errors, and nothing shifts (compare element boxes before/after).
 3. Emulate `prefers-reduced-motion: reduce` and check the change is a fade or instant.
-4. No new npm package. If something truly needs one (springs, gestures), stop and add it to `docs/open-questions.md` with the reason.
+4. No new npm package (`three` is allowed, only in `web/src/dream/scene/`, which is downloaded after the page shows). If something truly needs one (springs, gestures), stop and add it to `docs/open-questions.md` with the reason.

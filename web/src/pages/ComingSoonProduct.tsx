@@ -5,12 +5,18 @@ import { ShareButtons } from '../components/interest/ShareButtons'
 import { ComingSoonBadge } from '../components/product/Badge'
 import { ProductGrid } from '../components/product/ProductCard'
 import { productPhotoName } from '../components/product/photoName'
+import { TurningCard } from '../components/product/TurningCard'
 import { ProductPhoto } from '../components/product/ProductPhoto'
 import { PageMeta } from '../components/ui/PageMeta'
 import { container, tapArea } from '../components/ui/styles'
 import { metaLine } from '../lib/catalog'
 import { shortDescription } from '../lib/text'
 import type { Product } from '../lib/types'
+
+// Pieces with a card to turn over by hand, above the photos.
+const turningCards: Record<string, { front: string; back: string; name: string }> = {
+  'dragon-flame-playcard-deck': { front: '/dream/card-king.webp', back: '/dream/card-back.webp', name: 'the king of spades' },
+}
 
 // /product/:slug for a COMING_SOON demo: the photos, the story and the
 // "I'm interested" heart in place of Add to cart. No price and no count
@@ -19,6 +25,7 @@ import type { Product } from '../lib/types'
 export function ComingSoonProduct({ product, related }: { product: Product; related: Product[] }) {
   const [imageIndex, setImageIndex] = useState(0)
   const image = product.images[imageIndex] ?? product.images[0]
+  const turning = turningCards[product.slug]
 
   return (
     <>
@@ -46,6 +53,7 @@ export function ComingSoonProduct({ product, related }: { product: Product; rela
 
       <section className={container + ' grid items-start gap-10 pb-20 sm:pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20'}>
         <div className="flex flex-col gap-3">
+          {turning && <TurningCard {...turning} />}
           <div className="relative">
             {image ? (
               <ProductPhoto

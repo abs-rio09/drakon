@@ -12,7 +12,7 @@ The product tile in every grid. There is no box: a 1:1 photo with `radius-2xl` c
   - the price is struck through in `ink-subtle`
   - the fact reads "Sold out"
   - there is no add button
-- **Hover:** the photo zooms to 1.03 over 700ms. The card never lifts and gains no border.
+- **Hover:** the photo leans up to 8 degrees toward the pointer and its shadow moves the other way (`data-tilt`, `web/src/depth.css`). It gains no border.
 - **Empty image:** `dk-card__well` shows a `caption` on `field` until the photo loads.
 
 What you provide: a square photo shot to the Photography rules, with alt text; the name (one line); the category and the limited flag; the price already formatted by the server (`৳1,250`); the stock state; a link to the product page around the photo and name.

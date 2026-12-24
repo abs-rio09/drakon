@@ -9,7 +9,7 @@ import { ScrollManager } from './ScrollManager'
 // so nothing pulls the buyer away from finishing the order.
 export function CheckoutLayout() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div data-depth="press" className="flex min-h-screen flex-col">
       <ScrollManager />
       <a
         href="#main"
