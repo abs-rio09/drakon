@@ -11,7 +11,7 @@ paths:
 
 Calm, fast, soft. Better animation, not more. If unsure, leave it still.
 
-These rules are for the page: text, buttons, sheets, lists. Two exceptions have their own section: "Slow motion" (he asked for it 2026-12-24: the site must never look flat) and the dream world. The 3D night on the home page has its own section below, "The dream world" (he approved it 2026-12-24).
+These rules are for the page: text, buttons, sheets, lists. Two exceptions have their own section: "Soft motion" (he asked for it 2026-12-24: the site must never look flat) and the dream world. The 3D night on the home page has its own section below, "The dream world" (he approved it 2026-12-24).
 
 ## Tokens (web/src/index.css, `@theme`)
 | Use | Class | Value |
@@ -22,7 +22,7 @@ These rules are for the page: text, buttons, sheets, lists. Two exceptions have 
 | Entering | `ease-out-drakon` | `cubic-bezier(.2,.7,.2,1)` |
 | Leaving | `ease-in-drakon` | `cubic-bezier(.4,0,1,1)` |
 
-- Never over 500 ms, except the classes of "Slow motion". No bounce, no elastic, no springs, nothing that loops (no `animate-pulse`, no shimmer). Only the 3D scene and `slow.css` may loop.
+- Never over 500 ms, except the classes of "Soft motion". No bounce, no elastic, no springs, nothing that loops (no `animate-pulse`, no shimmer). Only the 3D scene and `slow.css` may loop.
 - Components use the classes above or `var(--duration-*)` / `var(--ease-*-drakon)` in CSS. Never `duration-300`, `ease-[cubic-bezier(...)]` or ms numbers in components.
 - Keyframe animations live in `@theme` as `--animate-*` and use the tokens.
 
@@ -58,13 +58,14 @@ These rules are for the page: text, buttons, sheets, lists. Two exceptions have 
 - `data-tilt="<degrees>"` on an element makes it lean toward the pointer. One listener (`useTilt` in `RootLayout`) sets `--tilt-x`, `--tilt-y`, `--light-x`, `--light-y`; CSS does the rest. Never add a pointer listener per card.
 - Buttons tilt at most 6 degrees, cards 8. Text must stay readable and inside the tap area.
 
-## Slow motion (`web/src/slow.css`, `web/src/lib/slow.ts`)
-Only on shop pages (`data-depth="full"`), never in checkout, cart, account, tracking or admin. Always slow and soft: about 1.2 s with `--ease-slow`, or a loop of 4 s and longer.
+## Soft motion (`web/src/slow.css`, `web/src/lib/slow.ts`)
+Only on shop pages (`data-depth="full"`), never in checkout, cart, account, tracking or admin. He found 1.2 s too slow (2026-12-24: "first, smooth, elegant, interactive"). So: anything that answers the visitor or shows content takes at most about 0.7 s with `--ease-slow`; only decoration that never makes anyone wait may be a slow loop (4 s and longer).
 - `<li ref={reveal} style={{ '--turn-in': i }}>`: comes up out of the depth, once, when it is scrolled into view. For section headers, cards and tiles; not for text a visitor waits for.
 - `<SlowWords text="..." />`: a headline that turns up word by word. Headlines only.
 - `slow-float`: product photos hang in the air (a few pixels). The heart and the text under them stay still, so they are easy to tap.
+- `Showcase` (`components/home/`): the ring of Coming soon photos on the front page. The script writes to the slides directly and its loop stops when nothing moves. From three products on it shows one photo each; before that, several photos of each.
 - `SlowSky`: two soft lights and dust behind the page. No orange in it.
-- `glideTo(top)`: slow travel after a tap. A wheel, touch or key must always end it.
+- `glideTo(top)`: smooth travel (1.2 s) after a tap. A wheel, touch or key must always end it.
 
 ## The dream world (`web/src/dream/`, home page only)
 - Slow, endless movement (water, rain, floating islands, the dragon) is allowed inside the canvas only. It must stop when the walk is off screen or the tab is hidden.

@@ -1,4 +1,6 @@
 import { Link } from 'react-router'
+import { Showcase } from '../components/home/Showcase'
+import { slidesOf } from '../components/home/showcaseMath'
 import { ProductGrid } from '../components/product/ProductCard'
 import { Loaded, ProductGridSkeleton } from '../components/ui/LoadState'
 import { PageMeta } from '../components/ui/PageMeta'
@@ -51,7 +53,7 @@ export function ComingSoonSection({ className }: { className: string }) {
   if (state.status === 'ready' && products.length === 0) return null
   return (
     <section id="coming-soon" aria-labelledby="soon-title" className={className + ' scroll-mt-18'}>
-      <div className={container + ' flex flex-col gap-14'}>
+      <div className={container + ' flex flex-col gap-8 overflow-x-clip'}>
         <SectionHeader
           id="soon-title"
           title="Coming soon"
@@ -63,7 +65,7 @@ export function ComingSoonSection({ className }: { className: string }) {
           }
         />
         <Loaded state={state} loading={<ProductGridSkeleton />}>
-          {(items) => <ProductGrid products={items.slice(0, 8)} />}
+          {(items) => (slidesOf(items).length >= 3 ? <Showcase products={items} /> : <ProductGrid products={items.slice(0, 8)} />)}
         </Loaded>
       </div>
     </section>

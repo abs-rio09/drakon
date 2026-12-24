@@ -1,10 +1,10 @@
 /*
-  Slow motion on the shop pages (.claude/skills/drakon-motion, "Slow motion").
+  Soft motion on the shop pages (.claude/skills/drakon-motion, "Slow motion").
   Only transform, translate and opacity move, so a phone can do it cheaply.
   Not in a @layer, like depth.css.
 */
 :root {
-  --slow-reveal: 1200ms;
+  --slow-reveal: 650ms;
   --ease-slow: cubic-bezier(0.16, 0.84, 0.3, 1);
 }
 
@@ -14,11 +14,11 @@
   transition:
     opacity var(--slow-reveal) var(--ease-slow),
     transform var(--slow-reveal) var(--ease-slow);
-  transition-delay: calc(var(--turn-in, 0) * 120ms);
+  transition-delay: calc(var(--turn-in, 0) * 60ms);
 }
 [data-reveal='wait'] {
   opacity: 0;
-  transform: perspective(900px) translate3d(0, 64px, -90px) rotateX(16deg);
+  transform: perspective(900px) translate3d(0, 44px, -70px) rotateX(12deg);
 }
 
 /* Product photos hang in the air. translate, so the lean (transform) stays free. */
@@ -51,14 +51,14 @@
   opacity: 0;
   transform: translate3d(0, 0.55em, -60px) rotateX(-65deg);
   transform-origin: 50% 100%;
-  transition: opacity 300ms linear;
+  transition: opacity 200ms linear;
 }
 .slow-words[data-on] .slow-word {
   opacity: 1;
   transform: none;
   transition:
-    opacity 1100ms var(--ease-slow),
-    transform 1300ms var(--ease-slow);
+    opacity 500ms var(--ease-slow),
+    transform 700ms var(--ease-slow);
 }
 /* The first time on the page there is nothing to transition from */
 @starting-style {
@@ -141,7 +141,7 @@
 
 /* The first picture comes out of the dark instead of popping in */
 .slow-dawn {
-  animation: fade-in 1200ms ease-out both;
+  animation: fade-in 500ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -156,4 +156,43 @@
   .slow-sky > * {
     animation: none !important;
   }
+}
+
+/* The ring of Coming soon photos (components/home/Showcase.tsx). The slides
+   lie on each other; the script moves them apart. */
+.showcase {
+  --slide: min(68vw, 38svh, 460px); /* photo, name and heart fit on one screen */
+  height: calc(var(--slide) * 1.16);
+  perspective: 1200px;
+}
+.showcase-slide {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--slide);
+  margin-left: calc(var(--slide) / -2);
+  will-change: transform;
+}
+@media (min-width: 640px) {
+  .showcase-slide {
+    -webkit-box-reflect: below 10px linear-gradient(transparent 82%, rgb(0 0 0 / 0.28));
+  }
+}
+.showcase-slide img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-3xl);
+  background: var(--color-field);
+}
+/* Slides further away stand in the dark */
+.showcase-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-3xl);
+  background: var(--color-surface);
+  opacity: var(--shade, 0);
+  pointer-events: none;
 }

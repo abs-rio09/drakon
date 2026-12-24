@@ -439,7 +439,7 @@ export async function startNight(options: Options): Promise<Night> {
     const dt = Math.min(0.05, ms / 1000)
     // The camera glides after the scroll; a big jump (a link) goes at once
     const before = place
-    place = Math.abs(target - place) > 1.6 ? target : ease(place, target, 3.2, dt)
+    place = Math.abs(target - place) > 1.6 ? target : ease(place, target, 7, dt)
     if (dt > 0) hurry = ease(hurry, Math.max(-1, Math.min(1, (place - before) / dt)), 3, dt)
     // Nobody points (a phone in the hand): the flame and the drone wander
     if (!holding && time - pointedAtTime > 3.5) {
