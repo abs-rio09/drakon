@@ -9,6 +9,8 @@ import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, textLink } from '../components/ui/styles'
 import { ApiError, getCategories, getComingSoon, getProducts, getShopFirstPage, shopKey, shopPageSize } from '../lib/api'
 import type { Product } from '../lib/types'
+import { shopOpen } from '../lib/launch'
+import { countOf } from '../lib/text'
 import { wordsFromSlug } from '../lib/search'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
@@ -25,6 +27,8 @@ export default function Shop() {
   // collection is (he decided 2026-12-14). Same cache as the home page.
   const soon = useApi('coming-soon', getComingSoon)
   const soonHere = (soon.data ?? []).filter((p) => !categorySlug || p.categorySlug === categorySlug)
+
+  const others = (soon.data ?? []).filter((p) => p.categorySlug !== categorySlug).slice(0, 4)
 
   const item = useStagger(products.status)
   const categories = cats.data ?? []
@@ -47,7 +51,9 @@ export default function Shop() {
       />
       <PageIntro title={title || 'Collection'}>
         <p>
-          {category
+          {!shopOpen
+            ? 'Nothing is on sale yet. Tap the heart on the pieces you want us to make.'
+            : category
             ? `Every piece in ${category.name}: coming soon and on sale now.`
             : 'Everything coming soon and on sale now. Limited runs never come back once they sell out.'}
         </p>
@@ -98,20 +104,36 @@ export default function Shop() {
           items.length === 0 && soonHere.length > 0 ? null : (
           <>
             {soonHere.length > 0 && <h2 className="text-heading-3 text-ink-strong">On sale now</h2>}
-            <p className="text-caption text-ink-subtle tabular-nums" aria-live="polite">
-              {total === 1 ? '1 piece' : `${total} pieces`}
-            </p>
+            {total > 0 && (
+              <p className="text-caption text-ink-subtle tabular-nums" aria-live="polite">
+                {countOf(total, 'piece')}
+              </p>
+            )}
 
             {soonHere.length === 0 && <h2 className="sr-only">Products</h2>}
             {items.length > 0 ? (
               // key: another collection starts again from its first page
               <MoreProducts key={categorySlug ?? 'all'} first={items} total={total} category={categorySlug} item={item} />
             ) : (
-              <div className="flex flex-col items-center gap-4 py-16 text-center">
-                <p className="text-body-lg text-ink-muted">Nothing in this collection is on sale right now.</p>
-                <Link to="/sold-out" className={textLink + ' text-label text-ink-muted'}>
-                  See what sold out
-                </Link>
+              <div className="flex flex-col gap-12">
+                <div className="flex flex-col gap-4">
+                  <p className="text-body-lg text-ink">
+                    {shopOpen ? 'Nothing in this collection is on sale right now.' : 'The first piece of this collection is still on the drawing board.'}
+                  </p>
+                  {shopOpen && (
+                    <Link to="/sold-out" className={textLink + ' self-start text-label text-ink-muted'}>
+                      See what sold out
+                    </Link>
+                  )}
+                </div>
+                {others.length > 0 && (
+                  <section aria-labelledby="others-title" className="flex flex-col gap-6">
+                    <h2 id="others-title" className="text-heading-3 text-ink-strong">
+                      Coming soon in other collections
+                    </h2>
+                    <ProductGrid products={others} />
+                  </section>
+                )}
               </div>
             )}
           </>

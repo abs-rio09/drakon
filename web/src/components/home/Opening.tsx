@@ -62,11 +62,11 @@ export function Opening({ fallback }: { fallback: ReactNode }) {
 // The ring's place while the pieces load, exactly as tall as the ring.
 function ShowcaseSkeleton() {
   return (
-    <div role="status" aria-label="Loading the pieces" className="flex w-full flex-col items-center gap-5">
+    <div role="status" aria-label="Loading the pieces" className="flex w-full flex-col items-center gap-5 sm:gap-6">
       <div aria-hidden="true" className="showcase w-full">
         <span className="mx-auto block aspect-square w-(--slide) rounded-3xl bg-field" />
       </div>
-      <div aria-hidden="true" className="flex h-28 flex-col items-center gap-3">
+      <div aria-hidden="true" className="flex h-34 flex-col items-center gap-3 pt-3">
         <span className="h-4 w-48 rounded bg-field" />
         <span className="h-3 w-32 rounded bg-field" />
       </div>

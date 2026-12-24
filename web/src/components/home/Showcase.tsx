@@ -4,6 +4,7 @@ import { getProduct } from '../../lib/api'
 import { metaLine } from '../../lib/catalog'
 import type { Product } from '../../lib/types'
 import { prefetchApi } from '../../lib/useApi'
+import { ProductName } from '../product/ProductName'
 import { ArrowLeftIcon } from '../icons'
 import { InterestButton } from '../interest/InterestButton'
 import { button } from '../ui/styles'
@@ -29,6 +30,9 @@ export function Showcase({ products }: { products: Product[] }) {
   const drag = useRef<{ x: number; from: number; width: number; lastX: number; lastTime: number; speed: number; moved: boolean } | null>(null)
   const wasDragged = useRef(false)
   const [middle, setMiddle] = useState(0)
+  // The photo in the middle comes first; the others show their small version
+  // until it is there, so on a slow phone they do not hold it up.
+  const [firstThere, setFirstThere] = useState(false)
 
   const place = useCallback(() => {
     items.current.forEach((el, i) => {
@@ -162,9 +166,11 @@ export function Showcase({ products }: { products: Product[] }) {
           >
             <span data-tilt={i === middle ? '9' : undefined} className={'block ' + (i === middle ? 'tilt-card relative isolate' : '')}>
               <img
-                src={s.photo.src}
-                srcSet={s.photo.thumb && s.photo.thumb !== s.photo.src ? `${s.photo.thumb} 240w, ${s.photo.src} 1000w` : undefined}
-                sizes="(min-width: 640px) 460px, 68vw"
+                src={i === 0 || firstThere ? s.photo.src : s.photo.thumb || s.photo.src}
+                // The small version is behind it, so a slow photo is never a hole
+                style={s.photo.thumb ? { backgroundImage: `url("${s.photo.thumb}")`, backgroundSize: 'cover' } : undefined}
+                onLoad={i === 0 ? () => setFirstThere(true) : undefined}
+                onError={i === 0 ? () => setFirstThere(true) : undefined}
                 alt=""
                 width={1000}
                 height={1000}
@@ -191,7 +197,7 @@ export function Showcase({ products }: { products: Product[] }) {
                 onFocus={warm}
                 className="underline-offset-4 hover:underline"
               >
-                {product.name}
+                <ProductName>{product.name}</ProductName>
               </Link>
             </h3>
             <p className="text-caption text-ink-muted tabular-nums">

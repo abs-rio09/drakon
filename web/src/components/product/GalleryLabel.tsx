@@ -27,6 +27,7 @@ export function GalleryLabel({ name, meta, price, fact, soldOut = false, as: Nam
         {name}
       </Name>
       <span className={'text-caption ' + (soldOut ? 'text-ink-subtle' : 'text-ink-muted')}>{meta}</span>
+      {(price || fact) && (
       <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line pt-2">
         <span
           className={
@@ -38,6 +39,7 @@ export function GalleryLabel({ name, meta, price, fact, soldOut = false, as: Nam
         </span>
         <span className="text-caption whitespace-nowrap text-ink-muted tabular-nums sm:text-figure">{fact}</span>
       </div>
+      )}
     </div>
   )
 }

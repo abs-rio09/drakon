@@ -5,9 +5,10 @@ import { Loaded, ProductGridSkeleton } from '../components/ui/LoadState'
 import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { container, inlineLink } from '../components/ui/styles'
-import { getProducts } from '../lib/api'
+import { getComingSoon, getProducts } from '../lib/api'
 import type { ProductPage } from '../lib/api'
-import { searchPageSize, searchSummary } from '../lib/search'
+import { browse, shopOpen } from '../lib/launch'
+import { matchesSearch, searchPageSize, searchSummary } from '../lib/search'
 import { useApi } from '../lib/useApi'
 
 const noResults: Promise<ProductPage> = Promise.resolve({ products: [], total: 0, limit: 0, offset: 0 })
@@ -18,6 +19,9 @@ export default function Search() {
   const [params, setParams] = useSearchParams()
   const query = (params.get('q') ?? '').trim().slice(0, 100)
   const search = useApi(`search:${query}`, () => (query === '' ? noResults : getProducts({ q: query, limit: searchPageSize })))
+
+  const soon = useApi('coming-soon', getComingSoon)
+  const soonFound = (soon.data ?? []).filter((p) => matchesSearch(p, query))
 
   function onSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -42,7 +46,7 @@ export default function Search() {
             type="search"
             defaultValue={query}
             key={query}
-            placeholder="Search by name, for example hoodie"
+            placeholder="Search by name, for example dragon"
             className="h-12 w-full rounded-xl border border-line-strong bg-field pr-4 pl-12 text-body text-ink placeholder:text-ink-subtle hover:border-ink-subtle"
           />
         </div>
@@ -55,8 +59,12 @@ export default function Search() {
       </form>
 
       {query !== '' && (
-        <Loaded state={search} loading={<ProductGridSkeleton />}>
-          {({ products: results, total }) => (
+        // Wait for both lists; if the Coming soon one fails, show what is on sale
+        <Loaded state={soon.status === 'loading' && search.status === 'ready' ? { ...search, status: 'loading', data: undefined } : search} loading={<ProductGridSkeleton />}>
+          {({ products: onSale, total: totalOnSale }) => {
+            const results = [...soonFound, ...onSale]
+            const total = soonFound.length + totalOnSale
+            return (
             <>
               <div className="flex flex-col gap-2">
                 <p className="text-body text-ink-muted" aria-live="polite">
@@ -64,9 +72,9 @@ export default function Search() {
                 </p>
                 {total === 0 && (
                   <p className="text-body text-ink-muted">
-                    Search covers pieces on sale now. Try fewer or shorter words,{' '}
-                    <Link to="/shop" className={inlineLink}>
-                      browse everything on sale
+                    Try fewer or shorter words,{' '}
+                    <Link to={browse.href} className={inlineLink}>
+                      {shopOpen ? 'browse everything on sale' : 'see what is coming'}
                     </Link>
                     , or look in the{' '}
                     <Link to="/sold-out" className={inlineLink}>
@@ -85,7 +93,8 @@ export default function Search() {
                 </section>
               )}
             </>
-          )}
+            )
+          }}
         </Loaded>
       )}
     </div>

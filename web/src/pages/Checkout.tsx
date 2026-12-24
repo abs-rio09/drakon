@@ -1,3 +1,4 @@
+import { browse } from '../lib/launch'
 import { startTransition, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { CashIcon } from '../components/icons'
@@ -117,7 +118,7 @@ export default function Checkout() {
         <PageMeta title="Checkout: Drakon" noindex />
         <h1 className="text-heading-2 text-ink-strong">Your cart is empty</h1>
         <p className="max-w-text text-body text-ink-muted">Add something to your cart first, then come back here.</p>
-        <Link to="/shop" className={primaryButton}>
+        <Link to={browse.href} className={primaryButton}>
           Browse products
         </Link>
       </div>
