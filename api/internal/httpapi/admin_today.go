@@ -71,6 +71,17 @@ func (s *Server) handleAdminToday(w http.ResponseWriter, r *http.Request, _ auth
 		return err
 	}
 
+	reviewCounts, err := s.q.CountReviewsByStatus(ctx)
+	if err != nil {
+		return err
+	}
+	var reviewsWaiting int32
+	for _, c := range reviewCounts {
+		if c.Status == "PENDING" {
+			reviewsWaiting = c.Reviews
+		}
+	}
+
 	writeJSON(w, http.StatusOK, map[string]any{
 		"milestones":      milestones,
 		"numbers":         numbers,
@@ -79,6 +90,7 @@ func (s *Server) handleAdminToday(w http.ResponseWriter, r *http.Request, _ auth
 		"goalsReached":    goals,
 		"comingSoon":      len(race),
 		"lowStock":        low,
+		"reviewsWaiting":  reviewsWaiting,
 	})
 	return nil
 }

@@ -164,6 +164,19 @@ export type ReportForm = { topic: ReportTopic | ''; message: string; page?: stri
 // "Something wrong? Tell us" (POST /api/reports, rate limited per IP).
 export const sendReport = (form: ReportForm) => apiFetch<{ ok: true }>('/api/reports', { method: 'POST', body: form })
 
+// ---------- Comments and reviews ----------
+
+// rating null = a comment without stars. The list holds only what the owner
+// made public (newest first, at most 100); total and average count them all.
+export type Review = { id: number; name: string; rating: number | null; message: string; createdAt: string }
+export type ReviewPage = { reviews: Review[]; total: number; rated: number; average: number }
+
+export const getReviews = (slug: string) => apiFetch<ReviewPage>(`/api/products/${encodeURIComponent(slug)}/reviews`)
+
+// No account needed; saved as waiting until the owner approves it.
+export const addReview = (slug: string, form: { name: string; message: string; rating: number | null }) =>
+  apiFetch<{ ok: true }>(`/api/products/${encodeURIComponent(slug)}/reviews`, { method: 'POST', body: form })
+
 // ---------- Customer accounts (Sign in with Google) ----------
 
 export type Customer = { email: string; name: string }

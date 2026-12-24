@@ -44,6 +44,9 @@ type Settings struct {
 	RateReportMinutes int
 	RateErrorTries    int
 	RateErrorMinutes  int
+	// Comments and reviews (migration 00024).
+	RateReviewTries   int
+	RateReviewMinutes int
 	// The AI Advisor (migration 00020).
 	AgentEnabled   bool
 	AgentModel     string
@@ -102,6 +105,8 @@ func Load(ctx context.Context, q Querier) (Settings, error) {
 		{"rate_report_minutes", &s.RateReportMinutes},
 		{"rate_error_tries", &s.RateErrorTries},
 		{"rate_error_minutes", &s.RateErrorMinutes},
+		{"rate_review_tries", &s.RateReviewTries},
+		{"rate_review_minutes", &s.RateReviewMinutes},
 		{"agent_enabled", &s.AgentEnabled},
 		{"agent_model", &s.AgentModel},
 		{"agent_deep_model", &s.AgentDeepModel},

@@ -40,6 +40,7 @@ export const actionNames: Record<string, string> = {
   'POST /api/admin/delivery/suggestions': 'Added an area suggestion',
   'PUT /api/admin/delivery/suggestions/{id}': 'Edited an area suggestion',
   'PUT /api/admin/reports/{id}': 'Updated a customer report',
+  'PUT /api/admin/reviews/{id}': 'Showed or hid a review',
   'POST /api/admin/agent/ask': 'Asked the AI Advisor',
   'POST /api/admin/agent/brief': 'Asked for the AI brief',
   'PUT /api/admin/agent/suggestions/{id}': 'Answered an AI suggestion',
@@ -67,6 +68,7 @@ const tableNames: Record<string, string> = {
   delivery_areas: 'Delivery area',
   area_suggestions: 'Area suggestion',
   customer_reports: 'Customer report',
+  product_reviews: 'Review',
   agent_suggestions: 'AI suggestion',
 }
 

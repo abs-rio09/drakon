@@ -322,3 +322,15 @@ export function UserIcon(props: IconProps) {
     </Icon>
   )
 }
+
+// A star of a review. filled: this star was given.
+export function StarIcon({ filled = false, ...props }: IconProps & { filled?: boolean }) {
+  return (
+    <Icon {...props}>
+      <polygon
+        fill={filled ? 'currentColor' : 'none'}
+        points="12 2.5 14.94 8.46 21.51 9.41 16.76 14.05 17.88 20.59 12 17.5 6.12 20.59 7.24 14.05 2.49 9.41 9.06 8.46 12 2.5"
+      />
+    </Icon>
+  )
+}

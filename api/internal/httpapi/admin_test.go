@@ -360,6 +360,8 @@ func TestEveryAdminRouteNeedsASession(t *testing.T) {
 		{"POST", "/api/admin/blocked-phones"},
 		{"POST", "/api/admin/blocked-phones/unblock"},
 		{"GET", "/api/admin/customers"},
+		{"GET", "/api/admin/reviews"},
+		{"PUT", "/api/admin/reviews/1"},
 
 		{"GET", "/api/admin/products"},
 		{"POST", "/api/admin/products"},

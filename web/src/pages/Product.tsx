@@ -8,6 +8,7 @@ import { NewerEdition } from '../components/product/NewerEdition'
 import { productPhotoName } from '../components/product/photoName'
 import { ProductPhoto } from '../components/product/ProductPhoto'
 import { VariantPicker } from '../components/product/VariantPicker'
+import { ReviewSection } from '../components/review/ReviewSection'
 import { Loaded } from '../components/ui/LoadState'
 import { PageMeta } from '../components/ui/PageMeta'
 import { QuantityStepper } from '../components/ui/QuantityStepper'
@@ -327,6 +328,8 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
           </div>
         </section>
       )}
+
+      <ReviewSection product={product} />
 
       {related.length > 0 && (
         <section aria-labelledby="related-title" className="border-t border-line">

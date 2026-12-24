@@ -300,6 +300,26 @@ Sent by `web/src/lib/errorReport.ts`. `{"message":"TypeError: …","page":"/cart
 
 ### `PUT /api/admin/reports/{id}` (admin) `{"status":"DONE","adminNote":"Sent the right size"}` → `{"report": CustomerReport}`
 
+## Comments and reviews (migration 00024)
+
+Anyone can write one on a product page, without an account. It is saved as `PENDING` and stays invisible until the owner makes it `PUBLISHED` in Admin > Reviews. `HIDDEN` takes it away again. Nothing is deleted, and the text cannot be edited. No email, phone or IP address is stored.
+
+### `GET /api/products/{slug}/reviews` (public, only `PUBLISHED`, newest 100)
+`{"reviews":[{"id","name","rating","message","createdAt"}],"total":2,"rated":1,"average":5}`. `rating` is `null` for a comment without stars; `average` counts only the ones with stars. A draft product is a 404.
+
+### `POST /api/products/{slug}/reviews` (rate limited: `rate_review_*`, default 5 per 60 min)
+`name` 1–60 letters, `message` 3–1000, `rating` 1–5 or `null`. Stars on a `COMING_SOON` product are refused (nobody has it yet).
+```zsh
+curl -s -X POST localhost:8080/api/products/dragon-flame-card-edition-01/reviews -H 'Content-Type: application/json' \
+  -d '{"name":"Rahim","message":"Love the back design","rating":5}'
+# 201 {"ok":true}     422 VALIDATION with "fields" for a bad form     429 TOO_MANY_TRIES
+```
+
+### `GET /api/admin/reviews?status=PENDING|PUBLISHED|HIDDEN` (admin; empty = `PENDING`)
+`{"reviews":[{"id","name","rating","message","status","createdAt","productName","productSlug"}],"counts":{"PENDING":1,"PUBLISHED":4,"HIDDEN":0}}`. `GET /api/admin/today` also has `reviewsWaiting`.
+
+### `PUT /api/admin/reviews/{id}` (admin) `{"status":"PUBLISHED"}` or `"HIDDEN"` → `{"ok":true}`
+
 ## AI Advisor (admin, `internal/httpapi/agent.go`, migration 00020)
 
 The Advisor only reads. Go builds a short "site snapshot" (visits, coming-soon race, orders, problems, plus plain-English findings) and sends it with the question to an OpenAI-compatible model (default: Cloudflare Workers AI free tier, env `AI_API_TOKEN` + `AI_ACCOUNT_ID`, see `docs/deploy.md`). The model may call read-only tools: `get_visits`, `get_sales`, `get_problems`, `get_low_stock`, `get_shop_rules`. Customer contacts are never sent. Settings: `agent_enabled`, `agent_model`, `agent_deep_model`, `agent_daily_runs`.

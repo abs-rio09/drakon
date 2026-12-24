@@ -83,3 +83,11 @@ test('interest milestones join the list, without repeating a reached goal', () =
     ],
   )
 })
+
+test('waiting reviews ask for an answer', () => {
+  assert.deepEqual(
+    inboxItems(today({ reviewsWaiting: 1 })).map((i) => [i.hot, i.title, i.to]),
+    [[true, '1 review to approve', '/admin/reviews']],
+  )
+  assert.deepEqual(inboxItems(today({ reviewsWaiting: 0 })), [])
+})

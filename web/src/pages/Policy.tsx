@@ -129,7 +129,7 @@ export function TermsPolicy() {
 // The privacy policy. Written 2026-12-19 for the coming-soon stage, Google
 // sign-in and Cash on Delivery orders. Abu Bakkar Siddik checks the text;
 // update `privacyUpdated` with every change.
-const privacyUpdated = '19 December 2026'
+const privacyUpdated = '24 December 2026'
 
 export function PrivacyPolicy() {
   return (
@@ -219,6 +219,20 @@ export function PrivacyPolicy() {
               address. The browser keeps only the date of your last visit and a random number for the current tab,
               which is forgotten when the tab closes. If your browser asks sites not to track you (Do Not Track or
               Global Privacy Control), nothing is counted.
+            </p>
+          ),
+        },
+        {
+          heading: 'Comments and reviews',
+          body: (
+            <p>
+              You can write a comment or a review on a product page without an account. We keep the name you type, your
+              words, the stars you give and the date. We read it first, and if we approve it, everyone can see it on that
+              page. Please do not put a phone number or an address in it.{' '}
+              <Link to="/contact" className={inlineLink}>
+                Contact us
+              </Link>{' '}
+              if you want yours taken down.
             </p>
           ),
         },
