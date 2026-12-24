@@ -7,7 +7,7 @@ import { prefetchApi } from '../../lib/useApi'
 import { ArrowLeftIcon } from '../icons'
 import { InterestButton } from '../interest/InterestButton'
 import { button } from '../ui/styles'
-import { awayFrom, poseOf, slidesOf, wrap } from './showcaseMath'
+import { awayFrom, poseOf, slidesOf, spreadOf, wrap } from './showcaseMath'
 
 // The Coming soon pieces as a ring of photos in 3D. Drag or swipe it, tap a
 // photo at the side, use the arrows, or the arrow keys. The words and the
@@ -20,8 +20,10 @@ export function Showcase({ products }: { products: Product[] }) {
   const slides = slidesOf(products)
   const count = slides.length
   const navigate = useNavigate()
+  const ring = useRef<HTMLDivElement>(null)
   const items = useRef<(HTMLElement | null)[]>([])
-  const position = useRef(0) // where the ring is; grows without end
+  const spread = useRef(spreadOf(0))
+  const position = useRef(-1.6) // where the ring is; grows without end. It starts turned away and turns in
   const target = useRef(0) // where it goes
   const frame = useRef(0)
   const drag = useRef<{ x: number; from: number; width: number; lastX: number; lastTime: number; speed: number; moved: boolean } | null>(null)
@@ -31,7 +33,7 @@ export function Showcase({ products }: { products: Product[] }) {
   const place = useCallback(() => {
     items.current.forEach((el, i) => {
       if (!el) return
-      const p = poseOf(awayFrom(i, position.current, count), count)
+      const p = poseOf(awayFrom(i, position.current, count), count, spread.current)
       el.style.transform = `translate3d(${p.x.toFixed(2)}%, 0, ${p.z.toFixed(1)}px) rotateY(${p.turn.toFixed(2)}deg)`
       el.style.opacity = p.opacity.toFixed(3)
       el.style.visibility = p.opacity === 0 ? 'hidden' : 'visible'
@@ -59,10 +61,23 @@ export function Showcase({ products }: { products: Product[] }) {
 
   useEffect(() => {
     place()
+    move() // the turn in; with reduced motion it is there at once
     return () => {
       cancelAnimationFrame(frame.current)
       frame.current = 0
     }
+  }, [place, move])
+
+  // How much room the ring has: measured once, and again when the window changes
+  useEffect(() => {
+    const el = ring.current
+    if (!el) return
+    const watcher = new ResizeObserver(() => {
+      spread.current = spreadOf(el.clientWidth / (items.current[0]?.offsetWidth || 300))
+      place()
+    })
+    watcher.observe(el)
+    return () => watcher.disconnect()
   }, [place])
 
   const go = (steps: number) => {
@@ -88,7 +103,7 @@ export function Showcase({ products }: { products: Product[] }) {
     if (ms > 0) d.speed = (e.clientX - d.lastX) / ms
     d.lastX = e.clientX
     d.lastTime = e.timeStamp
-    target.current = d.from - (e.clientX - d.x) / (d.width * 0.64)
+    target.current = d.from - (e.clientX - d.x) / ((d.width * spread.current.first) / 100)
     move()
   }
   function onUp(e: PointerEvent<HTMLDivElement>) {
@@ -124,9 +139,10 @@ export function Showcase({ products }: { products: Product[] }) {
   const warm = () => prefetchApi(`product:${product.slug}`, () => getProduct(product.slug))
 
   return (
-    <div role="group" aria-roledescription="carousel" aria-label="Coming soon pieces" onKeyDown={onKey} className="flex flex-col items-center gap-8">
+    <div role="group" aria-roledescription="carousel" aria-label="Coming soon pieces" onKeyDown={onKey} className="flex w-full flex-col items-center gap-5 sm:gap-6">
       {/* A picture of what the words and arrows below say, so screen readers skip it */}
       <div
+        ref={ring}
         aria-hidden="true"
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -152,8 +168,8 @@ export function Showcase({ products }: { products: Product[] }) {
                 alt=""
                 width={1000}
                 height={1000}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                fetchPriority="low"
+                // All eager: lazy photos at the sides would pop in while the ring turns
+                fetchPriority={i === 0 ? 'high' : 'low'}
                 decoding="async"
                 draggable={false}
               />
@@ -162,12 +178,12 @@ export function Showcase({ products }: { products: Product[] }) {
         ))}
       </div>
 
-      <div className="flex w-full max-w-100 flex-col items-center gap-5 text-center">
+      <div className="flex w-full max-w-110 flex-col items-center gap-4 text-center">
         <div className="flex w-full items-center justify-between gap-4">
           <button type="button" aria-label="Previous" onClick={() => go(-1)} className={arrow}>
             <ArrowLeftIcon />
           </button>
-          <div key={product.slug} aria-live="polite" className="flex min-w-0 flex-col gap-1 motion-safe:animate-rise">
+          <div key={product.slug} aria-live="polite" className="flex min-h-19 min-w-0 flex-col justify-center gap-1 motion-safe:animate-rise">
             <h3 className="text-title font-semibold text-balance text-ink-strong">
               <Link
                 to={`/product/${product.slug}`}
@@ -178,15 +194,21 @@ export function Showcase({ products }: { products: Product[] }) {
                 {product.name}
               </Link>
             </h3>
-            <p className="text-caption text-ink-muted">{metaLine(product)}</p>
+            <p className="text-caption text-ink-muted tabular-nums">
+              {metaLine(product)}
+              {new Set(slides.map((s) => s.product.slug)).size === count && ` · ${middle + 1} of ${count}`}
+            </p>
             <span className="sr-only">Photo: {photo.alt || photo.name}</span>
           </div>
           <button type="button" aria-label="Next" onClick={() => go(1)} className={arrow}>
             <ArrowLeftIcon className="rotate-180" />
           </button>
         </div>
-        <div className="w-full max-w-70">
+        <div className="grid w-full max-w-90 grid-cols-2 items-start gap-3">
           <InterestButton key={product.slug} product={product} />
+          <Link to={`/product/${product.slug}`} onPointerEnter={warm} className={button('primary') + ' w-full'}>
+            See details
+          </Link>
         </div>
       </div>
     </div>

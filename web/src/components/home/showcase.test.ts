@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Product } from '../../lib/types'
-import { awayFrom, poseOf, slidesOf, wrap } from './showcaseMath.ts'
+import { awayFrom, poseOf, slidesOf, spreadOf, wrap } from './showcaseMath.ts'
 
 const product = (slug: string, photos: number) =>
   ({ slug, images: Array.from({ length: photos }, (_, i) => ({ src: `${slug}-${i}`, thumb: '', name: '', alt: '' })) }) as unknown as Product
@@ -25,6 +25,13 @@ test('the ring closes: the last slide is the left neighbour of the first', () =>
   assert.equal(awayFrom(0, 7, 8), 1)
   assert.equal(awayFrom(2, 10, 8), 0)
   assert.equal(wrap(-1, 8), 7)
+})
+
+test('six pieces: five show, wider apart on a wide screen', () => {
+  const shown = [-2, -1, 0, 1, 2, 3].filter((away) => poseOf(away, 6).opacity > 0)
+  assert.deepEqual(shown, [-2, -1, 0, 1, 2])
+  assert.deepEqual(spreadOf(1.4), { first: 64, next: 40 }) // a phone
+  assert.ok(poseOf(2, 6, spreadOf(3.5)).x > poseOf(2, 6, spreadOf(1.4)).x)
 })
 
 test('a slide is invisible where it jumps to the other side', () => {

@@ -63,7 +63,7 @@ Only on shop pages (`data-depth="full"`), never in checkout, cart, account, trac
 - `<li ref={reveal} style={{ '--turn-in': i }}>`: comes up out of the depth, once, when it is scrolled into view. For section headers, cards and tiles; not for text a visitor waits for.
 - `<SlowWords text="..." />`: a headline that turns up word by word. Headlines only.
 - `slow-float`: product photos hang in the air (a few pixels). The heart and the text under them stay still, so they are easy to tap.
-- `Showcase` (`components/home/`): the ring of Coming soon photos on the front page. The script writes to the slides directly and its loop stops when nothing moves. From three products on it shows one photo each; before that, several photos of each.
+- `Showcase` (`components/home/`): the ring of Coming soon photos, the first thing on the front page (`Opening`). It turns in once when it appears. On wide screens the pieces stand further apart (`spreadOf`). The script writes to the slides directly and its loop stops when nothing moves. From three products on it shows one photo each; before that, several photos of each.
 - `SlowSky`: two soft lights and dust behind the page. No orange in it.
 - `glideTo(top)`: smooth travel (1.2 s) after a tap. A wheel, touch or key must always end it.
 
@@ -78,4 +78,4 @@ Only on shop pages (`data-depth="full"`), never in checkout, cart, account, trac
 1. `cd web && npm run build && npm run lint && npm test`.
 2. Playwright at 390 and 1440: accessibility snapshot, console has no errors, and nothing shifts (compare element boxes before/after).
 3. Emulate `prefers-reduced-motion: reduce` and check the change is a fade or instant.
-4. No new npm package (`three` is allowed, only in `web/src/dream/scene/`, which is downloaded after the page shows). If something truly needs one (springs, gestures), stop and add it to `docs/open-questions.md` with the reason.
+4. No new npm package (`three` is allowed, only in `web/src/dream/scene/`, which is downloaded when the visitor scrolls). If something truly needs one (springs, gestures), stop and add it to `docs/open-questions.md` with the reason.

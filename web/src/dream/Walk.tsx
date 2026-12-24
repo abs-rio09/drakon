@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { Link } from 'react-router'
 import { SlowWords } from '../components/ui/SlowWords'
 import { button, container } from '../components/ui/styles'
 import { dreamFirstNight } from '../lib/launch'
@@ -9,17 +10,17 @@ import { allFound, loadProgress, saveProgress, withEmber } from './progress'
 import { chooseVersion, readDevice, videoIsFine, type Version } from './quality'
 import type { Night, Spot, Spots } from './scene/engine'
 import { SuitIcon } from './SuitIcon'
-import { gateScreens, nearness, placeAt, screensAt, worldScreens } from './walk'
+import { nearness, placeAt, screensAt, walkScreens } from './walk'
 import { worlds, type Suit } from './worlds'
 
-// The home page's walk through the night: the gate and four worlds.
+// The home page's walk through the night: four worlds, below the products.
 //
 // The words, buttons and pictures here are a complete page on their own. The
-// 3D scene (scene/engine.ts) is downloaded after the page has loaded and
-// fades in over the picture. If it cannot run, the pictures simply stay.
+// 3D scene (scene/engine.ts) is downloaded when the visitor starts to scroll
+// and fades in over the picture. If it cannot run, the pictures simply stay.
 //
-// Layout: a "stage" as tall as the screen sticks to the top while the
-// chapters (the words) scroll over it.
+// Layout: a "stage" as tall as the screen sticks to the top while the page
+// scrolls behind it; the words of the nearest world stand on it.
 
 export function Walk() {
   const section = useRef<HTMLElement>(null)
@@ -30,17 +31,18 @@ export function Walk() {
   const emberButtons = useRef<Partial<Record<Suit, HTMLButtonElement | null>>>({})
   const lampButton = useRef<HTMLButtonElement>(null)
   const ground = useRef<HTMLDivElement>(null)
+  const sky = useRef<HTMLDivElement>(null)
   const scene = useRef<Night | null>(null)
-  const place = useRef(0)
+  const place = useRef(placeAt(-1))
 
   const [version, setVersion] = useState<Version>(() =>
     chooseVersion(readDevice(), new URLSearchParams(window.location.search).get('dream')),
   )
   const [withVideo] = useState(() => videoIsFine(readDevice()))
   const [live, setLive] = useState(false) // the 3D scene is on the screen
-  const [stop, setStop] = useState(0) // the nearest stop: 0 the gate, 1-4 the worlds
+  const [stop, setStop] = useState(1) // the nearest world, 1 to 4
+  const [near, setNear] = useState(false) // the walk has come into view
   const [progress, setProgress] = useState(loadProgress)
-  const [cameBack] = useState(progress.finished) // finished the walk on an earlier visit
   const [lampOn, setLampOn] = useState(true)
   const [night] = useState(() => nightNumber(dreamFirstNight, Date.now()))
   const complete = allFound(progress)
@@ -56,17 +58,18 @@ export function Walk() {
     place.current = p
     scene.current?.setPlace(p)
     words.current.forEach((el, i) => {
-      if (el) el.style.opacity = i === 0 ? String(1 - Math.min(1, Math.max(0, (p - 0.12) / 0.25))) : nearness(p, i).toFixed(3)
+      if (el) el.style.opacity = nearness(p, i + 1).toFixed(3)
     })
     pictures.current.forEach((el, i) => {
       if (!el) return
-      const far = p - i
+      const far = p - (i + 1)
       el.style.opacity = Math.min(1, Math.max(0, (0.6 - Math.abs(far)) / 0.2)).toFixed(3)
       if (version === 'light') el.style.scale = (1.06 + far * 0.1).toFixed(4)
     })
     if (ground.current) ground.current.style.opacity = Math.min(1, Math.max(0, (p - 3.75) / 0.3)).toFixed(3)
-    setStop(Math.min(4, Math.max(0, Math.round(p))))
-    if (p > 3.85) setProgress((old) => (old.finished ? old : { ...old, finished: true }))
+    if (sky.current) sky.current.style.opacity = (1 - Math.min(1, Math.max(0, (p - 0.65) / 0.25))).toFixed(3)
+    setStop(Math.min(4, Math.max(1, Math.round(p))))
+    if (p > placeAt(-1)) setNear(true)
   }, [version])
 
   useEffect(() => {
@@ -133,21 +136,22 @@ export function Walk() {
       }
     }
 
-    // After the page has loaded, and when the browser has a quiet moment
+    // Once the visitor scrolls (someone who only looks at the products never
+    // downloads it), and when the browser has a quiet moment
     let quiet = 0
-    const whenLoaded = () => {
-      if ('requestIdleCallback' in window) quiet = window.requestIdleCallback(() => void open(), { timeout: 1500 })
+    const onScroll = () => {
+      if ('requestIdleCallback' in window) quiet = window.requestIdleCallback(() => void open(), { timeout: 1000 })
       else quiet = globalThis.setTimeout(() => void open(), 200) as unknown as number
     }
-    if (document.readyState === 'complete') whenLoaded()
-    else window.addEventListener('load', whenLoaded, { once: true })
+    if (window.scrollY > 0) onScroll()
+    else window.addEventListener('scroll', onScroll, { once: true, passive: true })
 
     const onResize = () => mine?.resize()
     window.addEventListener('resize', onResize)
     document.addEventListener('visibilitychange', rest)
     return () => {
       closed = true
-      window.removeEventListener('load', whenLoaded)
+      window.removeEventListener('scroll', onScroll)
       if ('cancelIdleCallback' in window) window.cancelIdleCallback(quiet)
       else globalThis.clearTimeout(quiet)
       window.removeEventListener('resize', onResize)
@@ -183,55 +187,50 @@ export function Walk() {
   }
   const find = (suit: Suit) => setProgress((old) => withEmber(old, suit))
 
-  function goTo(e: MouseEvent, screens: number) {
-    e.preventDefault()
+  function goTo(screens: number) {
     const top = (section.current?.getBoundingClientRect().top ?? 0) + window.scrollY
     glideTo(top + screens * (stage.current?.clientHeight ?? 0))
   }
 
-  const showPicture = (i: number) => (version === 'full' ? !live && (i === 0 || i === stop) : Math.abs(i - stop) <= 1)
-  const enter = (
-    <a
-      href="#night-1"
-      onClick={(e) => goTo(e, screensAt(1))}
-      className={button(cameBack ? 'secondary' : 'primary', 'hero') + ' pointer-events-auto'}
-    >
-      {cameBack ? 'Walk the night again' : 'Enter the night'}
-    </a>
-  )
+  const showPicture = (world: number) => (version === 'full' ? !live && world === stop : Math.abs(world - stop) <= 1)
 
   return (
     <section
       ref={section}
-      aria-labelledby="hero-title"
+      id="night"
+      aria-labelledby="night-title"
       onPointerMove={onPointer}
       onPointerDown={onPointer}
-      // The header floats over the first screen: 72px bar + 1px line
-      className="relative -mt-[73px]"
+      className="relative"
+      style={{ height: `${walkScreens * 100}svh` }}
     >
       <div ref={stage} className="sticky top-0 h-svh overflow-hidden bg-surface">
-        {['gate', ...worlds.map((w) => w.suit)].map(
-          (name, i) =>
-            showPicture(i) && (
+        <h2 id="night-title" className="sr-only">
+          One night, four worlds
+        </h2>
+        {worlds.map(
+          ({ suit: name }, i) =>
+            showPicture(i + 1) && (
               <div
                 key={name}
                 ref={(el) => {
                   pictures.current[i] = el
                 }}
                 className="absolute inset-0"
-                style={{ opacity: i === 0 && stop === 0 ? 1 : 0 }}
+                style={{ opacity: i === 0 && stop === 1 ? 1 : 0 }}
               >
                 <picture className={'absolute inset-0' + (version === 'light' ? ' slow-push' : '')}>
                   <source media="(max-aspect-ratio: 9/10)" srcSet={pictureSrc(name, 'tall', night)} />
                   <img
                     src={pictureSrc(name, 'wide', night)}
                     alt=""
-                    fetchPriority={i === 0 ? 'high' : undefined}
+                    loading="lazy"
+                    fetchPriority="low"
                     decoding="async"
-                    className={'size-full object-cover' + (i === 0 ? ' slow-dawn' : '')}
+                    className="size-full object-cover"
                   />
                 </picture>
-                {version === 'light' && withVideo && i === stop && <WorldVideo src={videoSrc(name, night)} />}
+                {version === 'light' && withVideo && near && i + 1 === stop && <WorldVideo src={videoSrc(name, night)} />}
               </div>
             ),
         )}
@@ -250,7 +249,12 @@ export function Walk() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-surface/90 via-surface/50 to-transparent landscape:inset-y-0 landscape:right-auto landscape:h-full landscape:w-3/5 landscape:bg-linear-to-r landscape:from-surface/80 landscape:via-surface/35"
         />
-        {/* The end of the night melts into the page below */}
+        {/* The night begins and ends softly: it melts into the page above and below */}
+        <div
+          ref={sky}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-surface to-transparent"
+        />
         <div
           ref={ground}
           aria-hidden="true"
@@ -307,79 +311,54 @@ export function Walk() {
               />
             ))}
           </p>
-          {!(cameBack && stop === 0) && stop !== 4 && (
-            <a href="#pieces" className={button('secondary') + ' pointer-events-auto'}>
-              Skip to the pieces
-            </a>
+          {stop !== 4 && (
+            <button type="button" onClick={() => goTo(walkScreens)} className={button('secondary') + ' pointer-events-auto'}>
+              Skip the walk
+            </button>
           )}
         </div>
-      </div>
 
-      {/* The words. They scroll over the stage and let the pointer through. */}
-      <div className="pointer-events-none relative z-10 -mt-[100svh]">
-        <div className={container + ' flex items-end pb-28 landscape:items-center landscape:pt-18 landscape:pb-0'} style={{ height: `${gateScreens * 100}svh` }}>
-          <div
-            ref={(el) => {
-              words.current[0] = el
-            }}
-            className="flex max-w-135 flex-col items-start gap-6 md:gap-8"
-          >
-            <h1 id="hero-title" className="text-heading-1 text-ink-strong sm:text-display-sm lg:text-display">
-              <SlowWords text="Welcome to DRAKON." />
-            </h1>
-            <p className="max-w-100 text-body-lg text-ink">Four worlds, one night. Something is hidden in each.</p>
-            <div className="flex flex-wrap gap-4">
-              {cameBack && (
-                <a href="#pieces" className={button('primary', 'hero') + ' pointer-events-auto'}>
-                  Skip to the pieces
-                </a>
-              )}
-              {enter}
-              {version === 'still' && (
-                <button type="button" onClick={() => setVersion('full')} className={button('secondary', 'hero') + ' pointer-events-auto'}>
-                  Play it with motion
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
+        {/* The words. They all stand in the same place; the nearest world's show. */}
         {worlds.map((w, i) => (
           <div
             key={w.suit}
-            id={`night-${i + 1}`}
-            className={container + ' flex items-start landscape:items-center landscape:pt-0 ' + (i === 3 ? 'pt-[68svh]' : 'pt-[74svh]')}
-            style={{ height: `${worldScreens * 100}svh` }}
+            className={container + ' pointer-events-none absolute inset-0 flex items-end pb-28 landscape:items-center landscape:pt-18 landscape:pb-0'}
           >
             <div
               ref={(el) => {
-                words.current[i + 1] = el
+                words.current[i] = el
               }}
               className="flex max-w-105 flex-col items-start gap-3 md:gap-4"
+              style={{ opacity: 0 }}
             >
               <p className="flex items-center gap-2 text-label text-ink-muted">
                 <SuitIcon suit={w.suit} size={14} />
                 {w.time}
                 <span className="sr-only">, {w.name}</span>
               </p>
-              <h2 className="text-heading-3 text-balance text-ink-strong sm:text-heading-2 lg:text-heading-1">
-                <SlowWords text={i === 3 && complete ? 'You stayed awake. This was made for you.' : w.line} on={stop === i + 1} />
-              </h2>
+              <h3 className="text-heading-3 text-balance text-ink-strong sm:text-heading-2 lg:text-heading-1">
+                <SlowWords text={i === 3 && complete ? 'You stayed awake. This was made for you.' : w.line} on={near && stop === i + 1} />
+              </h3>
               {i === 3 && (
                 <>
                   <p className="text-body text-ink-muted tabular-nums">{nightWords(night)}</p>
-                  <a href="#pieces" onClick={(e) => goTo(e, (section.current?.offsetHeight ?? 0) / (stage.current?.clientHeight || 1) - 0.08)} className={button('primary', 'hero') + (stop === 4 ? ' pointer-events-auto' : '') + ' mt-2'}>
+                  <Link
+                    to="/coming-soon"
+                    // Tab reaches it from anywhere in the walk: go to where it can be seen
+                    onFocus={() => stop !== 4 && goTo(screensAt(4))}
+                    className={button('primary', 'hero') + (stop === 4 ? ' pointer-events-auto' : '') + ' mt-2'}
+                  >
                     See the pieces
-                  </a>
+                  </Link>
                 </>
               )}
             </div>
           </div>
         ))}
       </div>
-      {/* and goes on melting for a moment under the walk */}
+      {/* The page darkens a little before the walk, and goes on melting under it */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full -z-1 h-72 bg-linear-to-t from-surface to-transparent" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full -z-1 h-72 bg-linear-to-b from-surface to-transparent" />
-      <div id="pieces" className="scroll-mt-18" />
     </section>
   )
 }
