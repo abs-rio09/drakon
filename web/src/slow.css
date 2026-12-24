@@ -196,3 +196,65 @@
   opacity: var(--shade, 0);
   pointer-events: none;
 }
+
+/* The collections on the front page stand in a curve, like a gallery wall
+   around the visitor. The one under the pointer turns to face them and comes
+   closer; the others step back. --bend: places from the middle. */
+@media (min-width: 1024px) {
+  .wall-tile {
+    transform: perspective(1300px) translateZ(calc(max(var(--bend), -1 * var(--bend)) * 34px)) rotateY(calc(var(--bend) * 13deg));
+    transition:
+      transform 600ms var(--ease-slow),
+      opacity 600ms var(--ease-slow);
+  }
+  .wall > li:is(:hover, :focus-within) {
+    z-index: 1;
+  }
+  .wall > li:is(:hover, :focus-within) .wall-tile {
+    transform: perspective(1300px) translateZ(70px);
+  }
+  .wall:has(> li:is(:hover, :focus-within)) > li:not(:hover, :focus-within) .wall-tile {
+    opacity: 0.55;
+  }
+}
+
+/* The photo row on a product page (components/product/Gallery.tsx). Where the
+   browser can tie an animation to the scroll, a photo turns in as it comes. */
+.photo-row {
+  scrollbar-width: none;
+}
+.photo-row::-webkit-scrollbar {
+  display: none;
+}
+@supports (animation-timeline: view(inline)) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The inner layer turns: a turned slide itself would snap off-centre */
+    .photo-slide {
+      view-timeline: --photo inline;
+    }
+    .photo-slide > * {
+      animation: photo-turn linear both;
+      animation-timeline: --photo;
+    }
+  }
+}
+@keyframes photo-turn {
+  from {
+    opacity: 0.3;
+    transform: perspective(1100px) rotateY(-32deg) scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0.3;
+    transform: perspective(1100px) rotateY(32deg) scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-tile {
+    transition: none;
+  }
+}

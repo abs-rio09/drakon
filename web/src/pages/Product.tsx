@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { CashIcon, CheckIcon, LockIcon, ReturnIcon, TruckIcon } from '../components/icons'
 import { LimitedBadge, SoldOutBadge } from '../components/product/Badge'
 import { ProductGrid, type ProductLinkState } from '../components/product/ProductCard'
-import { photoForKey, stepPhoto, swipeStep } from '../components/product/gallery'
+import { Gallery } from '../components/product/Gallery'
 import { NewerEdition } from '../components/product/NewerEdition'
 import { productPhotoName } from '../components/product/photoName'
 import { ProductPhoto } from '../components/product/ProductPhoto'
@@ -103,8 +103,6 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
   const [variantId, setVariantId] = useState(firstInStock.id)
   const [qty, setQty] = useState(1)
   const [imageIndex, setImageIndex] = useState(0)
-  // Where a finger touched the big photo (null: no touch going on).
-  const swipeStart = useRef<{ x: number; y: number } | null>(null)
   // What was just added, for the "Added to your cart" message.
   const [added, setAdded] = useState<{ qty: number; name: string } | null>(null)
   // The button shows a check for a moment after each add (a new number
@@ -128,7 +126,6 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
   const canBuy = !archived && variant.stock > 0
   const canAdd = canBuy && remaining > 0
   const category = cats.data?.find((c) => c.slug === product.categorySlug)
-  const image = product.images[imageIndex] ?? product.images[0]
 
   function selectVariant(v: Variant) {
     setVariantId(v.id)
@@ -172,78 +169,22 @@ function ProductView({ product, related }: { product: ProductType; related: Prod
       </nav>
 
       <section className={container + ' grid items-start gap-10 pb-20 sm:pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20'}>
-        {/* Gallery */}
-        <div className="flex flex-col gap-3">
-          {/* On a phone, a sideways swipe on the big photo shows the next or
-              previous one. touch-action pan-y: the browser still scrolls
-              the page up and down, sideways moves come to us. */}
-          <div
-            className={'relative' + (product.images.length > 1 ? ' touch-pan-y' : '')}
-            onPointerDown={(e) => {
-              swipeStart.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY }
-            }}
-            onPointerCancel={() => (swipeStart.current = null)}
-            onPointerUp={(e) => {
-              const start = swipeStart.current
-              swipeStart.current = null
-              if (!start || product.images.length < 2) return
-              const step = swipeStep(e.clientX - start.x, e.clientY - start.y)
-              if (step !== 0) setImageIndex((i) => stepPhoto(i, step, product.images.length))
-            }}
-          >
-            <ProductPhoto
-              key={image.src}
-              src={image.src}
-              alt={image.alt}
-              soldOut={archived}
-              zoomOnHover={false}
-              priority
-              shareName={productPhotoName(product.slug)}
-            />
-            {archived ? (
+        <Gallery
+          images={product.images}
+          index={imageIndex}
+          onIndex={setImageIndex}
+          soldOut={archived}
+          shareName={productPhotoName(product.slug)}
+          badge={
+            archived ? (
               <SoldOutBadge position="top-4 left-4" />
             ) : (
               product.isLimited && (
                 <LimitedBadge position="top-4 left-4">{product.editionSize ? `Edition of ${product.editionSize}` : 'Limited run'}</LimitedBadge>
               )
-            )}
-          </div>
-          {product.images.length > 1 && (
-            <div
-              // One Tab stop for the whole row; the arrow keys (and Home,
-              // End) move between photos, as in any toolbar.
-              role="toolbar"
-              aria-label="Product photos"
-              onKeyDown={(e) => {
-                const next = photoForKey(e.key, imageIndex, product.images.length)
-                if (next === null) return
-                e.preventDefault()
-                setImageIndex(next)
-                e.currentTarget.querySelectorAll('button')[next]?.focus()
-              }}
-              className={
-                'grid gap-2 sm:gap-3 ' + (product.images.length > 4 ? 'grid-cols-5' : 'grid-cols-4')
-              }
-            >
-              {product.images.map((img, i) => (
-                <button
-                  key={img.src}
-                  type="button"
-                  aria-label={`Show photo: ${img.name}`}
-                  aria-pressed={i === imageIndex}
-                  tabIndex={i === imageIndex ? 0 : -1}
-                  onClick={() => setImageIndex(i)}
-                  className={
-                    'aspect-square overflow-hidden rounded-xl border bg-field transition-[border-color,opacity] duration-fast ease-out-drakon hover:opacity-100 ' +
-                    (i === imageIndex ? 'border-ink-strong opacity-100' : 'border-line opacity-60')
-                  }
-                >
-                  <img src={img.thumb} alt="" width={240} height={240} decoding="async" className={'size-full object-cover ' + (archived ? 'grayscale' : '')} />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+            )
+          }
+        />
 
         {/* Buy box */}
         <div className="flex flex-col gap-8 lg:pt-2">

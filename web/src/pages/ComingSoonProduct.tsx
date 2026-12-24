@@ -6,7 +6,7 @@ import { ComingSoonBadge } from '../components/product/Badge'
 import { ProductGrid } from '../components/product/ProductCard'
 import { productPhotoName } from '../components/product/photoName'
 import { TurningCard } from '../components/product/TurningCard'
-import { ProductPhoto } from '../components/product/ProductPhoto'
+import { Gallery } from '../components/product/Gallery'
 import { PageMeta } from '../components/ui/PageMeta'
 import { container, tapArea } from '../components/ui/styles'
 import { metaLine } from '../lib/catalog'
@@ -24,7 +24,6 @@ const turningCards: Record<string, { front: string; back: string; name: string }
 // the server refuses it too.
 export function ComingSoonProduct({ product, related }: { product: Product; related: Product[] }) {
   const [imageIndex, setImageIndex] = useState(0)
-  const image = product.images[imageIndex] ?? product.images[0]
   const turning = turningCards[product.slug]
 
   return (
@@ -54,40 +53,13 @@ export function ComingSoonProduct({ product, related }: { product: Product; rela
       <section className={container + ' grid items-start gap-10 pb-20 sm:pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20'}>
         <div className="flex flex-col gap-3">
           {turning && <TurningCard {...turning} />}
-          <div className="relative">
-            {image ? (
-              <ProductPhoto
-                key={image.src}
-                src={image.src}
-                alt={image.alt}
-                zoomOnHover={false}
-                priority
-                shareName={productPhotoName(product.slug)}
-              />
-            ) : (
-              <span className="block aspect-square rounded-2xl bg-field" />
-            )}
-            <ComingSoonBadge position="top-4 left-4" />
-          </div>
-          {product.images.length > 1 && (
-            <div role="group" aria-label="Product photos" className={'grid gap-2 sm:gap-3 ' + (product.images.length > 4 ? 'grid-cols-5' : 'grid-cols-4')}>
-              {product.images.map((img, i) => (
-                <button
-                  key={img.src}
-                  type="button"
-                  aria-label={`Show photo: ${img.name}`}
-                  aria-pressed={i === imageIndex}
-                  onClick={() => setImageIndex(i)}
-                  className={
-                    'aspect-square overflow-hidden rounded-xl border bg-field transition-[border-color,opacity] duration-fast ease-out-drakon hover:opacity-100 ' +
-                    (i === imageIndex ? 'border-ink-strong opacity-100' : 'border-line opacity-60')
-                  }
-                >
-                  <img src={img.thumb} alt="" width={240} height={240} decoding="async" className="size-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          <Gallery
+            images={product.images}
+            index={imageIndex}
+            onIndex={setImageIndex}
+            shareName={productPhotoName(product.slug)}
+            badge={<ComingSoonBadge position="top-4 left-4" />}
+          />
         </div>
 
         <div className="flex flex-col gap-8 lg:pt-2">
