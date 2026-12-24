@@ -240,7 +240,7 @@ export function Walk() {
             ref={canvas}
             aria-hidden="true"
             className={
-              'absolute inset-0 size-full transition-opacity duration-[1600ms] ease-in-out ' + (live ? 'opacity-100' : 'opacity-0')
+              'absolute inset-0 size-full transition-opacity duration-[700ms] ease-in-out ' + (live ? 'opacity-100' : 'opacity-0')
             }
           />
         )}
@@ -430,7 +430,7 @@ function WorldVideo({ src }: { src: string }) {
       aria-hidden="true"
       tabIndex={-1}
       onPlaying={() => setPlaying(true)}
-      className={'absolute inset-0 size-full object-cover transition-opacity duration-[1600ms] ease-in-out ' + (playing ? 'opacity-100' : 'opacity-0')}
+      className={'absolute inset-0 size-full object-cover transition-opacity duration-[700ms] ease-in-out ' + (playing ? 'opacity-100' : 'opacity-0')}
     />
   )
 }

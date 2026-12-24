@@ -227,14 +227,17 @@ function Collections() {
           }
         />
         {cats.status !== 'ready' && <Loaded state={cats}>{() => null}</Loaded>}
-        <ul className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+        <ul className="wall grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
           {categories.map((c, i) => (
             <li key={c.slug} ref={reveal} style={{ '--turn-in': i % 4 } as CSSProperties}>
-              <CollectionTile
-                category={c}
-                count={countIn(c.slug)}
-                photo={photosKnown ? collectionPhoto(c, withPhotos) : undefined}
-              />
+              {/* On wide screens the tiles stand in a curve around the visitor (slow.css) */}
+              <div className="wall-tile" style={{ '--bend': (categories.length - 1) / 2 - i } as CSSProperties}>
+                <CollectionTile
+                  category={c}
+                  count={countIn(c.slug)}
+                  photo={photosKnown ? collectionPhoto(c, withPhotos) : undefined}
+                />
+              </div>
             </li>
           ))}
         </ul>

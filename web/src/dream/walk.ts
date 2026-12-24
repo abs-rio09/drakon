@@ -1,11 +1,11 @@
 // Turns the scroll position into a place in the night.
 //
-// The gate is one screen tall, each world is 1.25 screens (Walk.tsx uses the
+// The gate is one screen tall, each world is one more (Walk.tsx uses the
 // same two numbers). "Place" counts the stops: 0 is the gate, 1 is the middle
 // of the first world, 1.5 is the card between world 1 and world 2, and so on.
 
 export const gateScreens = 1
-export const worldScreens = 1.25
+export const worldScreens = 1
 
 // How far (in screens) the page is scrolled when stop `n` sits in the middle.
 export function screensAt(stop: number): number {
