@@ -22,6 +22,8 @@ export function change(now: number, before: number): string {
 
 // Source keys from the API (internal/visits SourceOf) in plain words.
 export function sourceLabel(key: string): string {
+  const shared: Record<string, string> = { 'tag:share-wa': 'WhatsApp', 'tag:share-apps': 'phone share menu', 'tag:share-copy': 'copied link' }
+  if (shared[key]) return `A visitor's share (${shared[key]})`
   if (key.startsWith('tag:')) return `Your link "${key.slice(4)}"`
   const names: Record<string, string> = {
     direct: 'Direct or app',

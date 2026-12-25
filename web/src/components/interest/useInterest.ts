@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 import { addInterest, ApiError, removeInterest, type InterestForm } from '../../lib/api'
+import { trackHeart } from '../../features/analytics/tracker'
 import { forgetInterest, interestedSlugs, rememberInterest, subscribeInterests, visitorKey } from '../../lib/interest'
 
 // The heart of a coming-soon product, as a toggle (like a "like"): tap to
@@ -12,6 +13,9 @@ export function useInterest(slug: string) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [fields, setFields] = useState<Record<string, string>>({})
+  // True once this visitor filled the heart here, now (not a heart from an
+  // earlier visit): the page then says thank you and asks to share.
+  const [justLiked, setJustLiked] = useState(false)
 
   async function run(work: () => Promise<void>) {
     if (sending) return
@@ -36,13 +40,16 @@ export function useInterest(slug: string) {
     run(async () => {
       await addInterest(slug, { visitorKey: visitorKey(), ...details })
       rememberInterest(slug)
+      setJustLiked(true)
+      trackHeart(`/product/${slug}`)
     })
 
   const unlike = () =>
     run(async () => {
       await removeInterest(slug, visitorKey())
       forgetInterest(slug)
+      setJustLiked(false)
     })
 
-  return { liked, sending, error, fields, like, unlike }
+  return { liked, justLiked: liked && justLiked, sending, error, fields, like, unlike }
 }

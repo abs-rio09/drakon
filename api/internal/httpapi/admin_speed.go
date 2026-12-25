@@ -13,6 +13,7 @@ import (
 // admin waits (visits.Client). Tests use a fake.
 type AnalyticsReader interface {
 	Speed(ctx context.Context, days int) ([]visits.SpeedRow, error)
+	Shares(ctx context.Context, days int) ([]visits.ShareRow, error)
 }
 
 // The speed panel looks at the last week.

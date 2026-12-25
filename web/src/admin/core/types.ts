@@ -576,6 +576,18 @@ export type BriefState = {
 export type SpeedDevice = { device: string; visits: number; lcpMs: number; shift: number; goodPct: number }
 export type Speed = { configured: boolean; days: number; devices: SpeedDevice[]; error: string }
 
+// GET /api/admin/shares: the share loop per product, last 30 days.
+export type ShareProduct = {
+  slug: string
+  name: string
+  shares: number
+  by: { whatsapp: number; apps: number; copy: number }
+  visits: number // visits that came from a shared link
+  hearts: number // hearts filled by those visitors
+  heartsAll: number // all hearts filled on the website
+}
+export type Shares = { configured: boolean; days: number; products: ShareProduct[]; totals: ShareProduct; error: string }
+
 // GET /api/admin/customers: customer accounts (Sign in with Google), newest first.
 export type AdminCustomer = {
   email: string

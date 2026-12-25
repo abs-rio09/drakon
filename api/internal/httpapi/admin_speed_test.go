@@ -10,14 +10,20 @@ import (
 
 // fakeAnalytics stands in for Cloudflare Analytics Engine.
 type fakeAnalytics struct {
-	rows []visits.SpeedRow
-	err  error
-	days int
+	rows   []visits.SpeedRow
+	shares []visits.ShareRow
+	err    error
+	days   int
 }
 
 func (f *fakeAnalytics) Speed(_ context.Context, days int) ([]visits.SpeedRow, error) {
 	f.days = days
 	return f.rows, f.err
+}
+
+func (f *fakeAnalytics) Shares(_ context.Context, days int) ([]visits.ShareRow, error) {
+	f.days = days
+	return f.shares, f.err
 }
 
 func TestAdminSpeed(t *testing.T) {
@@ -50,5 +56,50 @@ func TestAdminSpeed(t *testing.T) {
 	status, body = c.do("GET", "/api/admin/speed", nil)
 	if status != 200 || body["error"] == "" || len(list(body, "devices")) != 0 {
 		t.Fatalf("cloudflare down: %d %v", status, body)
+	}
+}
+
+func TestAdminShares(t *testing.T) {
+	s := newTestServer(t, true)
+	c := loginOwner(t, s)
+
+	status, body := c.do("GET", "/api/admin/shares", nil)
+	if status != 200 || body["configured"] != false || len(list(body, "products")) != 0 {
+		t.Fatalf("not set up: %d %v", status, body)
+	}
+
+	id, _ := comingSoon(t, c, "Demo keyring")
+	var slug string
+	if err := testDB.Pool.QueryRow(context.Background(), "SELECT slug FROM products WHERE id = $1", id).Scan(&slug); err != nil {
+		t.Fatal(err)
+	}
+	path := "/product/" + slug
+	fake := &fakeAnalytics{shares: []visits.ShareRow{
+		{Kind: "share", Path: path, Tag: "wa", N: 5},
+		{Kind: "share", Path: path, Tag: "copy", N: 1},
+		{Kind: "view", Path: path, Tag: "share-wa", N: 4},
+		{Kind: "heart", Path: path, Tag: "share-wa", N: 2},
+		{Kind: "heart", Path: path, Tag: "", N: 2},
+		{Kind: "heart", Path: path, Ref: "google.com", Tag: "family", N: 1}, // the owner's own tag, not a share
+		{Kind: "share", Path: "/product/gone-product", Tag: "apps", N: 1},
+		{Kind: "view", Path: "/", Tag: "share-wa", N: 9}, // not a product page: left out
+	}}
+	s.opts.Analytics = fake
+	status, body = c.do("GET", "/api/admin/shares", nil)
+	products := list(body, "products")
+	if status != 200 || fake.days != sharesDays || len(products) != 2 {
+		t.Fatalf("shares: %d %v", status, body)
+	}
+	first := products[0].(map[string]any)
+	by := first["by"].(map[string]any)
+	if first["name"] != "Demo keyring" || first["shares"] != 6.0 || by["whatsapp"] != 5.0 || by["copy"] != 1.0 ||
+		first["visits"] != 4.0 || first["hearts"] != 2.0 || first["heartsAll"] != 5.0 {
+		t.Fatalf("first: %v", first)
+	}
+	if second := products[1].(map[string]any); second["name"] != "gone-product" {
+		t.Fatalf("an unknown slug keeps its slug as the name: %v", second)
+	}
+	if totals := body["totals"].(map[string]any); totals["shares"] != 7.0 || totals["visits"] != 4.0 || totals["hearts"] != 2.0 {
+		t.Fatalf("totals: %v", totals)
 	}
 }
