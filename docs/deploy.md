@@ -245,7 +245,7 @@ read, and logins would need `make reset-2fa`.
 
 ## Product photos for now
 
-Until Cloudflare R2 uploads are built, a photo is a file in `web/public/img/` that you add by its address (`/img/p-my-product.webp`) in the admin. So: copy the photo there, `npm run build`, `npx wrangler deploy`, then add it to the product. The code is ready for R2 (`api/internal/images`): an R2 store replaces the "links" store later.
+Until Cloudflare R2 uploads are built, a photo is a file in `web/public/img/` that you add by its address (`/img/p-my-product.webp`) in the admin. So: copy the photo there, open a pull request and merge it (the website then deploys by itself), then add it to the product. The code is ready for R2 (`api/internal/images`): an R2 store replaces the "links" store later.
 
 ## Before real customers (short checklist)
 
