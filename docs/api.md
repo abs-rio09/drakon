@@ -482,6 +482,20 @@ curl -s -b $J "$A/speed"
 # {"configured":true,"days":7,"error":"","devices":[{"device":"phone","visits":40,"lcpMs":3120,"shift":80,"goodPct":55}]}
 ```
 
+#### `GET /api/admin/funnel?days=7|30|90`
+From a visit to a heart to a friend's heart (Business page, "From visit to heart"). `visitors` and `productViews`
+come from `daily_stats`, `hearts` (steps and per product) from `product_interests` (the real list). `shares`,
+`friendVisits`, `friendHearts` and hearts per source are asked live from Cloudflare (same events as `/shares`; a heart
+belongs to the last site or `?src=` tag of its visit): `null` when Analytics is not set up or Cloudflare failed
+(then `error` says so). `ratePct` is null under 30 views / visitors. Other `days`: `400 BAD_QUERY`.
+```zsh
+curl -s -b $J "$A/funnel?days=30"
+# {"configured":true,"from":"2026-11-27","to":"2026-12-26","error":"",
+#  "steps":{"visitors":215,"productViews":140,"hearts":12,"shares":6,"friendVisits":9,"friendHearts":2},
+#  "products":[{"slug":"glow-panda","name":"Glow Panda","views":90,"hearts":8,"ratePct":8.9,"shares":5,"friendHearts":2}],
+#  "sources":[{"key":"whatsapp","visitors":80,"hearts":5,"ratePct":6.3}]}
+```
+
 #### `GET /api/admin/shares`
 The share loop, last 30 days, asked live from Cloudflare Analytics Engine. Product pages share links with
 `?src=share-wa|share-apps|share-copy` (never who shared). Per product: `shares` (buttons tapped, split in `by`),

@@ -32,6 +32,7 @@ import type {
   VariantInput,
   BlockedPhone,
   CustomerList,
+  Funnel,
   Shares,
   Speed,
   CallListRow,
@@ -168,6 +169,7 @@ export const setReviewStatus = (id: number, status: 'PUBLISHED' | 'HIDDEN') =>
 
 export const getSpeed = () => adminFetch<Speed>('/speed')
 export const getShares = () => adminFetch<Shares>('/shares')
+export const getFunnel = (days: number) => adminFetch<Funnel>(`/funnel?days=${days}`)
 export const getCustomers = () => adminFetch<CustomerList>('/customers')
 export const getBlockedPhones = () => adminFetch<{ phones: BlockedPhone[] }>('/blocked-phones').then((d) => d.phones)
 
