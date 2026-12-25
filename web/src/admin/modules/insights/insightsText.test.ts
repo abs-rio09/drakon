@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { barWidth, change, deviceLabel, duration, goalText, lcpVerdict, pageLabel, seconds, shiftVerdict, sourceLabel } from './insightsText.ts'
+import { barWidth, change, deviceLabel, duration, goalText, lcpVerdict, pageLabel, seconds, shiftVerdict, sourceLabel, stepPct } from './insightsText.ts'
 
 test('durations', () => {
   assert.equal(duration(0), '0 s')
@@ -52,4 +52,12 @@ test('speed verdicts follow Google lines', () => {
   assert.equal(shiftVerdict(300), 'poor')
   assert.equal(seconds(3120), '3.1 s')
   assert.equal(seconds(800), '0.8 s')
+})
+
+test('funnel steps: share of the step before, nothing when too small', () => {
+  assert.equal(stepPct(25, 200), '13%')
+  assert.equal(stepPct(3, 400), '0.8%')
+  assert.equal(stepPct(0, 50), '0%')
+  assert.equal(stepPct(2, 9), '')
+  assert.equal(stepPct(null, 100), '')
 })

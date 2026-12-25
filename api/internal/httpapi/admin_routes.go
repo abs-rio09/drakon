@@ -38,6 +38,7 @@ func (s *Server) adminRoutes() []adminRoute {
 		// Speed and the share loop, read live from Cloudflare (admin_speed.go, admin_shares.go)
 		{"GET", "/api/admin/speed", s.handleAdminSpeed},
 		{"GET", "/api/admin/shares", s.handleAdminShares},
+		{"GET", "/api/admin/funnel", s.handleAdminFunnel},
 		// Customer accounts, read only (admin_customers.go)
 		{"GET", "/api/admin/customers", s.handleAdminCustomers},
 		// Comments and reviews: approve or hide (reviews.go, migration 00024)

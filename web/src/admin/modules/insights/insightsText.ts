@@ -38,6 +38,14 @@ export function sourceLabel(key: string): string {
   return names[key] ?? key
 }
 
+// One step of the funnel as a share of the step before: "12%" or "" when
+// the step before is too small to say anything (under 10) or unknown.
+export function stepPct(n: number | null, of: number | null): string {
+  if (n === null || of === null || of < 10) return ''
+  const pct = (n / of) * 100
+  return `${pct < 10 && pct > 0 ? pct.toFixed(1) : Math.round(pct)}%`
+}
+
 // Paths in plain words: "/" -> "Home", "/product/flame-set" -> "flame-set".
 export function pageLabel(path: string): string {
   if (path === '/') return 'Home'

@@ -588,6 +588,33 @@ export type ShareProduct = {
 }
 export type Shares = { configured: boolean; days: number; products: ShareProduct[]; totals: ShareProduct; error: string }
 
+// GET /api/admin/funnel?days=: from a visit to a heart to a friend's heart.
+// Live parts (shares, friends) are null when Cloudflare was not asked or failed.
+export type Funnel = {
+  configured: boolean
+  from: string
+  to: string
+  steps: {
+    visitors: number
+    productViews: number
+    hearts: number
+    shares: number | null
+    friendVisits: number | null
+    friendHearts: number | null
+  }
+  products: {
+    slug: string
+    name: string
+    views: number
+    hearts: number
+    ratePct: number | null
+    shares: number
+    friendHearts: number
+  }[]
+  sources: { key: string; visitors: number; hearts: number; ratePct: number | null }[]
+  error: string
+}
+
 // GET /api/admin/customers: customer accounts (Sign in with Google), newest first.
 export type AdminCustomer = {
   email: string

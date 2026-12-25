@@ -4,13 +4,13 @@ import { AdminPanel, StatTile } from '../../core/adminUi'
 import { ChipButton } from '../../../components/ui/Chip'
 import { Loaded } from '../../../components/ui/LoadState'
 import { inlineLink } from '../../../components/ui/styles'
-import { getInsights, getShares, getSpeed } from '../../core/adminApi'
+import { getFunnel, getInsights, getShares, getSpeed } from '../../core/adminApi'
 import { formatDateTime } from '../../../lib/dates'
 import { countOf } from '../../../lib/text'
 import { useApi } from '../../../lib/useApi'
-import type { BoardRow, Insights, InsightsKey, Shares, Speed } from '../../core/types'
+import type { BoardRow, Funnel, Insights, InsightsKey, Shares, Speed } from '../../core/types'
 import { dayLabel } from './reportRange'
-import { barWidth, change, deviceLabel, duration, goalText, lcpVerdict, pageLabel, seconds, shiftVerdict, sourceLabel, verdictText } from './insightsText'
+import { barWidth, change, deviceLabel, duration, goalText, lcpVerdict, pageLabel, seconds, shiftVerdict, sourceLabel, stepPct, verdictText } from './insightsText'
 
 const periods = [7, 30, 90] as const
 
@@ -39,6 +39,7 @@ export default function AdminInsights() {
           ))}
         </ul>
         <Loaded state={insights}>{(data) => <Page r={data} />}</Loaded>
+        <FunnelPanel days={days} />
         <SharesPanel />
         <SpeedPanel />
       </div>
@@ -166,6 +167,114 @@ function Board({ rows }: { rows: BoardRow[] }) {
 // How fast the shop opened on visitors' own phones and computers: the
 // website measures the first page of each visit (Largest Contentful Paint =
 // the main picture or heading showing; layout shift = the page jumping).
+function FunnelPanel({ days }: { days: number }) {
+  const funnel = useApi(`admin:funnel:${days}`, () => getFunnel(days))
+  return (
+    <AdminPanel id="funnel-h" title="From visit to heart" aside={`Last ${days} days`}>
+      <Loaded state={funnel}>{(data) => <FunnelView f={data} />}</Loaded>
+    </AdminPanel>
+  )
+}
+
+function FunnelView({ f }: { f: Funnel }) {
+  const st = f.steps
+  const pctOf = (pct: string, of: string) => (pct ? `${pct} of ${of}` : '')
+  const steps: { label: string; n: number | null; hint: string; pct: string }[] = [
+    { label: 'Visitors', n: st.visitors, hint: 'opened the shop', pct: '' },
+    { label: 'Product views', n: st.productViews, hint: 'product pages opened', pct: '' },
+    { label: 'Hearts', n: st.hearts, hint: 'new hearts', pct: pctOf(stepPct(st.hearts, st.productViews), 'views') },
+    { label: 'Shares', n: st.shares, hint: 'share buttons tapped', pct: '' },
+    { label: 'Friends opened', n: st.friendVisits, hint: 'a shared link', pct: '' },
+    {
+      label: 'Hearts from friends',
+      n: st.friendHearts,
+      hint: 'friends who filled it',
+      pct: pctOf(stepPct(st.friendHearts, st.friendVisits), 'friends who opened'),
+    },
+  ]
+  return (
+    <div className="flex flex-col gap-6">
+      {!f.configured && <p className="text-body text-ink-muted">Visits need visit counting (ANALYTICS_* on Render).</p>}
+      {f.error && <p className="text-body text-ink-muted">{f.error}</p>}
+      <ol className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        {steps.map((x) => (
+          <li key={x.label} className="flex flex-col gap-1 rounded-2xl border border-line p-4">
+            <span className="text-label text-ink-muted">{x.label}</span>
+            <span className="text-heading-3 text-ink-strong tabular-nums">{x.n === null ? '–' : x.n}</span>
+            <span className="text-caption text-ink-subtle">{x.hint}</span>
+            {x.pct && <span className="text-caption text-ink-muted">{x.pct}</span>}
+          </li>
+        ))}
+      </ol>
+
+      {f.products.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-120 text-left text-body">
+            <caption className="pb-2 text-left text-label text-ink-muted">Per product</caption>
+            <thead className="text-label text-ink-muted">
+              <tr>
+                <th className="py-2 pr-4 font-normal">Product</th>
+                <th className="py-2 pr-4 font-normal">Views</th>
+                <th className="py-2 pr-4 font-normal">Hearts</th>
+                <th className="py-2 pr-4 font-normal">Shares</th>
+                <th className="py-2 font-normal">Hearts from friends</th>
+              </tr>
+            </thead>
+            <tbody>
+              {f.products.map((p) => (
+                <tr key={p.slug} className="border-t border-line">
+                  <td className="py-3 pr-4 text-ink-strong">{p.name}</td>
+                  <td className="py-3 pr-4 tabular-nums">{p.views}</td>
+                  <td className="py-3 pr-4 tabular-nums">
+                    {p.hearts}
+                    {p.ratePct !== null && <span className="block text-caption text-ink-subtle">{p.ratePct}% of views</span>}
+                  </td>
+                  <td className="py-3 pr-4 tabular-nums">{p.shares}</td>
+                  <td className="py-3 tabular-nums">{p.friendHearts}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {f.sources.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-120 text-left text-body">
+            <caption className="pb-2 text-left text-label text-ink-muted">Which sources bring hearts</caption>
+            <thead className="text-label text-ink-muted">
+              <tr>
+                <th className="py-2 pr-4 font-normal">Came from</th>
+                <th className="py-2 pr-4 font-normal">Visitors</th>
+                <th className="py-2 font-normal">Hearts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {f.sources.map((x) => (
+                <tr key={x.key} className="border-t border-line">
+                  <td className="py-3 pr-4 text-ink-strong">{sourceLabel(x.key)}</td>
+                  <td className="py-3 pr-4 tabular-nums">{x.visitors}</td>
+                  <td className="py-3 tabular-nums">
+                    {f.error ? '–' : x.hearts}
+                    {x.ratePct !== null && !f.error && (
+                      <span className="block text-caption text-ink-subtle">{x.ratePct} per 100 visitors</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-caption text-ink-subtle">
+        Hearts in the first row and per product are the real list. Hearts per source are taps counted by the website, so a
+        heart taken back and given again counts twice there. A heart belongs to the last site or link that brought the
+        visitor.
+      </p>
+    </div>
+  )
+}
+
 function SharesPanel() {
   const shares = useApi('admin:shares', getShares)
   return (

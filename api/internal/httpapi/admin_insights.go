@@ -108,16 +108,23 @@ func sumTotals(rows []db.DailyTotalsRow) insightsTotals {
 	return insightsTotals{Views: views, Visitors: visitors, AvgTimeMs: perOrZero(ms, visitors), AvgScroll: perOrZero(scroll, reports)}
 }
 
-func (s *Server) handleAdminInsights(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
-	days := 7
+// periodDays reads ?days= of the Business pages: 7 (default), 30 or 90.
+func periodDays(r *http.Request) (int, error) {
 	switch r.URL.Query().Get("days") {
 	case "", "7":
+		return 7, nil
 	case "30":
-		days = 30
+		return 30, nil
 	case "90":
-		days = 90
-	default:
-		return badRequest("BAD_QUERY", "days must be 7, 30 or 90.")
+		return 90, nil
+	}
+	return 0, badRequest("BAD_QUERY", "days must be 7, 30 or 90.")
+}
+
+func (s *Server) handleAdminInsights(w http.ResponseWriter, r *http.Request, _ auth.Admin) error {
+	days, err := periodDays(r)
+	if err != nil {
+		return err
 	}
 	ctx := r.Context()
 	today := startOfDay(s.now())
