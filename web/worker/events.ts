@@ -10,6 +10,10 @@
 //   blob7   city            blob8 session id (random, per browser tab)
 //   double1 visible ms      double2 scroll %  double3 first today (0/1)
 //   double4 came on an earlier day (0/1)
+// "speed" events (the first page of a visit, measured on the visitor's device):
+//   blob9 connection ('4g', '3g', '2g', 'slow-2g', '' = unknown)
+//   double1 Largest Contentful Paint ms   double2 layout shift x 1000
+//   double3 0                              double4 LCP was good (<= 2.5 s: 1/0)
 // Never stored: IP address, cookies, user agent, names, query strings.
 
 export interface DataPoint {
@@ -30,6 +34,8 @@ export interface Place {
 
 export const maxBodyBytes = 2048
 const maxMs = 30 * 60 * 1000
+// Google's line for a good Largest Contentful Paint.
+export const goodLcpMs = 2500
 
 // Crawlers and link-preview bots: never counted as visitors.
 const botPattern =
@@ -82,6 +88,17 @@ export function toDataPoint(body: unknown, device: string, place: Place): DataPo
     const sc = whole(e.sc, 100)
     if (ms === null || sc === null || ms < 500) return null
     return { indexes: ['time'], blobs: ['time', p, '', '', device, country, city, s], doubles: [ms, sc, 0, 0] }
+  }
+  if (e.t === 'speed') {
+    const lcp = whole(e.lcp, 60_000)
+    const cls = whole(e.cls, 10_000)
+    const net = text(e.net, 7, /^(slow-2g|2g|3g|4g|)$/)
+    if (lcp === null || cls === null || net === null || lcp === 0) return null
+    return {
+      indexes: ['speed'],
+      blobs: ['speed', p, '', '', device, country, city, s, net],
+      doubles: [lcp, cls, 0, lcp <= goodLcpMs ? 1 : 0],
+    }
   }
   return null
 }

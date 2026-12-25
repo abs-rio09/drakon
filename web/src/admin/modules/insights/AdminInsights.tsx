@@ -4,13 +4,13 @@ import { AdminPanel, StatTile } from '../../core/adminUi'
 import { ChipButton } from '../../../components/ui/Chip'
 import { Loaded } from '../../../components/ui/LoadState'
 import { inlineLink } from '../../../components/ui/styles'
-import { getInsights } from '../../core/adminApi'
+import { getInsights, getSpeed } from '../../core/adminApi'
 import { formatDateTime } from '../../../lib/dates'
 import { countOf } from '../../../lib/text'
 import { useApi } from '../../../lib/useApi'
-import type { BoardRow, Insights, InsightsKey } from '../../core/types'
+import type { BoardRow, Insights, InsightsKey, Speed } from '../../core/types'
 import { dayLabel } from './reportRange'
-import { barWidth, change, deviceLabel, duration, goalText, pageLabel, sourceLabel } from './insightsText'
+import { barWidth, change, deviceLabel, duration, goalText, lcpVerdict, pageLabel, seconds, shiftVerdict, sourceLabel, verdictText } from './insightsText'
 
 const periods = [7, 30, 90] as const
 
@@ -39,6 +39,7 @@ export default function AdminInsights() {
           ))}
         </ul>
         <Loaded state={insights}>{(data) => <Page r={data} />}</Loaded>
+        <SpeedPanel />
       </div>
     </>
   )
@@ -158,5 +159,48 @@ function Board({ rows }: { rows: BoardRow[] }) {
         </ol>
       )}
     </AdminPanel>
+  )
+}
+
+// How fast the shop opened on visitors' own phones and computers: the
+// website measures the first page of each visit (Largest Contentful Paint =
+// the main picture or heading showing; layout shift = the page jumping).
+function SpeedPanel() {
+  const speed = useApi('admin:speed', getSpeed)
+  return (
+    <AdminPanel id="speed-h" title="Speed on visitors’ own devices" aside="Last 7 days">
+      <Loaded state={speed}>{(data) => <SpeedRows s={data} />}</Loaded>
+    </AdminPanel>
+  )
+}
+
+function SpeedRows({ s }: { s: Speed }) {
+  if (!s.configured) return <p className="text-body text-ink-muted">Needs visit counting (ANALYTICS_* on Render).</p>
+  if (s.error) return <p className="text-body text-ink-muted">{s.error}</p>
+  if (s.devices.length === 0)
+    return <p className="text-body text-ink-muted">Nothing measured yet. It starts with the next visits after this update.</p>
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {s.devices.map((d) => (
+          <li key={d.device} className="flex flex-col gap-1 rounded-2xl border border-line p-4">
+            <span className="text-label text-ink-muted">
+              {deviceLabel(d.device)} · {countOf(d.visits, 'visit')}
+            </span>
+            <span className="text-heading-3 text-ink-strong tabular-nums">{seconds(d.lcpMs)}</span>
+            <span className="text-caption text-ink-subtle">
+              {verdictText[lcpVerdict(d.lcpMs)]}: 3 of 4 visits saw the page within this. {d.goodPct}% within 2.5 s.
+            </span>
+            <span className="text-caption text-ink-subtle">
+              Page jumping while loading: {verdictText[shiftVerdict(d.shift)].toLowerCase()} ({(d.shift / 1000).toFixed(2)})
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-caption text-ink-subtle">
+        Measured on the visitor&apos;s own device and connection, for the first page of a visit. Under 2.5 s is fast
+        (Google&apos;s line); over 4 s, many people leave before they see a product.
+      </p>
+    </div>
   )
 }

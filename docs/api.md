@@ -472,6 +472,16 @@ curl -s -b $J "$A/insights?days=7"
 #            "perDay":5,"daysToGoal":7,"views":140,"ratePct":10}]}
 ```
 
+#### `GET /api/admin/speed`
+How fast the first page of a visit showed on visitors' own devices, last 7 days, asked live from Cloudflare
+Analytics Engine (`speed` events from `web/src/features/analytics/tracker.ts`, stored by the Worker). `lcpMs` and
+`shift` (layout shift x 1000) are what 3 of 4 visits got at most; `goodPct` = visits with LCP within 2.5 s.
+`configured` false: no `ANALYTICS_*` on the API. Cloudflare failing gives `error`, not a 500.
+```zsh
+curl -s -b $J "$A/speed"
+# {"configured":true,"days":7,"error":"","devices":[{"device":"phone","visits":40,"lcpMs":3120,"shift":80,"goodPct":55}]}
+```
+
 #### `GET /api/admin/reports/summary?from=&to=`
 The simple sales numbers. `from` and `to` are Bangladesh calendar days like `2026-11-01`, both included, at most 366 days; no dates = the last 30 days. Bad dates: `400 BAD_QUERY`.
 ```zsh

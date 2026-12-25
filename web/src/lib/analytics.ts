@@ -37,7 +37,44 @@ export interface TimeEvent {
   sc: number // deepest scroll, 0 to 100 (%)
 }
 
-export type AnalyticsEvent = ViewEvent | TimeEvent
+// How fast the first page of a visit showed, on the visitor's own device
+// (sent once per page load, when the tab is first hidden or closed).
+export interface SpeedEvent {
+  t: 'speed'
+  path: string
+  s: string
+  lcp: number // ms until the biggest picture or text block showed (Largest Contentful Paint)
+  cls: number // how much the page jumped while loading (Cumulative Layout Shift) x 1000
+  net: string // the browser's guess of the connection: 'slow-2g', '2g', '3g', '4g' or '' (unknown)
+}
+
+export type AnalyticsEvent = ViewEvent | TimeEvent | SpeedEvent
+
+// Only the four names the browser uses; anything else is sent as unknown.
+export function cleanNet(effectiveType: unknown): string {
+  return typeof effectiveType === 'string' && /^(slow-2g|2g|3g|4g)$/.test(effectiveType) ? effectiveType : ''
+}
+
+// Layout shifts add up in "session windows" (Google's CLS rule): shifts less
+// than 1 s apart, a window at most 5 s long; the page's CLS is the largest
+// window. Shifts right after a tap or key press do not count.
+export class LayoutShifts {
+  private windowValue = 0
+  private windowStart = 0
+  private last = 0
+  max = 0
+  add(value: number, at: number, afterInput: boolean): void {
+    if (afterInput) return
+    if (this.windowValue > 0 && at - this.last < 1000 && at - this.windowStart < 5000) {
+      this.windowValue += value
+    } else {
+      this.windowValue = value
+      this.windowStart = at
+    }
+    this.last = at
+    if (this.windowValue > this.max) this.max = this.windowValue
+  }
+}
 
 export const sessionIdleMs = 30 * 60 * 1000 // 30 quiet minutes = a new session
 export const maxChunkMs = 30 * 60 * 1000 // one time report never counts more than this

@@ -4,7 +4,9 @@
 // The rules for what may be sent live in lib/analytics.ts (tested there).
 
 import {
+  cleanNet,
   cleanPath,
+  LayoutShifts,
   cleanSrc,
   dayFlags,
   dhakaDay,
@@ -75,6 +77,54 @@ function flush(): void {
   if (ms >= 500) send({ t: 'time', path: current.path, s: sessionId(tab, Date.now(), random), ms, sc: current.scroll })
 }
 
+// Speed of the first page of this visit, as the visitor really saw it
+// (their phone, their connection). Only the first page: later pages open
+// inside the app and have no "page load" to measure. Browsers that cannot
+// measure it (older Safari) send nothing.
+let speedSent = false
+let speedPath = ''
+let lcp = 0
+const shifts = new LayoutShifts()
+
+function watchSpeed(path: string): void {
+  const types = typeof PerformanceObserver === 'undefined' ? [] : (PerformanceObserver.supportedEntryTypes ?? [])
+  if (!types.includes('largest-contentful-paint')) {
+    speedSent = true
+    return
+  }
+  speedPath = path
+  try {
+    new PerformanceObserver((list) => {
+      const entries = list.getEntries()
+      const last = entries[entries.length - 1]
+      if (last) lcp = last.startTime
+    }).observe({ type: 'largest-contentful-paint', buffered: true })
+    if (types.includes('layout-shift')) {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+          shifts.add(e.value, e.startTime, e.hadRecentInput)
+        }
+      }).observe({ type: 'layout-shift', buffered: true })
+    }
+  } catch {
+    speedSent = true
+  }
+}
+
+function sendSpeed(): void {
+  if (speedSent || lcp <= 0) return
+  speedSent = true
+  const conn = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection
+  send({
+    t: 'speed',
+    path: speedPath,
+    s: sessionId(tab, Date.now(), random),
+    lcp: Math.round(lcp),
+    cls: Math.round(shifts.max * 1000),
+    net: cleanNet(conn?.effectiveType),
+  })
+}
+
 function start(): void {
   started = true
   local = safeStore(() => window.localStorage)
@@ -95,19 +145,26 @@ function start(): void {
   document.addEventListener('visibilitychange', () => {
     if (!current) return
     if (document.visibilityState === 'hidden') {
+      sendSpeed()
       flush()
       current.timer.pause(Date.now())
     } else {
       current.timer.resume(Date.now())
     }
   })
-  window.addEventListener('pagehide', flush)
+  window.addEventListener('pagehide', () => {
+    sendSpeed()
+    flush()
+  })
 }
 
 // Call on every route change with the new location.
 export function pageChanged(pathname: string, search: string): void {
   if (import.meta.env.DEV || !trackingAllowed(navigator as Navigator & { globalPrivacyControl?: boolean })) return
+  const firstPage = !started
   if (!started) start()
+  // Moving to another page ends the first page's measuring.
+  if (!firstPage) sendSpeed()
   flush()
   current = null
   if (!isTracked(pathname)) return
@@ -126,4 +183,5 @@ export function pageChanged(pathname: string, search: string): void {
     ...dayFlags(local, dhakaDay(new Date(now))),
   })
   current = { path, timer: new VisibleTimer(now, document.visibilityState !== 'hidden'), scroll: 0 }
+  if (firstPage) watchSpeed(path)
 }

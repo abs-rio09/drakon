@@ -64,13 +64,17 @@ func run(logger *slog.Logger) error {
 		return errors.New("cannot reach the database (is it running? docker compose up -d db): " + err.Error())
 	}
 
+	var analytics httpapi.AnalyticsReader
+	if cfg.AnalyticsAccountID != "" {
+		analytics = visits.NewClient(cfg.AnalyticsAccountID, cfg.AnalyticsToken)
+	}
 	api := httpapi.NewServer(pool, logger, httpapi.Options{
 		CookieSecure: cfg.CookieSecure, AllowedOrigins: cfg.AllowedOrigins,
 		TrustedProxy: cfg.TrustedProxy, ProxySecret: cfg.ProxySecret,
-		VisitsOn: cfg.AnalyticsAccountID != "",
-		AI:       aiClient(cfg),
-		TOTPKey:  cfg.TOTPKey,
-		Google:   googleClient(cfg),
+		VisitsOn: cfg.AnalyticsAccountID != "", Analytics: analytics,
+		AI:      aiClient(cfg),
+		TOTPKey: cfg.TOTPKey,
+		Google:  googleClient(cfg),
 	})
 	if cfg.GoogleClientID == "" {
 		logger.Info("customer sign-in is off (GOOGLE_CLIENT_ID not set)")

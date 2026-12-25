@@ -32,6 +32,7 @@ import type {
   VariantInput,
   BlockedPhone,
   CustomerList,
+  Speed,
   CallListRow,
   Dashboard,
   Today,
@@ -164,6 +165,7 @@ export const setReviewStatus = (id: number, status: 'PUBLISHED' | 'HIDDEN') =>
 
 // ---------- Blocked phones ----------
 
+export const getSpeed = () => adminFetch<Speed>('/speed')
 export const getCustomers = () => adminFetch<CustomerList>('/customers')
 export const getBlockedPhones = () => adminFetch<{ phones: BlockedPhone[] }>('/blocked-phones').then((d) => d.phones)
 

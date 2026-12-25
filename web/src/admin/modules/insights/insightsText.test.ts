@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { barWidth, change, deviceLabel, duration, goalText, pageLabel, sourceLabel } from './insightsText.ts'
+import { barWidth, change, deviceLabel, duration, goalText, lcpVerdict, pageLabel, seconds, shiftVerdict, sourceLabel } from './insightsText.ts'
 
 test('durations', () => {
   assert.equal(duration(0), '0 s')
@@ -40,4 +40,15 @@ test('bars and goal text', () => {
 test('device labels', () => {
   assert.equal(deviceLabel('phone'), 'Phone')
   assert.equal(deviceLabel(''), 'Unknown')
+})
+
+test('speed verdicts follow Google lines', () => {
+  assert.equal(lcpVerdict(2500), 'good')
+  assert.equal(lcpVerdict(3100), 'ok')
+  assert.equal(lcpVerdict(4001), 'poor')
+  assert.equal(shiftVerdict(100), 'good')
+  assert.equal(shiftVerdict(200), 'ok')
+  assert.equal(shiftVerdict(300), 'poor')
+  assert.equal(seconds(3120), '3.1 s')
+  assert.equal(seconds(800), '0.8 s')
 })

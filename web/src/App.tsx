@@ -6,21 +6,15 @@ import { Loading } from './components/ui/LoadState'
 import { CartProvider } from './features/cart/CartProvider'
 import { SiteProvider } from './features/site/SiteProvider'
 import { loadCheckout } from './pages/loadCheckout'
-import About from './pages/About'
 import Cart from './pages/Cart'
 import ComingSoon from './pages/ComingSoon'
-import Contact from './pages/Contact'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 // Not lazy: the checkout clears the cart and opens it in the same moment,
 // so it must be ready at once (a download would flash "Your cart is empty").
 import OrderConfirmation from './pages/OrderConfirmation'
-import { PrivacyPolicy, ReturnsPolicy, TermsPolicy } from './pages/Policy'
 import Product from './pages/Product'
-import ReportProblem from './pages/ReportProblem'
-import Search from './pages/Search'
 import Shop from './pages/Shop'
-import SoldOut from './pages/SoldOut'
 
 // The admin is a separate download: shoppers never load its code.
 const AdminApp = lazy(() => import('./admin/AdminApp'))
@@ -32,6 +26,16 @@ const Checkout = lazy(loadCheckout)
 const Track = lazy(() => import('./pages/Track'))
 const SignIn = lazy(() => import('./pages/SignIn'))
 const Account = lazy(() => import('./pages/Account'))
+// Pages few visitors open from the first screen: not part of the first
+// download, so the front page and the product pages open sooner.
+const About = lazy(() => import('./pages/About'))
+const Contact = lazy(() => import('./pages/Contact'))
+const ReportProblem = lazy(() => import('./pages/ReportProblem'))
+const Search = lazy(() => import('./pages/Search'))
+const SoldOut = lazy(() => import('./pages/SoldOut'))
+const ReturnsPolicy = lazy(() => import('./pages/Policy').then((m) => ({ default: m.ReturnsPolicy })))
+const TermsPolicy = lazy(() => import('./pages/Policy').then((m) => ({ default: m.TermsPolicy })))
+const PrivacyPolicy = lazy(() => import('./pages/Policy').then((m) => ({ default: m.PrivacyPolicy })))
 
 function Later({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Loading label="Opening the page" />}>{children}</Suspense>
@@ -69,20 +73,20 @@ function App() {
           <Route path="shop" element={<Shop />} />
           <Route path="shop/:category" element={<Shop />} />
           <Route path="product/:slug" element={<Product />} />
-          <Route path="search" element={<Search />} />
-          <Route path="sold-out" element={<SoldOut />} />
+          <Route path="search" element={<Later><Search /></Later>} />
+          <Route path="sold-out" element={<Later><SoldOut /></Later>} />
           <Route path="coming-soon" element={<ComingSoon />} />
           <Route path="cart" element={<Cart />} />
           <Route path="order/:number" element={<OrderConfirmation />} />
           <Route path="track" element={<Later><Track /></Later>} />
           <Route path="signin" element={<Later><SignIn /></Later>} />
           <Route path="account" element={<Later><Account /></Later>} />
-          <Route path="about" element={<About />} />
-          <Route path="contact" element={<Contact />} />
-          <Route path="report" element={<ReportProblem />} />
-          <Route path="policies/returns" element={<ReturnsPolicy />} />
-          <Route path="policies/terms" element={<TermsPolicy />} />
-          <Route path="policies/privacy" element={<PrivacyPolicy />} />
+          <Route path="about" element={<Later><About /></Later>} />
+          <Route path="contact" element={<Later><Contact /></Later>} />
+          <Route path="report" element={<Later><ReportProblem /></Later>} />
+          <Route path="policies/returns" element={<Later><ReturnsPolicy /></Later>} />
+          <Route path="policies/terms" element={<Later><TermsPolicy /></Later>} />
+          <Route path="policies/privacy" element={<Later><PrivacyPolicy /></Later>} />
           <Route path="*" element={<NotFound />} />
         </Route>
 

@@ -35,6 +35,8 @@ func (s *Server) adminRoutes() []adminRoute {
 		{"GET", "/api/admin/blocked-phones", s.handleBlockedPhones},
 		{"POST", "/api/admin/blocked-phones", s.handleBlockPhone},
 		{"POST", "/api/admin/blocked-phones/unblock", s.handleUnblockPhone},
+		// Speed on visitors' own devices, read only (admin_speed.go)
+		{"GET", "/api/admin/speed", s.handleAdminSpeed},
 		// Customer accounts, read only (admin_customers.go)
 		{"GET", "/api/admin/customers", s.handleAdminCustomers},
 		// Comments and reviews: approve or hide (reviews.go, migration 00024)
