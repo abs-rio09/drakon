@@ -47,7 +47,9 @@ export function ProductPhoto({
   shareName,
   hover,
 }: ProductPhotoProps) {
-  const [loaded, setLoaded] = useState(() => src !== '' && shownPhotos.has(absolute(src)))
+  // The page's main photo shows as soon as it arrives, without the fade: a
+  // fade there only makes the page feel (and measure) slower.
+  const [loaded, setLoaded] = useState(() => priority || (src !== '' && shownPhotos.has(absolute(src))))
   const photo = (
     <span className={`relative block overflow-hidden bg-field ${rounded} ${aspect} ${className}`}>
       <img

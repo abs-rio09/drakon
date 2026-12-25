@@ -65,6 +65,9 @@ export function withProductMeta(html: string, p: ProductMeta, origin: string): s
     image ? `<meta property="og:image" content="${escapeHtml(image)}" />` : '',
     image && p.images[0].alt ? `<meta property="og:image:alt" content="${escapeHtml(p.images[0].alt)}" />` : '',
     `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}" />`,
+    // The first photo is the biggest thing on the page: start it now, at the
+    // same time as the scripts, instead of after the product data arrives.
+    p.images[0] ? `<link rel="preload" as="image" href="${escapeHtml(p.images[0].src)}" fetchpriority="high" />` : '',
   ]
     .filter(Boolean)
     .join('\n    ')

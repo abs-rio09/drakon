@@ -60,3 +60,24 @@ export function goalText(daysToGoal: number | null): string {
 export function deviceLabel(key: string): string {
   return key ? key[0].toUpperCase() + key.slice(1) : 'Unknown'
 }
+
+// The speed panel. Google's lines: the main picture within 2.5 s is good,
+// over 4 s is poor; a layout shift up to 0.1 is good, over 0.25 poor.
+export type SpeedVerdict = 'good' | 'ok' | 'poor'
+
+export function lcpVerdict(ms: number): SpeedVerdict {
+  if (ms <= 2500) return 'good'
+  return ms <= 4000 ? 'ok' : 'poor'
+}
+
+export function shiftVerdict(shiftTimes1000: number): SpeedVerdict {
+  if (shiftTimes1000 <= 100) return 'good'
+  return shiftTimes1000 <= 250 ? 'ok' : 'poor'
+}
+
+export const verdictText: Record<SpeedVerdict, string> = { good: 'Fast', ok: 'Could be faster', poor: 'Slow' }
+
+// 3120 -> "3.1 s"
+export function seconds(ms: number): string {
+  return `${(Math.round(ms / 100) / 10).toFixed(1)} s`
+}

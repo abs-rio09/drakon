@@ -122,6 +122,32 @@ func TestClientAsksCloudflare(t *testing.T) {
 	}
 }
 
+func TestClientAsksForSpeed(t *testing.T) {
+	var gotSQL string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		gotSQL = string(b)
+		fmt.Fprint(w, `{"data":[{"device":"phone","n":"40","lcp":3120.5,"cls":"80","good":"22"},{"device":"desktop","n":5,"lcp":900,"cls":0,"good":5}]}`)
+	}))
+	defer srv.Close()
+	c := NewClient("acc", "tok")
+	c.BaseURL = srv.URL
+	rows, err := c.Speed(context.Background(), 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(gotSQL, "blob1 = 'speed'") || !strings.Contains(gotSQL, "INTERVAL '7' DAY") ||
+		!strings.Contains(gotSQL, "quantileExactWeighted(0.75)(double1, _sample_interval)") {
+		t.Fatalf("sql: %s", gotSQL)
+	}
+	if len(rows) != 2 || rows[0].Device != "phone" || rows[0].Visits != 40 || rows[0].LcpP75 != 3120.5 || rows[0].Good != 22 {
+		t.Fatalf("rows: %+v", rows)
+	}
+	if _, err := c.Speed(context.Background(), 0); err == nil {
+		t.Fatal("0 days must be refused")
+	}
+}
+
 func TestClientReportsCloudflareErrors(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "Authentication error", http.StatusUnauthorized)

@@ -47,6 +47,7 @@ type Options struct {
 	TrustedProxy   string            // "" or "cloudflare": who may tell us the visitor's IP
 	ProxySecret    string            // proves a request came through our Worker
 	VisitsOn       bool              // the sweep copies visit counts from Cloudflare (internal/visits)
+	Analytics      AnalyticsReader   // live questions to Cloudflare Analytics Engine; nil = not set up
 	AI             *agent.Client     // the AI Advisor's model; nil = not set up (no AI_API_TOKEN)
 	TOTPKey        []byte            // encrypts the 2-step secret (TOTP_KEY); nil = 2-step cannot be turned on
 	Google         *customers.Google // "Sign in with Google" for customers; nil = off (GOOGLE_CLIENT_ID not set)

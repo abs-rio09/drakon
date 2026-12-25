@@ -97,6 +97,16 @@ WHERE timestamp >= toDateTime('` + fromDay + ` 00:00:00', 'Asia/Dhaka')
 GROUP BY day, type, path, ref, src, device, city
 LIMIT 50000
 FORMAT JSON`
+	body, err := c.query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	return parseRows(body)
+}
+
+// query sends one SQL statement to Cloudflare's SQL API and returns the
+// answer's body (FORMAT JSON).
+func (c *Client) query(ctx context.Context, query string) ([]byte, error) {
 	url := fmt.Sprintf("%s/accounts/%s/analytics_engine/sql", strings.TrimRight(c.BaseURL, "/"), c.AccountID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(query))
 	if err != nil {
@@ -116,7 +126,57 @@ FORMAT JSON`
 		// The body is Cloudflare's error text; it never contains the token.
 		return nil, fmt.Errorf("visits: Cloudflare SQL API answered %d: %s", res.StatusCode, firstLine(body))
 	}
-	return parseRows(body)
+	return body, nil
+}
+
+// SpeedRow is how fast the first page of a visit showed on visitors' own
+// devices, for one kind of device ("phone", "tablet", "desktop"). The
+// website measures it (web/src/features/analytics/tracker.ts) and the
+// Worker stores it as "speed" events.
+type SpeedRow struct {
+	Device string
+	Visits float64 // measured page loads (sampling counted in)
+	LcpP75 float64 // 3 of 4 visits saw the main picture within this many ms
+	ClsP75 float64 // layout shift x 1000, 3 of 4 visits at most this
+	Good   float64 // visits whose LCP was 2.5 s or less
+}
+
+// Speed returns the speed of the last `days` days, one row per device.
+func (c *Client) Speed(ctx context.Context, days int) ([]SpeedRow, error) {
+	if days < 1 || days > 90 {
+		return nil, fmt.Errorf("visits: bad number of days %d", days)
+	}
+	query := `SELECT blob5 AS device,
+  SUM(_sample_interval) AS n,
+  quantileExactWeighted(0.75)(double1, _sample_interval) AS lcp,
+  quantileExactWeighted(0.75)(double2, _sample_interval) AS cls,
+  SUM(_sample_interval * double4) AS good
+FROM ` + Dataset + `
+WHERE blob1 = 'speed' AND timestamp > NOW() - INTERVAL '` + strconv.Itoa(days) + `' DAY
+GROUP BY device
+ORDER BY n DESC
+FORMAT JSON`
+	body, err := c.query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	var out struct {
+		Data []struct {
+			Device string `json:"device"`
+			N      number `json:"n"`
+			Lcp    number `json:"lcp"`
+			Cls    number `json:"cls"`
+			Good   number `json:"good"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(bytes.NewReader(body)).Decode(&out); err != nil {
+		return nil, fmt.Errorf("visits: reading the SQL API answer: %w", err)
+	}
+	rows := make([]SpeedRow, 0, len(out.Data))
+	for _, d := range out.Data {
+		rows = append(rows, SpeedRow{Device: d.Device, Visits: float64(d.N), LcpP75: float64(d.Lcp), ClsP75: float64(d.Cls), Good: float64(d.Good)})
+	}
+	return rows, nil
 }
 
 func firstLine(b []byte) string {

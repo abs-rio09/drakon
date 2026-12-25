@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  cleanNet,
   cleanPath,
   cleanSrc,
   dayFlags,
   dhakaDay,
   isTracked,
+  LayoutShifts,
   referrerHost,
   scrollPercent,
   sessionId,
@@ -103,4 +105,23 @@ test('scroll percent', () => {
   assert.equal(scrollPercent(0, 800, 600), 100) // page shorter than the screen
   assert.equal(scrollPercent(0, 800, 3200), 25)
   assert.equal(scrollPercent(2400, 800, 3200), 100)
+})
+
+test('connection names: only what browsers send', () => {
+  assert.equal(cleanNet('4g'), '4g')
+  assert.equal(cleanNet('slow-2g'), 'slow-2g')
+  assert.equal(cleanNet('wifi'), '')
+  assert.equal(cleanNet(undefined), '')
+})
+
+test('layout shift: the biggest window, shifts after a tap left out', () => {
+  const s = new LayoutShifts()
+  s.add(0.05, 100, false)
+  s.add(0.05, 600, false) // same window: 0.1
+  s.add(0.5, 900, true) // right after a tap: not counted
+  s.add(0.02, 3000, false) // more than 1 s later: a new window
+  assert.equal(Math.round(s.max * 1000), 100)
+  const long = new LayoutShifts()
+  for (let at = 0; at < 8000; at += 500) long.add(0.01, at, false) // a window ends after 5 s
+  assert.ok(long.max <= 0.11)
 })

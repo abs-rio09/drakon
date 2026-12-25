@@ -39,6 +39,24 @@ test('a time event keeps visible ms and scroll, capped', () => {
   assert.equal(toDataPoint({ t: 'time', path: '/', s: 'abcd1234', ms: 100, sc: 5 }, 'desktop', {}), null) // too short
 })
 
+test('a speed event keeps LCP, layout shift and the connection, and marks a good LCP', () => {
+  const fast = toDataPoint({ t: 'speed', path: '/', s: 'abcd1234', lcp: 1800, cls: 40, net: '4g' }, 'phone', { country: 'BD', city: 'Dhaka' })
+  assert.deepEqual(fast, {
+    indexes: ['speed'],
+    blobs: ['speed', '/', '', '', 'phone', 'BD', 'Dhaka', 'abcd1234', '4g'],
+    doubles: [1800, 40, 0, 1],
+  })
+  const slow = toDataPoint({ t: 'speed', path: '/', s: 'abcd1234', lcp: 999_999, cls: 0, net: '' }, 'phone', {})
+  assert.deepEqual(slow?.doubles, [60_000, 0, 0, 0]) // capped, not good
+  for (const bad of [
+    { t: 'speed', path: '/', s: 'abcd1234', lcp: 0, cls: 0, net: '4g' }, // nothing measured
+    { t: 'speed', path: '/', s: 'abcd1234', lcp: 900, cls: 0, net: '5g' }, // not a browser value
+    { t: 'speed', path: '/', s: 'abcd1234', lcp: -1, cls: 0, net: '4g' },
+  ]) {
+    assert.equal(toDataPoint(bad, 'phone', {}), null, JSON.stringify(bad))
+  }
+})
+
 test('bad events are dropped, nothing is written', async () => {
   const bad: unknown[] = [
     { ...view, path: '/admin/orders' },

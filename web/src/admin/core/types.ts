@@ -572,6 +572,10 @@ export type BriefState = {
   error?: string
 }
 
+// GET /api/admin/speed: how fast the shop opened on visitors' own devices (last `days` days).
+export type SpeedDevice = { device: string; visits: number; lcpMs: number; shift: number; goodPct: number }
+export type Speed = { configured: boolean; days: number; devices: SpeedDevice[]; error: string }
+
 // GET /api/admin/customers: customer accounts (Sign in with Google), newest first.
 export type AdminCustomer = {
   email: string

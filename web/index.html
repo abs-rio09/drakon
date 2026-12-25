@@ -7,16 +7,28 @@
     <!-- Browser bar colour. HTML can't read CSS variables; keep equal to --color-surface in src/index.css -->
     <meta name="theme-color" content="#0a0f1b" />
     <link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- Home page only: ask for the pieces now, not after the scripts have run -->
+    <!-- Ask the API now, not after the scripts have run: every shop page
+         waits for the settings and delivery charges (SiteProvider), the home
+         page for the pieces, a product page for its product. The crossorigin
+         value must match how lib/api.ts asks, or the browser fetches twice. -->
     <script>
-      if (location.pathname === '/') {
-        const pieces = document.createElement('link')
-        pieces.rel = 'preload'
-        pieces.as = 'fetch'
-        pieces.crossOrigin = 'anonymous' // must match how lib/api.ts asks, or it is fetched twice
-        pieces.href = '/api/products/coming-soon'
-        document.head.append(pieces)
-      }
+      ;(function () {
+        var path = location.pathname
+        if (path === '/admin' || path.indexOf('/admin/') === 0) return
+        var ask = function (href) {
+          var link = document.createElement('link')
+          link.rel = 'preload'
+          link.as = 'fetch'
+          link.crossOrigin = 'anonymous'
+          link.href = href
+          document.head.append(link)
+        }
+        ask('/api/settings/public')
+        ask('/api/delivery/areas')
+        if (path === '/' || path === '/coming-soon') ask('/api/products/coming-soon')
+        var product = path.match(/^\/product\/([A-Za-z0-9-]+)\/?$/)
+        if (product) ask('/api/products/' + product[1])
+      })()
     </script>
     <meta
       name="description"
