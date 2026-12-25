@@ -29,6 +29,7 @@ import { cardShape, makeCard, type Card } from './card.ts'
 import { dream } from './dream.ts'
 import { historical, terracotta } from './historical.ts'
 import { clamp01, ease, endGLSL, forgetGlow, glow, mix, noiseGLSL, seeded, smooth, type Air, type Frame, type Scenery } from './kit.ts'
+import { circleOf, paintPieces, photoLight, type Piece } from './pieces.ts'
 import { present } from './present.ts'
 import { tech } from './tech.ts'
 
@@ -52,6 +53,8 @@ export type Night = {
   setLamp(on: boolean): void
   setFound(found: Suit[]): void
   wake(atOnce?: boolean): void
+  // The product card under this point (-1..1), only in the last world
+  pieceAt(x: number, y: number): string | undefined
   resize(): void
   run(on: boolean): void // draw, or rest (off screen, hidden tab)
   still(place: number, time: number): void // one picture (used to take the world pictures)
@@ -62,6 +65,7 @@ export type Night = {
 type Options = {
   canvas: HTMLCanvasElement
   night: number
+  pieces: Piece[] // the live products, in the order of the ring
   // The first frame is on the canvas: the picture can fade out.
   onReady(): void
   onSpots(spots: Spots): void
@@ -102,11 +106,12 @@ export async function startNight(options: Options): Promise<Night> {
     t.anisotropy = 8
     return t
   }
-  const [king, queen, ace, back, dragonPoints] = await Promise.all([
+  const [king, queen, ace, back, pieces, dragonPoints] = await Promise.all([
     picture('card-king'),
     picture('card-queen'),
     picture('card-ace'),
     picture('card-back'),
+    paintPieces(options.pieces),
     fetch('/dream/dragon.bin').then((r) => {
       if (!r.ok) throw new Error('dragon.bin did not load')
       return r.arrayBuffer()
@@ -201,6 +206,9 @@ export async function startNight(options: Options): Promise<Night> {
   scene.add(dust)
 
   // --- the worlds and the cards between them --------------------------------
+  // The giant cards are the first products; with fewer than three products
+  // the faces of our own deck fill in.
+  const face = (i: number, own: Texture) => pieces[i]?.art ?? own
   const clay = terracotta(big)
   const room = present(start.present, back, narrow)
   const last = dream(start.dream, clay, back, dragonPoints, night, narrow)
@@ -209,15 +217,19 @@ export async function startNight(options: Options): Promise<Night> {
 
   const gates: { card: Card; height: number }[] = [
     { card: makeCard(3.3, king, back), height: 3.3 },
-    { card: makeCard(5, queen, back), height: 5 },
-    { card: makeCard(0.95, ace, back), height: 0.95 },
-    { card: makeCard(5, back, back), height: 5 },
+    { card: makeCard(5, face(0, queen), back), height: 5 },
+    { card: makeCard(0.95, face(1, ace), back), height: 0.95 },
+    { card: makeCard(5, face(2, back), back), height: 5 },
   ]
+  // Product photos are taken at night: more light on them than on white paper
+  for (let i = 0; i < 3; i++) if (pieces[i]) gates[i + 1].card.material.uniforms.uBright.value = photoLight
   gates[0].card.position.set(0, 1.75, start.historical)
   gates[1].card.position.set(0, 2.62, start.present)
   gates[2].card.position.set(narrow ? 0.35 : 0.62, 1.78, start.tech)
   gates[3].card.position.set(0, 2.75, start.dream)
   for (const g of gates) scene.add(g.card)
+  const circle = circleOf(pieces, back, start.dream, narrow)
+  scene.add(circle.group)
 
   // The hidden embers
   const embers = worlds.map((w, i) => {
@@ -406,6 +418,8 @@ export async function startNight(options: Options): Promise<Night> {
 
     const frame: Frame = { time, dt, place, pointer, camera, lights, pixels }
     if (world >= 0) worlds[world].update(frame)
+    circle.group.visible = world === 3
+    if (world === 3) circle.update(time, dt, pointer, camera)
 
     embers.forEach((e, i) => {
       const has = found.includes(suits[i])
@@ -479,6 +493,7 @@ export async function startNight(options: Options): Promise<Night> {
       found = f
     },
     wake: (atOnce) => last.wake(time, atOnce),
+    pieceAt: (x, y) => (shownWorld === 3 ? circle.under(x, y, camera) : undefined),
     resize,
     run(on) {
       if (over || on === running) return
@@ -508,7 +523,7 @@ export async function startNight(options: Options): Promise<Night> {
       over = true
       canvas.removeEventListener('webglcontextlost', onLost)
       freeAll(scene)
-      for (const t of [king, queen, ace, back]) t.dispose()
+      for (const t of [king, queen, ace, back, ...pieces.map((p) => p.art)]) t.dispose()
       forgetGlow()
       renderer.dispose()
       renderer.forceContextLoss()
@@ -525,6 +540,7 @@ export async function startNight(options: Options): Promise<Night> {
 
   // Prepare every world now, behind the picture, so nothing stutters later.
   for (const s of worlds) s.group.visible = true
+  circle.group.visible = true
   await renderer.compileAsync(scene, camera)
   draw(0)
   options.onReady()
