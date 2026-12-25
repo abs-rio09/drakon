@@ -1,3 +1,4 @@
+import { browse, shopOpen } from '../lib/launch'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArchiveCard } from '../components/product/ArchiveCard'
@@ -77,14 +78,14 @@ export default function SoldOut() {
           </ul>
         ) : (
           <p className="py-12 text-center text-body text-ink-muted">
-            Nothing in this collection has sold out yet.
+            {filter === 'all' ? 'Nothing has sold out yet.' : 'Nothing in this collection has sold out yet.'}
           </p>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-10">
-          <p className="text-body text-ink-muted">Some pieces are still in their run.</p>
-          <Link to="/shop" className={button('primary', 'md')}>
-            Shop the current drop
+          <p className="text-body text-ink-muted">{shopOpen ? 'Some pieces are still in their run.' : 'The first pieces are on their way.'}</p>
+          <Link to={browse.href} className={button('primary', 'md')}>
+            {browse.label}
           </Link>
         </div>
       </section>

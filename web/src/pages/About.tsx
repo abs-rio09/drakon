@@ -1,3 +1,4 @@
+import { browse } from '../lib/launch'
 import { Link } from 'react-router'
 import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
@@ -74,8 +75,8 @@ export default function About() {
             </div>
           ))}
           <div className="lg:col-span-3">
-            <Link to="/shop" className={primaryButton}>
-              Shop the drop
+            <Link to={browse.href} className={primaryButton}>
+              {browse.label}
             </Link>
           </div>
         </div>

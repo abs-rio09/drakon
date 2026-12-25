@@ -1,3 +1,4 @@
+import { browse, shopOpen } from '../lib/launch'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { CashIcon, TruckIcon } from '../components/icons'
@@ -195,9 +196,11 @@ function EmptyCart() {
     <section className="flex flex-col items-center gap-4 border-y border-line px-6 py-24 text-center">
       <h2 className="text-heading-3 text-ink-strong">Your cart is empty</h2>
       <p className="max-w-105 text-body text-ink-muted">
-        Limited drops sell out. Have a look before they move to the archive.
+        {shopOpen
+          ? 'Limited drops sell out. Have a look before they move to the archive.'
+          : 'Nothing is on sale yet. Have a look at the pieces we want to make next.'}
       </p>
-      <Link to="/shop" className={button('primary', 'md') + ' mt-3'}>
+      <Link to={browse.href} className={button('primary', 'md') + ' mt-3'}>
         Browse products
       </Link>
     </section>

@@ -4,7 +4,7 @@ import { dreamPicture, nightNumber, nightWords } from './nights.ts'
 import { allFound, readProgress, withEmber } from './progress.ts'
 import { chooseVersion, newWatch, sharpness, videoIsFine, watchFrame, type Device } from './quality.ts'
 import { dreamItems } from './scene/dreamItems.ts'
-import { nearness, placeAt, screensAt } from './walk.ts'
+import { nearness, placeAt, screensAt, walkScreens } from './walk.ts'
 
 const at = (iso: string) => Date.parse(iso)
 
@@ -39,9 +39,9 @@ test('embers: found once each, kept in suit order', () => {
 })
 
 test('broken saved progress is ignored', () => {
-  const empty = { found: [], finished: false }
+  const empty = { found: [] }
   for (const saved of ['', '{', 'null', '3', '{"found":"spades"}']) assert.deepEqual(readProgress(saved), empty)
-  assert.deepEqual(readProgress('{"found":["joker","hearts"],"finished":1}'), { found: ['hearts'], finished: false })
+  assert.deepEqual(readProgress('{"found":["joker","hearts"],"finished":1}'), { found: ['hearts'] })
 })
 
 test('the version fits the device', () => {
@@ -77,8 +77,12 @@ test('slow frames lower the sharpness step by step, then stop the 3D', () => {
 })
 
 test('scroll and place agree', () => {
-  assert.equal(placeAt(-1), 0)
-  for (const stop of [0, 1, 2, 3, 4]) assert.ok(Math.abs(placeAt(screensAt(stop)) - stop) < 1e-9)
+  // Below the screen the walk already stands behind the first card (place 0.4 to 0.5)
+  assert.equal(placeAt(-3), placeAt(-1))
+  assert.ok(placeAt(-1) > 0.5 && placeAt(-1) < 1)
+  assert.ok(Math.abs(placeAt(-1e-9) - placeAt(0)) < 1e-6) // no jump when the stage locks
+  assert.ok(placeAt(walkScreens - 1) >= 4) // the dream is reached before the page goes on
+  for (const stop of [1, 2, 3, 4]) assert.ok(Math.abs(placeAt(screensAt(stop)) - stop) < 1e-9)
   assert.equal(nearness(2, 2), 1)
   assert.equal(nearness(2.5, 2), 0)
 })

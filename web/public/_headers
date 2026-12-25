@@ -21,6 +21,11 @@
 /dream/*
   Cache-Control: public, max-age=604800
 
+# Product photos: one day, so the site opens fast on a second visit and a
+# photo that is replaced under the same name still changes soon.
+/img/*
+  Cache-Control: public, max-age=86400
+
 # The admin pages: never in search engines, never stored by caches.
 # Two rules: "/admin/*" does not match "/admin" itself (the dashboard).
 /admin

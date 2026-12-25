@@ -10,6 +10,7 @@ import { prefetchApi } from '../../lib/useApi'
 import { ComingSoonBadge, SoldOutBadge } from './Badge'
 import { GalleryLabel } from './GalleryLabel'
 import { productPhotoName } from './photoName'
+import { ProductName } from './ProductName'
 import { ProductPhoto } from './ProductPhoto'
 import { QuickAdd } from './QuickAdd'
 
@@ -68,12 +69,13 @@ export function ProductCard({ product }: { product: Product }) {
             onPointerDown={warm}
             onFocus={warm}
             className="transition-colors duration-fast ease-out-drakon after:absolute after:inset-0 after:content-[''] hover:text-ink">
-            {product.name}
+            <ProductName>{product.name}</ProductName>
           </Link>
         }
         meta={metaLine(product)}
         price={priceLabel(product)}
-        fact={stockFact(product, settings)}
+        // Coming soon: the badge and the line under the name say it already
+        fact={comingSoon ? '' : stockFact(product, settings)}
         soldOut={soldOut}
       />
       {comingSoon && <InterestButton product={product} />}

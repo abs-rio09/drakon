@@ -29,17 +29,27 @@ export function wrap(i: number, count: number): number {
   return ((i % count) + count) % count
 }
 
+// How far apart the slides stand, in percent of a slide's width: the first
+// neighbour, then every one after it. room: how many slides wide the ring's
+// place is. A phone shows the edges of the neighbours; a wide screen shows
+// five pieces side by side.
+export function spreadOf(room: number) {
+  const wide = Math.max(0, Math.min(1, (room - 1.5) / 1.9))
+  return { first: 64 + wide * 26, next: 40 + wide * 28 }
+}
+type Spread = ReturnType<typeof spreadOf>
+
 // Where a slide stands in space. Side slides turn toward the middle, step
 // back and fade out before they jump round to the other side of the ring.
-export function poseOf(away: number, count: number) {
+export function poseOf(away: number, count: number, spread: Spread = spreadOf(0)) {
   const far = Math.abs(away)
   const near = Math.min(1, far)
   const edge = Math.min(3, count / 2)
   return {
-    x: Math.sign(away) * (near * 64 + Math.max(0, far - 1) * 40), // percent of a slide's width
+    x: Math.sign(away) * (near * spread.first + Math.max(0, far - 1) * spread.next), // percent of a slide's width
     z: -(near * 170 + Math.max(0, far - 1) * 120), // px
     turn: -Math.max(-1, Math.min(1, away)) * 38, // degrees
-    shade: Math.min(0.7, far * 0.38), // how dark it is
+    shade: Math.min(0.7, far * 0.22), // how dark it is
     opacity: Math.max(0, Math.min(1, (edge - far) / 0.45)),
     order: 100 - Math.round(far * 10),
   }

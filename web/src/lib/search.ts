@@ -1,3 +1,13 @@
+// Coming soon pieces are not in the shop's search answer (that lists what is
+// on sale), so the search page looks through them itself. The same rule as
+// the server: every word must be in the name. Here the kind counts too
+// ("sports toy", "key-ring").
+export function matchesSearch(product: { name: string; kind: string }, query: string): boolean {
+  const text = `${product.name} ${product.kind}`.toLowerCase()
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  return words.length > 0 && words.every((w) => text.includes(w))
+}
+
 // The search page asks for this many results at once (no paging yet).
 export const searchPageSize = 48
 

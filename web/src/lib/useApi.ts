@@ -7,19 +7,32 @@ const cache = new Map<string, unknown>()
 // Forget every remembered answer (after an order, stock has changed).
 export function clearApiCache() {
   cache.clear()
+  onTheWay.clear()
+}
+
+// Questions already on the way, by key: two parts of a page that open
+// together and need the same answer ask only once.
+const onTheWay = new Map<string, Promise<unknown>>()
+function askOnce<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const running = onTheWay.get(key)
+  if (running) return running as Promise<T>
+  const asked = load()
+  onTheWay.set(key, asked)
+  const done = () => {
+    if (onTheWay.get(key) === asked) onTheWay.delete(key)
+  }
+  asked.then(done, done)
+  return asked
 }
 
 // Starts loading an answer before the page asks for it (a product card
 // under the pointer), so the next page can often open with its data.
 // Errors are ignored: the page loads again itself and shows them.
-const pending = new Set<string>()
 export function prefetchApi<T>(key: string, load: () => Promise<T>) {
-  if (cache.has(key) || pending.has(key)) return
-  pending.add(key)
-  load()
+  if (cache.has(key) || onTheWay.has(key)) return
+  askOnce(key, load)
     .then((data) => cache.set(key, data))
     .catch(() => {})
-    .finally(() => pending.delete(key))
 }
 
 // reload: start again from "loading" (the Try again button).
@@ -48,7 +61,10 @@ export function useApi<T>(key: string, load: () => Promise<T>): ApiState<T> {
 
   useEffect(() => {
     let active = true
-    loadRef.current().then(
+    // Try again and refresh (attempt > 0) want a new answer, not one that was
+    // asked for before a change was saved.
+    const asked = attempt === 0 ? askOnce(key, () => loadRef.current()) : loadRef.current()
+    asked.then(
       (data) => {
         cache.set(key, data)
         if (active) setResult({ key, data })

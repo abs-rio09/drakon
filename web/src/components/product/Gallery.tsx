@@ -111,7 +111,7 @@ export function Gallery({ images, index, onIndex, soldOut = false, shareName, ba
             onIndex(next)
             e.currentTarget.querySelectorAll('button')[next]?.focus()
           }}
-          className={'grid gap-2 sm:gap-3 ' + (images.length > 4 ? 'grid-cols-5' : 'grid-cols-4')}
+          className={'grid gap-2 sm:gap-3 ' + (images.length > 4 && images.length % 4 !== 0 ? 'grid-cols-5' : 'grid-cols-4')}
         >
           {images.map((img, i) => (
             <button

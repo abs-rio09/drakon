@@ -125,8 +125,12 @@ func LoadProducts(ctx context.Context, q *db.Queries, ids []int64) ([]Product, e
 	}
 	for _, v := range variants {
 		if p := byID[v.ProductID]; p != nil {
+			price := v.PricePaisa
+			if p.Status == string(db.ProductStatusCOMINGSOON) {
+				price = 0 // only a first guess, for the owner: the public answers must not show it
+			}
 			p.Variants = append(p.Variants, Variant{
-				ID: v.ID, SKU: v.Sku, Label: v.Label, Note: v.Note, PricePaisa: v.PricePaisa,
+				ID: v.ID, SKU: v.Sku, Label: v.Label, Note: v.Note, PricePaisa: price,
 				Currency: v.Currency, Stock: v.Stock, ImageIndex: v.ImageIndex,
 			})
 		}

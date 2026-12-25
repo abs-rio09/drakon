@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { Opening } from '../components/home/Opening'
 import { CollectionTile } from '../components/home/CollectionTile'
 import { ArchiveCard } from '../components/product/ArchiveCard'
 import { ProductGrid } from '../components/product/ProductCard'
@@ -20,8 +21,9 @@ import { countOf } from '../lib/text'
 import { ComingSoonSection } from './ComingSoon'
 
 // Home page, laid out from docs/design/screens/Main.dc.html.
-// Launch order: what is coming first (demos with the heart), then
-// what is on sale and how ordering works, and the motto and story last.
+// Order: the pieces first (the ring of Coming soon photos, he asked
+// 2026-12-24), then the short walk through the night, what is on sale, the
+// collections, and the motto and story last.
 //
 // Hidden for the Coming soon stage (he decided 2026-12-14): the ordering
 // facts (Cash on Delivery, delivery charges, no account) and About Drakon.
@@ -33,8 +35,8 @@ export default function Home() {
   return (
     <>
       <PageMeta title="Drakon: made once, never again" />
-      {dreamWorld ? <Walk /> : <Hero />}
-      <ComingSoonSection className={sectionPadding} />
+      {dreamWorld ? <Opening fallback={<QuietOpening />} /> : <QuietOpening />}
+      {dreamWorld && <Walk />}
       <CurrentDrop />
       {showOrderingFacts && <Facts />}
       <Collections />
@@ -46,7 +48,17 @@ export default function Home() {
 
 const sectionPadding = 'py-20 sm:py-24 lg:py-32'
 
-// The old launch hero, shown when dreamWorld is off (lib/launch.ts): short, so the coming-soon products show right below it.
+// Without the dream world, or with too few photos for the ring.
+function QuietOpening() {
+  return (
+    <>
+      <Hero />
+      <ComingSoonSection className={sectionPadding} />
+    </>
+  )
+}
+
+// The old launch hero (dreamWorld off in lib/launch.ts): short, so the coming-soon products show right below it.
 // The photo appears only on wide screens, behind the text; on phones and
 // tablets it would push the products a whole screen down.
 function Hero() {

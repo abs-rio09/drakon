@@ -33,7 +33,7 @@ export function InterestBox({ product }: { product: Product }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-2xl border border-line bg-surface-raised p-5 sm:p-6">
       <p className="text-caption text-ink-subtle">
-        We make it only when enough people want it. Nothing to pay, and no phone number needed.
+        We make it only when enough people want it.
       </p>
 
       {!liked &&
@@ -98,7 +98,7 @@ export function InterestBox({ product }: { product: Product }) {
       <HeartButton liked={liked} sending={sending} onToggle={() => undefined} name={product.name} main submit />
 
       <p role="status" className="min-h-5 text-caption text-ink-subtle">
-        {liked ? "You're on the list. Tap the heart again to take it back." : ''}
+        {liked ? "You're on the list. Tap the heart again to take it back." : 'Nothing to pay, and no phone number needed.'}
       </p>
     </form>
   )

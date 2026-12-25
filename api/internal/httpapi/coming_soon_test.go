@@ -53,6 +53,12 @@ func TestComingSoonIsShownButNeverSold(t *testing.T) {
 	if _, shown := p["interest"]; status != 200 || p["status"] != "COMING_SOON" || shown {
 		t.Fatalf("product page: %d %v", status, body)
 	}
+	// The planned price is the owner's guess: no public answer carries it.
+	for _, v := range list(p, "variants") {
+		if price := num(v.(map[string]any)["pricePaisa"]); price != 0 {
+			t.Fatalf("the public product page tells the planned price: %v", price)
+		}
+	}
 	// Not in the shop list of products on sale.
 	_, body = do(t, s, http.MethodGet, "/api/products?limit=100", nil)
 	if contains(slugs(list(body, "products")), "demo-keyring") {

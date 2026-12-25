@@ -1,13 +1,13 @@
 import { worlds, type Suit } from './worlds.ts'
 
-// What this browser remembers about the walk: the hidden embers it found and
-// whether it reached the dream world. Kept in the browser only, never sent.
+// What this browser remembers about the walk: the hidden embers it found.
+// Kept in the browser only, never sent.
 
-export type Progress = { found: Suit[]; finished: boolean }
+export type Progress = { found: Suit[] }
 
 const savedName = 'drakon.night'
 const suits = worlds.map((w) => w.suit)
-const empty: Progress = { found: [], finished: false }
+const empty: Progress = { found: [] }
 
 // The saved text can be old, broken or edited by hand: keep only what makes sense.
 export function readProgress(saved: string | null): Progress {
@@ -15,11 +15,8 @@ export function readProgress(saved: string | null): Progress {
   try {
     const raw: unknown = JSON.parse(saved)
     if (typeof raw !== 'object' || raw === null) return empty
-    const { found, finished } = raw as { found?: unknown; finished?: unknown }
-    return {
-      found: Array.isArray(found) ? suits.filter((s) => found.includes(s)) : [],
-      finished: finished === true,
-    }
+    const { found } = raw as { found?: unknown }
+    return { found: Array.isArray(found) ? suits.filter((s) => found.includes(s)) : [] }
   } catch {
     return empty
   }
@@ -27,7 +24,7 @@ export function readProgress(saved: string | null): Progress {
 
 export function withEmber(progress: Progress, suit: Suit): Progress {
   if (progress.found.includes(suit)) return progress
-  return { ...progress, found: suits.filter((s) => s === suit || progress.found.includes(s)) }
+  return { found: suits.filter((s) => s === suit || progress.found.includes(s)) }
 }
 
 export const allFound = (progress: Progress) => progress.found.length === suits.length

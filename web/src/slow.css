@@ -139,11 +139,6 @@
   animation: slow-push 16s ease-in-out infinite alternate;
 }
 
-/* The first picture comes out of the dark instead of popping in */
-.slow-dawn {
-  animation: fade-in 500ms ease-out both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .slow-word {
     opacity: 1;
@@ -151,7 +146,6 @@
     transition: none !important;
   }
   .slow-push,
-  .slow-dawn,
   [data-depth='full'] .slow-float,
   .slow-sky > * {
     animation: none !important;
@@ -162,8 +156,20 @@
    lie on each other; the script moves them apart. */
 .showcase {
   --slide: min(68vw, 38svh, 460px); /* photo, name and heart fit on one screen */
-  height: calc(var(--slide) * 1.16);
+  height: calc(var(--slide) * 1.1);
   perspective: 1200px;
+}
+/* The first screen of the front page: a cold light from above and a pool of
+   light under the ring, so the pieces stand on a stage. */
+.opening::before {
+  content: '';
+  position: absolute;
+  inset: -73px 0 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 22% at 50% 66%, rgb(110 140 215 / 0.2), transparent),
+    radial-gradient(70% 70% at 50% 0%, rgb(70 96 168 / 0.32), transparent);
+  pointer-events: none;
 }
 .showcase-slide {
   position: absolute;

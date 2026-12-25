@@ -1,5 +1,5 @@
-// The five stops of the night on the home page: the gate, then one world for
-// each suit of a deck of cards. The words here are the page text; the 3D
+// The four worlds of the night on the home page, one for each suit of a deck
+// of cards. The words here are the page text; the 3D
 // scenes are in scene/, the pictures in public/dream/world-*.webp.
 
 export type Suit = 'spades' | 'hearts' | 'diamonds' | 'clubs'
