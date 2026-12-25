@@ -11,6 +11,8 @@ import {
   dayFlags,
   dhakaDay,
   isTracked,
+  nextArrival,
+  readArrival,
   referrerHost,
   scrollPercent,
   sessionId,
@@ -18,6 +20,7 @@ import {
   VisibleTimer,
   type AnalyticsEvent,
   type KeyStore,
+  type ShareVia,
 } from '../../lib/analytics'
 
 const endpoint = '/api/e'
@@ -172,16 +175,39 @@ export function pageChanged(pathname: string, search: string): void {
   const now = Date.now()
   const first = !referrerSent
   referrerSent = true
+  // The referrer only belongs to the first page of the visit; later pages
+  // were reached by clicking inside the shop.
+  const ref = first ? referrerHost(document.referrer, location.hostname) : ''
+  const src = cleanSrc(search)
+  // Remember for this tab where the visit came from, so a heart filled
+  // later (on any page of the visit) is credited to that site or share.
+  tab.setItem(arrivalKey, JSON.stringify(nextArrival(readArrival(tab.getItem(arrivalKey)), { ref, src })))
   send({
     t: 'view',
     path,
-    // The referrer only belongs to the first page of the visit; later pages
-    // were reached by clicking inside the shop.
-    ref: first ? referrerHost(document.referrer, location.hostname) : '',
-    src: cleanSrc(search),
+    ref,
+    src,
     s: sessionId(tab, now, random),
     ...dayFlags(local, dhakaDay(new Date(now))),
   })
   current = { path, timer: new VisibleTimer(now, document.visibilityState !== 'hidden'), scroll: 0 }
   if (firstPage) watchSpeed(path)
+}
+
+const arrivalKey = 'drakon_arrival'
+
+// Counting is on (a real visit, not dev, not "do not track").
+const counting = () => started && current !== null
+
+// A share button was tapped on a product page.
+export function trackShare(pathname: string, via: ShareVia): void {
+  if (!counting()) return
+  send({ t: 'share', path: cleanPath(pathname), s: sessionId(tab, Date.now(), random), via })
+}
+
+// A heart was filled (after the server said yes).
+export function trackHeart(pathname: string): void {
+  if (!counting()) return
+  const from = readArrival(tab.getItem(arrivalKey)) ?? { ref: '', src: '' }
+  send({ t: 'heart', path: cleanPath(pathname), s: sessionId(tab, Date.now(), random), ...from })
 }

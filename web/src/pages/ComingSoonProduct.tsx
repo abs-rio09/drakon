@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { InterestBox } from '../components/interest/InterestBox'
-import { ShareButtons } from '../components/interest/ShareButtons'
 import { ComingSoonBadge } from '../components/product/Badge'
 import { ProductGrid } from '../components/product/ProductCard'
 import { ProductName } from '../components/product/ProductName'
@@ -80,8 +79,6 @@ export function ComingSoonProduct({ product }: { product: Product }) {
           {product.summary && <p className="max-w-130 text-body-lg text-ink-muted">{product.summary}</p>}
 
           <InterestBox key={product.slug} product={product} />
-
-          <ShareButtons title={`${product.name}, coming soon from DRAKON`} path={`/product/${product.slug}`} />
         </div>
       </section>
 

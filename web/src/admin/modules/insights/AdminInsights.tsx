@@ -4,11 +4,11 @@ import { AdminPanel, StatTile } from '../../core/adminUi'
 import { ChipButton } from '../../../components/ui/Chip'
 import { Loaded } from '../../../components/ui/LoadState'
 import { inlineLink } from '../../../components/ui/styles'
-import { getInsights, getSpeed } from '../../core/adminApi'
+import { getInsights, getShares, getSpeed } from '../../core/adminApi'
 import { formatDateTime } from '../../../lib/dates'
 import { countOf } from '../../../lib/text'
 import { useApi } from '../../../lib/useApi'
-import type { BoardRow, Insights, InsightsKey, Speed } from '../../core/types'
+import type { BoardRow, Insights, InsightsKey, Shares, Speed } from '../../core/types'
 import { dayLabel } from './reportRange'
 import { barWidth, change, deviceLabel, duration, goalText, lcpVerdict, pageLabel, seconds, shiftVerdict, sourceLabel, verdictText } from './insightsText'
 
@@ -39,6 +39,7 @@ export default function AdminInsights() {
           ))}
         </ul>
         <Loaded state={insights}>{(data) => <Page r={data} />}</Loaded>
+        <SharesPanel />
         <SpeedPanel />
       </div>
     </>
@@ -165,6 +166,71 @@ function Board({ rows }: { rows: BoardRow[] }) {
 // How fast the shop opened on visitors' own phones and computers: the
 // website measures the first page of each visit (Largest Contentful Paint =
 // the main picture or heading showing; layout shift = the page jumping).
+function SharesPanel() {
+  const shares = useApi('admin:shares', getShares)
+  return (
+    <AdminPanel id="shares-h" title="Shared by visitors" aside="Last 30 days">
+      <Loaded state={shares}>{(data) => <ShareRows s={data} />}</Loaded>
+    </AdminPanel>
+  )
+}
+
+function ShareRows({ s }: { s: Shares }) {
+  if (!s.configured) return <p className="text-body text-ink-muted">Needs visit counting (ANALYTICS_* on Render).</p>
+  if (s.error) return <p className="text-body text-ink-muted">{s.error}</p>
+  if (s.products.length === 0)
+    return (
+      <p className="text-body text-ink-muted">
+        No shares yet. After a heart, the product page now asks the visitor to send it to a friend.
+      </p>
+    )
+  const t = s.totals
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatTile label="Shares" value={String(t.shares)} />
+        <StatTile label="Friends who opened" value={String(t.visits)} />
+        <StatTile label="Hearts from friends" value={String(t.hearts)} />
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-120 text-left text-body">
+          <thead className="text-label text-ink-muted">
+            <tr>
+              <th className="py-2 pr-4 font-normal">Product</th>
+              <th className="py-2 pr-4 font-normal">Shares</th>
+              <th className="py-2 pr-4 font-normal">Friends opened</th>
+              <th className="py-2 font-normal">Hearts from friends</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.products.map((p) => (
+              <tr key={p.slug} className="border-t border-line">
+                <td className="py-3 pr-4 text-ink-strong">{p.name}</td>
+                <td className="py-3 pr-4 tabular-nums">
+                  {p.shares}
+                  {p.shares > 0 && (
+                    <span className="block text-caption text-ink-subtle">
+                      WhatsApp {p.by.whatsapp} · apps {p.by.apps} · link {p.by.copy}
+                    </span>
+                  )}
+                </td>
+                <td className="py-3 pr-4 tabular-nums">{p.visits}</td>
+                <td className="py-3 tabular-nums">
+                  {p.hearts}
+                  <span className="block text-caption text-ink-subtle">of {countOf(p.heartsAll, 'heart')} in all</span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-caption text-ink-subtle">
+        Counted from the share buttons on product pages. A shared link only says how it was shared, never who shared it.
+      </p>
+    </div>
+  )
+}
+
 function SpeedPanel() {
   const speed = useApi('admin:speed', getSpeed)
   return (

@@ -148,6 +148,31 @@ func TestClientAsksForSpeed(t *testing.T) {
 	}
 }
 
+func TestClientAsksForShares(t *testing.T) {
+	var gotSQL string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		gotSQL = string(b)
+		fmt.Fprint(w, `{"data":[{"kind":"share","path":"/product/glow-panda","tag":"wa","n":"6"},{"kind":"heart","path":"/product/glow-panda","ref":"","tag":"share-wa","n":2},{"kind":"heart","path":"/product/glow-panda","ref":"google.com","tag":"","n":1}]}`)
+	}))
+	defer srv.Close()
+	c := NewClient("acc", "tok")
+	c.BaseURL = srv.URL
+	rows, err := c.Shares(context.Background(), 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(gotSQL, "blob1 = 'share'") || !strings.Contains(gotSQL, "blob4 LIKE 'share-%'") || !strings.Contains(gotSQL, "INTERVAL '30' DAY") {
+		t.Fatalf("sql: %s", gotSQL)
+	}
+	if len(rows) != 3 || rows[2].Ref != "google.com" || rows[0] != (ShareRow{Kind: "share", Path: "/product/glow-panda", Tag: "wa", N: 6}) || rows[1].Tag != "share-wa" {
+		t.Fatalf("rows: %+v", rows)
+	}
+	if _, err := c.Shares(context.Background(), 91); err == nil {
+		t.Fatal("91 days must be refused")
+	}
+}
+
 func TestClientReportsCloudflareErrors(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "Authentication error", http.StatusUnauthorized)

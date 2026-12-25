@@ -48,7 +48,66 @@ export interface SpeedEvent {
   net: string // the browser's guess of the connection: 'slow-2g', '2g', '3g', '4g' or '' (unknown)
 }
 
-export type AnalyticsEvent = ViewEvent | TimeEvent | SpeedEvent
+// A visitor tapped a share button on a product page (the share loop).
+export interface ShareEvent {
+  t: 'share'
+  path: string
+  s: string
+  via: ShareVia
+}
+
+// A visitor filled a heart. ref and src are where this tab's visit came
+// from (the last site or ?src= tag that brought it, '' = typed in), so the
+// owner sees which sources and which friends' shares bring hearts. Which
+// person shared is never known.
+export interface HeartEvent {
+  t: 'heart'
+  path: string
+  s: string
+  ref: string
+  src: string
+}
+
+export type AnalyticsEvent = ViewEvent | TimeEvent | SpeedEvent | ShareEvent | HeartEvent
+
+// How a product was shared: WhatsApp, the phone's share menu, or a copied link.
+export type ShareVia = 'wa' | 'apps' | 'copy'
+
+// The ?src= tag a shared link carries, e.g. "share-wa".
+export const shareTag = (via: ShareVia) => `share-${via}`
+
+// True for a tag made by shareTag (what the share loop counts).
+export const isShareTag = (src: string) => /^share-(wa|apps|copy)$/.test(src)
+
+// Where this tab's visit came from, as the heart event sends it.
+export type Arrival = { ref: string; src: string }
+
+// The arrival to remember after a page view: a new site or tag replaces the
+// old one (the last one that brought the visitor gets the credit); a page
+// opened from inside the shop keeps the old one.
+export function nextArrival(old: Arrival | null, seen: Arrival): Arrival {
+  if (seen.ref !== '' || seen.src !== '') return seen
+  return old ?? seen
+}
+
+export function readArrival(raw: string | null): Arrival | null {
+  if (!raw) return null
+  try {
+    const a = JSON.parse(raw) as Partial<Arrival>
+    return typeof a.ref === 'string' && typeof a.src === 'string' ? { ref: a.ref, src: a.src } : null
+  } catch {
+    return null
+  }
+}
+
+// The shared link: the page address with only the share tag as its query.
+export function shareUrl(pageUrl: string, via: ShareVia): string {
+  const u = new URL(pageUrl)
+  u.search = ''
+  u.hash = ''
+  u.searchParams.set('src', shareTag(via))
+  return u.toString()
+}
 
 // Only the four names the browser uses; anything else is sent as unknown.
 export function cleanNet(effectiveType: unknown): string {

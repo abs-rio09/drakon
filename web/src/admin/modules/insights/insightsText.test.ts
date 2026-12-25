@@ -20,6 +20,7 @@ test('change against the period before', () => {
 
 test('labels', () => {
   assert.equal(sourceLabel('tag:family'), 'Your link "family"')
+  assert.equal(sourceLabel('tag:share-wa'), "A visitor's share (WhatsApp)")
   assert.equal(sourceLabel('whatsapp'), 'WhatsApp')
   assert.equal(sourceLabel('example.org'), 'example.org')
   assert.equal(pageLabel('/'), 'Home')

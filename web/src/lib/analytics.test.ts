@@ -4,6 +4,10 @@ import {
   cleanNet,
   cleanPath,
   cleanSrc,
+  isShareTag,
+  nextArrival,
+  readArrival,
+  shareUrl,
   dayFlags,
   dhakaDay,
   isTracked,
@@ -124,4 +128,24 @@ test('layout shift: the biggest window, shifts after a tap left out', () => {
   const long = new LayoutShifts()
   for (let at = 0; at < 8000; at += 500) long.add(0.01, at, false) // a window ends after 5 s
   assert.ok(long.max <= 0.11)
+})
+
+test('a shared link carries only the share tag, and the tag survives cleanSrc', () => {
+  const url = shareUrl('https://shop.example/product/glow-panda?q=x#top', 'wa')
+  assert.equal(url, 'https://shop.example/product/glow-panda?src=share-wa')
+  const tag = cleanSrc(new URL(url).search)
+  assert.equal(tag, 'share-wa')
+  assert.ok(isShareTag(tag))
+  assert.ok(!isShareTag('whatsapp'))
+  assert.ok(!isShareTag('share-x'))
+})
+
+test('the last site or tag that brought the visitor gets the credit for a heart', () => {
+  const wa = { ref: '', src: 'share-wa' }
+  assert.deepEqual(nextArrival(null, { ref: '', src: '' }), { ref: '', src: '' })
+  assert.deepEqual(nextArrival({ ref: 'google.com', src: '' }, wa), wa)
+  assert.deepEqual(nextArrival(wa, { ref: '', src: '' }), wa) // a click inside the shop keeps it
+  assert.deepEqual(readArrival(JSON.stringify(wa)), wa)
+  assert.equal(readArrival('not json'), null)
+  assert.equal(readArrival('{"ref":1}'), null)
 })

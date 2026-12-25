@@ -14,6 +14,10 @@
 //   blob9 connection ('4g', '3g', '2g', 'slow-2g', '' = unknown)
 //   double1 Largest Contentful Paint ms   double2 layout shift x 1000
 //   double3 0                              double4 LCP was good (<= 2.5 s: 1/0)
+// "share" events (a share button on a product page): blob4 how ('wa', 'apps', 'copy').
+// "heart" events (a heart was filled): blob3 referrer site and blob4 ?src=
+//   tag of the visit that brought this tab (e.g. 'share-wa' = a friend's share).
+//   Both: doubles all 0; count them with SUM(_sample_interval).
 // Never stored: IP address, cookies, user agent, names, query strings.
 
 export interface DataPoint {
@@ -99,6 +103,17 @@ export function toDataPoint(body: unknown, device: string, place: Place): DataPo
       blobs: ['speed', p, '', '', device, country, city, s, net],
       doubles: [lcp, cls, 0, lcp <= goodLcpMs ? 1 : 0],
     }
+  }
+  if (e.t === 'share') {
+    const via = text(e.via, 4, /^(wa|apps|copy)$/)
+    if (via === null || !p.startsWith('/product/')) return null
+    return { indexes: ['share'], blobs: ['share', p, '', via, device, country, city, s], doubles: [0, 0, 0, 0] }
+  }
+  if (e.t === 'heart') {
+    const ref = tag(e.ref, 60)
+    const src = tag(e.src, 40)
+    if (ref === null || src === null || !p.startsWith('/product/')) return null
+    return { indexes: ['heart'], blobs: ['heart', p, ref, src, device, country, city, s], doubles: [0, 0, 0, 0] }
   }
   return null
 }

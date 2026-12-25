@@ -57,6 +57,34 @@ test('a speed event keeps LCP, layout shift and the connection, and marks a good
   }
 })
 
+test('share and heart events keep how it was shared and which share brought the heart', () => {
+  const path = '/product/glow-panda'
+  assert.deepEqual(toDataPoint({ t: 'share', path, s: 'abcd1234', via: 'wa' }, 'phone', { country: 'BD', city: 'Dhaka' }), {
+    indexes: ['share'],
+    blobs: ['share', path, '', 'wa', 'phone', 'BD', 'Dhaka', 'abcd1234'],
+    doubles: [0, 0, 0, 0],
+  })
+  assert.deepEqual(toDataPoint({ t: 'heart', path, s: 'abcd1234', ref: '', src: 'share-wa' }, 'phone', {})?.blobs.slice(0, 4), [
+    'heart',
+    path,
+    '',
+    'share-wa',
+  ])
+  assert.deepEqual(toDataPoint({ t: 'heart', path, s: 'abcd1234', ref: 'google.com', src: '' }, 'phone', {})?.blobs.slice(2, 4), [
+    'google.com',
+    '',
+  ])
+  for (const bad of [
+    { t: 'share', path, s: 'abcd1234', via: 'mail' }, // not a share button
+    { t: 'share', path: '/', s: 'abcd1234', via: 'wa' }, // only product pages
+    { t: 'heart', path, s: 'abcd1234', ref: 'Bad Host', src: '' },
+    { t: 'heart', path: '/', s: 'abcd1234', ref: '', src: '' }, // only product pages
+    { t: 'heart', path, s: 'abcd1234', src: '' },
+  ]) {
+    assert.equal(toDataPoint(bad, 'phone', {}), null, JSON.stringify(bad))
+  }
+})
+
 test('bad events are dropped, nothing is written', async () => {
   const bad: unknown[] = [
     { ...view, path: '/admin/orders' },

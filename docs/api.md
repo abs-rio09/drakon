@@ -482,6 +482,18 @@ curl -s -b $J "$A/speed"
 # {"configured":true,"days":7,"error":"","devices":[{"device":"phone","visits":40,"lcpMs":3120,"shift":80,"goodPct":55}]}
 ```
 
+#### `GET /api/admin/shares`
+The share loop, last 30 days, asked live from Cloudflare Analytics Engine. Product pages share links with
+`?src=share-wa|share-apps|share-copy` (never who shared). Per product: `shares` (buttons tapped, split in `by`),
+`visits` (opened from a shared link), `hearts` (filled by those visitors, any page of their visit) and `heartsAll`
+(all hearts on the website). Same `configured` / `error` rules as `/speed`.
+```zsh
+curl -s -b $J "$A/shares"
+# {"configured":true,"days":30,"error":"","totals":{...},
+#  "products":[{"slug":"glow-panda","name":"Glow Panda","shares":6,"by":{"whatsapp":5,"apps":0,"copy":1},
+#               "visits":4,"hearts":2,"heartsAll":5}]}
+```
+
 #### `GET /api/admin/reports/summary?from=&to=`
 The simple sales numbers. `from` and `to` are Bangladesh calendar days like `2026-11-01`, both included, at most 366 days; no dates = the last 30 days. Bad dates: `400 BAD_QUERY`.
 ```zsh

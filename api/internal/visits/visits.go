@@ -377,3 +377,49 @@ func Rollup(ctx context.Context, pool *pgxpool.Pool, src Source, now time.Time) 
 	}
 	return len(stats), nil
 }
+
+// ShareRow is one count of the share loop for one product page.
+type ShareRow struct {
+	Kind string  // "share" (a share button tapped), "view" (a visit from a shared link), "heart" (a heart filled)
+	Path string  // "/product/<slug>"
+	Ref  string  // view and heart: the referrer site of the visit ('' = none)
+	Tag  string  // share: how ("wa", "apps", "copy"); view and heart: the ?src= tag of the visit ("share-wa" = a friend's share)
+	N    float64 // events (sampling counted in)
+}
+
+// Shares returns the share loop of the last `days` days: share taps, visits
+// that came from a shared link, and hearts (with where their visit came
+// from), grouped per product page, referrer and tag.
+func (c *Client) Shares(ctx context.Context, days int) ([]ShareRow, error) {
+	if days < 1 || days > 90 {
+		return nil, fmt.Errorf("visits: bad number of days %d", days)
+	}
+	query := `SELECT blob1 AS kind, blob2 AS path, blob3 AS ref, blob4 AS tag, SUM(_sample_interval) AS n
+FROM ` + Dataset + `
+WHERE timestamp > NOW() - INTERVAL '` + strconv.Itoa(days) + `' DAY
+  AND (blob1 = 'share' OR blob1 = 'heart' OR (blob1 = 'view' AND blob4 LIKE 'share-%'))
+GROUP BY kind, path, ref, tag
+ORDER BY n DESC
+FORMAT JSON`
+	body, err := c.query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	var out struct {
+		Data []struct {
+			Kind string `json:"kind"`
+			Path string `json:"path"`
+			Ref  string `json:"ref"`
+			Tag  string `json:"tag"`
+			N    number `json:"n"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(bytes.NewReader(body)).Decode(&out); err != nil {
+		return nil, fmt.Errorf("visits: reading the SQL API answer: %w", err)
+	}
+	rows := make([]ShareRow, 0, len(out.Data))
+	for _, d := range out.Data {
+		rows = append(rows, ShareRow{Kind: d.Kind, Path: d.Path, Ref: d.Ref, Tag: d.Tag, N: float64(d.N)})
+	}
+	return rows, nil
+}
