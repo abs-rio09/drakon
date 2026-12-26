@@ -49,7 +49,7 @@ export function BasicsPanel({ form, setForm, categories, errors, locked }: FormP
         <Field id="e-slug" label="Web address" error={errors.slug} hint={lockHint(locked, `Link: /product/${form.slug || 'made-from-the-name'}. Leave empty to make it from the name.`)}>
           <input id="e-slug" value={form.slug} maxLength={80} disabled={locked} onChange={(e) => set({ slug: e.target.value.toLowerCase() })} aria-invalid={errors.slug ? true : undefined} className={inputClass + ' disabled:opacity-60'} />
         </Field>
-        <Field id="e-kind" label="What it is" required error={errors.kind} hint="Singular, like “Collectible card” or “Tech toy”. This word also picks how it moves on the front page: card, light, ball, key-ring, drone, shirt.">
+        <Field id="e-kind" label="What it is" required error={errors.kind} hint="Singular, like “Collectible card” or “Tech toy”.">
           <input id="e-kind" value={form.kind} maxLength={60} onChange={(e) => set({ kind: e.target.value })} aria-invalid={errors.kind ? true : undefined} className={inputClass} />
         </Field>
         <Field id="e-vkind" label="The choice is called" error={errors.variantKind} hint="Size, Material, Edition… shown above the variant buttons.">

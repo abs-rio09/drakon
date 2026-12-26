@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Product } from '../../lib/types'
-import { awayFrom, photosInTurn, poseOf, slidesOf, spreadOf, wrap } from './showcaseMath.ts'
+import { awayFrom, poseOf, slidesOf, spreadOf, wrap } from './showcaseMath.ts'
 
 const product = (slug: string, photos: number) =>
   ({ slug, images: Array.from({ length: photos }, (_, i) => ({ src: `${slug}-${i}`, thumb: '', name: '', alt: '' })) }) as unknown as Product
@@ -18,16 +18,6 @@ test('three or more products get one slide each, products without a photo none',
   const slides = slidesOf([product('a', 3), product('b', 0), product('c', 2), product('d', 1)])
   assert.deepEqual(slides.map((s) => s.photo.src), ['a-0', 'c-0', 'd-0'])
   assert.equal(slidesOf([]).length, 0)
-})
-
-test('the piece in the middle shows its other photos, but not the ones on white', () => {
-  const slides = slidesOf([product('a', 4), product('b', 1), product('c', 8)])
-  const onWhite = (photo: { src: string }) => photo.src === 'a-2'
-  assert.deepEqual(photosInTurn(slides, 0, onWhite).map((p) => p.src), ['a-0', 'a-1', 'a-3'])
-  assert.equal(photosInTurn(slides, 1, onWhite).length, 1)
-  assert.equal(photosInTurn(slides, 2, onWhite).length, 5)
-  // One product fills the whole ring: its photos are the slides already
-  assert.equal(photosInTurn(slidesOf([product('a', 4)]), 0, () => false).length, 1)
 })
 
 test('the ring closes: the last slide is the left neighbour of the first', () => {
