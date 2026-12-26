@@ -20,6 +20,7 @@ import {
 } from 'three'
 import { makeDragon } from './dragon.ts'
 import { dreamItems, type DreamItem } from './dreamItems.ts'
+import { hang, startOf } from './framePlan.ts'
 import { makeBoat } from './historical.ts'
 import { ease, endGLSL, glow, noiseGLSL, scaleUV, seeded, smooth, type Frame, type Scenery } from './kit.ts'
 import { makeDrone } from './tech.ts'
@@ -165,7 +166,7 @@ export function dream(
     door.lineTo(0.9, 0)
     s.holes.push(door)
     const g = new ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false, curveSegments: 12 })
-    return new Mesh(scaleUV(g, 0.25, 0.5), clay)
+    return new Mesh(hang(scaleUV(g, 0.25, 0.5), startOf.arch), clay)
   }
 
   const makeLantern = () => {
