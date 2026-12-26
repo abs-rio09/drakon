@@ -22,7 +22,7 @@ These rules are for the page: text, buttons, sheets, lists. Two exceptions have 
 | Entering | `ease-out-drakon` | `cubic-bezier(.2,.7,.2,1)` |
 | Leaving | `ease-in-drakon` | `cubic-bezier(.4,0,1,1)` |
 
-- Never over 500 ms, except the classes of "Soft motion". No bounce, no elastic, no springs, nothing that loops (no `animate-pulse`, no shimmer). Only the 3D scene, `slow.css` and `stageDust.ts` may loop.
+- Never over 500 ms, except the classes of "Soft motion". No bounce, no elastic, no springs, nothing that loops (no `animate-pulse`, no shimmer). Only the 3D scene and `slow.css` may loop.
 - Components use the classes above or `var(--duration-*)` / `var(--ease-*-drakon)` in CSS. Never `duration-300`, `ease-[cubic-bezier(...)]` or ms numbers in components.
 - Keyframe animations live in `@theme` as `--animate-*` and use the tokens.
 
@@ -32,7 +32,7 @@ These rules are for the page: text, buttons, sheets, lists. Two exceptions have 
 - Nothing may shift the layout: reserve space (fixed heights, aspect boxes, skeletons in the real shape).
 - 3D buttons (`.btn-3d` in `web/src/depth.css`) also move their own short edge with `box-shadow`. That is the only shadow that may animate, and only on buttons.
 - Press: inside `[data-depth]` a button sinks into its edge; in the admin it is still `active:scale-[.97]` with `transition-transform duration-fast` (already in `button()` in `components/ui/styles.ts`).
-- Ember (`accent`) only for the logo and the one main action per screen. Motion never adds orange. (The stage of the ring may be orange when the product's own photo is: that light belongs to the photo. Keep it dim, the button stays the brightest orange.)
+- Ember (`accent`) only for the logo and the one main action per screen. Motion never adds orange.
 
 ## Reduced motion (required for every animation)
 - Prefix movement with `motion-safe:` or add a `@media (prefers-reduced-motion: reduce)` rule. Reduced = a short fade (`duration-fast`) or nothing.
@@ -64,7 +64,6 @@ Only on shop pages (`data-depth="full"`), never in checkout, cart, account, trac
 - `<SlowWords text="..." />`: a headline that turns up word by word. Headlines only.
 - `slow-float`: product photos hang in the air (a few pixels). The heart and the text under them stay still, so they are easy to tap.
 - `Showcase` (`components/home/`): the ring of Coming soon photos, the first thing on the front page (`Opening`). It turns in once when it appears. On wide screens the pieces stand further apart (`spreadOf`). The script writes to the slides directly and its loop stops when nothing moves. From three products on it shows one photo each; before that, several photos of each.
-- The stage of the ring follows the piece in the middle (he asked 2026-12-26). `Stage`: air in the colours of its photo (`lib/photoColours.ts`), small lights on a canvas (`stageDust.ts`; stops off screen, in a hidden tab, with reduced motion). `Piece`: a slow loop and a photo change for each kind of product (`piece-*` in `slow.css`; the kind comes from `lib/productLook.ts`). The other photos show once, 3.4 s each, then it rests; it waits while the visitor points at it, and never runs with reduced motion or a data saver.
 - `SlowSky`: two soft lights and dust behind the page. No orange in it.
 - `glideTo(top)`: smooth travel (1.2 s) after a tap. A wheel, touch or key must always end it.
 

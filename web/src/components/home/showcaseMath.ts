@@ -4,7 +4,7 @@ import type { Product, ProductImage } from '../../lib/types'
 
 export type Slide = { product: Product; photo: ProductImage }
 
-const mostSlides = 12
+const mostSlides = 9
 // The sheet with all 52 cards is a wide strip of tiny pictures: fine on the
 // product page, but it looks empty in the ring.
 const fitsTheRing = (photo: ProductImage) => photo.name !== 'All cards'
@@ -17,18 +17,6 @@ export function slidesOf(products: Product[]): Slide[] {
   const each = Math.floor(mostSlides / Math.max(1, withPhotos.length))
   return withPhotos.flatMap((product) => product.images.filter(fitsTheRing).slice(0, each).map((photo) => ({ product, photo })))
 }
-
-// The photos a piece shows one after another while it stands in the middle,
-// starting with its own. Only photos like the first one (all dark, or all on
-// white), so the piece stays in the same place in the same air. Products that
-// already have several slides in the ring do not need it.
-export function photosInTurn(slides: Slide[], i: number, isBright: (photo: ProductImage) => boolean): ProductImage[] {
-  const { product, photo } = slides[i]
-  if (slides.filter((s) => s.product.slug === product.slug).length > 1) return [photo]
-  const others = product.images.filter((p) => p !== photo && fitsTheRing(p) && isBright(p) === isBright(photo))
-  return [photo, ...others].slice(0, mostTurns)
-}
-const mostTurns = 5
 
 // How far slide i stands from the middle, the short way round the ring:
 // 0 is the middle, -1 one to the left, 1 one to the right.
@@ -47,7 +35,7 @@ export function wrap(i: number, count: number): number {
 // five pieces side by side.
 export function spreadOf(room: number) {
   const wide = Math.max(0, Math.min(1, (room - 1.5) / 1.9))
-  return { first: 64 + wide * 34, next: 40 + wide * 38 }
+  return { first: 64 + wide * 26, next: 40 + wide * 28 }
 }
 type Spread = ReturnType<typeof spreadOf>
 

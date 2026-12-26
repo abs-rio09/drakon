@@ -2,32 +2,20 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Poin
 import { Link, useNavigate } from 'react-router'
 import { getProduct } from '../../lib/api'
 import { metaLine } from '../../lib/catalog'
-import { nightColours, readColours, type PhotoColours } from '../../lib/photoColours'
-import { motionOf } from '../../lib/productLook'
-import type { Product, ProductImage } from '../../lib/types'
+import type { Product } from '../../lib/types'
 import { prefetchApi } from '../../lib/useApi'
 import { ProductName } from '../product/ProductName'
 import { ArrowLeftIcon } from '../icons'
 import { InterestButton } from '../interest/InterestButton'
 import { button } from '../ui/styles'
-import { Piece } from './Piece'
-import { awayFrom, photosInTurn, poseOf, slidesOf, spreadOf, wrap } from './showcaseMath'
-import { Stage } from './Stage'
+import { awayFrom, poseOf, slidesOf, spreadOf, wrap } from './showcaseMath'
 
 // The Coming soon pieces as a ring of photos in 3D. Drag or swipe it, tap a
 // photo at the side, use the arrows, or the arrow keys. The words and the
 // heart below always belong to the photo in the middle.
 //
-// Everything here follows the products, nobody sets it by hand: the air and
-// the light come from the photo's own colours (lib/photoColours.ts), the
-// movement from the kind of product (lib/productLook.ts), and the piece in the
-// middle shows its other photos one after another.
-//
 // The position is written straight to the slides, without a React render for
 // each frame. The loop runs only while something moves.
-
-const turnEveryMs = 3400
-const smallOf = (photo: ProductImage) => photo.thumb || photo.src
 
 export function Showcase({ products }: { products: Product[] }) {
   const slides = slidesOf(products)
@@ -45,12 +33,6 @@ export function Showcase({ products }: { products: Product[] }) {
   // The photo in the middle comes first; the others show their small version
   // until it is there, so on a slow phone they do not hold it up.
   const [firstThere, setFirstThere] = useState(false)
-  // The colours of every photo that was read, by its address
-  const [colours, setColours] = useState<Record<string, PhotoColours>>({})
-  // Which photo of the piece in the middle shows. It belongs to one slide: the
-  // next slide starts with its first photo again.
-  const [shown, setShown] = useState({ slide: 0, turn: 0 })
-  const floor = useRef<HTMLDivElement>(null)
 
   const place = useCallback(() => {
     items.current.forEach((el, i) => {
@@ -62,8 +44,6 @@ export function Showcase({ products }: { products: Product[] }) {
       el.style.zIndex = String(p.order)
       el.style.setProperty('--shade', p.shade.toFixed(3))
     })
-    // The floor turns with the ring, like a turntable
-    if (floor.current) floor.current.style.transform = `translate(-50%, -50%) rotateX(83deg) rotateZ(${(-position.current * (360 / count)).toFixed(2)}deg)`
     setMiddle(wrap(Math.round(position.current), count))
   }, [count])
 
@@ -103,52 +83,6 @@ export function Showcase({ products }: { products: Product[] }) {
     watcher.observe(el)
     return () => watcher.disconnect()
   }, [place])
-
-  // Read the colours of the photos in the ring (the small versions, which are
-  // on the page anyway), then of the other photos of the piece in the middle.
-  const near = slides[Math.min(middle, count - 1)]?.product
-  const toRead = [...slides.map((s) => s.photo), ...(near?.images ?? [])].map(smallOf).filter((src) => !(src in colours))
-  const reading = [...new Set(toRead)].join('\n')
-  useEffect(() => {
-    if (reading === '') return
-    let closed = false
-    void Promise.all(reading.split('\n').map(async (src) => [src, await readColours(src)] as const)).then((found) => {
-      if (!closed) setColours((old) => ({ ...old, ...Object.fromEntries(found) }))
-    })
-    return () => {
-      closed = true
-    }
-  }, [reading])
-  const coloursFor = (photo: ProductImage) => colours[smallOf(photo)] ?? nightColours
-  const allRead = reading === ''
-
-  // One time through the photos, then it rests on the first one. It waits
-  // while someone points at the piece, holds the ring or is in another tab.
-  const turns = count > 0 ? photosInTurn(slides, Math.min(middle, count - 1), (photo) => coloursFor(photo).bright) : []
-  const turn = shown.slide === middle ? shown.turn : 0
-  const nextPhoto = allRead && firstThere && turn < turns.length ? turns[(turn + 1) % turns.length] : undefined
-  const nextSrc = turns.length > 1 ? nextPhoto?.src : undefined
-  useEffect(() => {
-    if (nextSrc === undefined || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return
-    let closed = false
-    const photo = new Image()
-    const wait = setInterval(() => {
-      const el = ring.current
-      if (!el || document.hidden || drag.current || frame.current !== 0 || el.matches(':hover') || window.scrollY > el.offsetHeight) return
-      clearInterval(wait)
-      photo.src = nextSrc
-      // Only when it is really here: a slow photo never leaves a hole
-      photo.decode().then(
-        () => !closed && setShown({ slide: middle, turn: turn + 1 }),
-        () => undefined,
-      )
-    }, turnEveryMs)
-    return () => {
-      closed = true
-      clearInterval(wait)
-    }
-  }, [nextSrc, middle, turn])
 
   const go = (steps: number) => {
     target.current = Math.round(target.current) + steps
@@ -206,14 +140,10 @@ export function Showcase({ products }: { products: Product[] }) {
   const now = slides[Math.min(middle, count - 1)]
   if (!now) return null
   const { product, photo } = now
-  const inMiddle = turns[turn % turns.length] ?? photo
-  const motion = motionOf(product)
-  const air = coloursFor(inMiddle)
   const warm = () => prefetchApi(`product:${product.slug}`, () => getProduct(product.slug))
 
   return (
     <div role="group" aria-roledescription="carousel" aria-label="Coming soon pieces" onKeyDown={onKey} className="flex w-full flex-col items-center gap-5 sm:gap-6">
-      <Stage id={inMiddle.src + (inMiddle.src in colours || smallOf(inMiddle) in colours)} colours={air} motion={motion} />
       {/* A picture of what the words and arrows below say, so screen readers skip it */}
       <div
         ref={ring}
@@ -225,7 +155,6 @@ export function Showcase({ products }: { products: Product[] }) {
         // pan-y: the page still scrolls when the finger moves up or down
         className="showcase relative w-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
       >
-        <div ref={floor} className="stage-floor" style={{ color: `rgb(${air.light.join(' ')})` }} />
         {slides.map((s, i) => (
           <div
             key={s.photo.src}
@@ -235,17 +164,22 @@ export function Showcase({ products }: { products: Product[] }) {
             onClick={() => onSlide(i)}
             className="showcase-slide"
           >
-            <Piece
-              photo={i === middle ? inMiddle : s.photo}
-              motion={motionOf(s.product)}
-              framed={coloursFor(s.photo).bright}
-              inMiddle={i === middle}
-              // Full photos for the pieces in view; the ones behind keep the
-              // small version until the ring brings them round
-              full={i === 0 || (firstThere && Math.abs(awayFrom(i, middle, count)) <= 2)}
-              first={i === 0}
-              onReady={i === 0 ? () => setFirstThere(true) : undefined}
-            />
+            <span data-tilt={i === middle ? '9' : undefined} className={'block ' + (i === middle ? 'tilt-card relative isolate' : '')}>
+              <img
+                src={i === 0 || firstThere ? s.photo.src : s.photo.thumb || s.photo.src}
+                // The small version is behind it, so a slow photo is never a hole
+                style={s.photo.thumb ? { backgroundImage: `url("${s.photo.thumb}")`, backgroundSize: 'cover' } : undefined}
+                onLoad={i === 0 ? () => setFirstThere(true) : undefined}
+                onError={i === 0 ? () => setFirstThere(true) : undefined}
+                alt=""
+                width={1000}
+                height={1000}
+                // All eager: lazy photos at the sides would pop in while the ring turns
+                fetchPriority={i === 0 ? 'high' : 'low'}
+                decoding="async"
+                draggable={false}
+              />
+            </span>
           </div>
         ))}
       </div>
