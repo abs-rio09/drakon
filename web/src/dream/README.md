@@ -12,11 +12,18 @@ One night, walked by scrolling: four worlds, one for each suit. It comes after t
 | `progress.ts` | Embers found, kept in the browser only |
 | `scene/engine.ts` | Camera, cards, lights, drawing loop |
 | `scene/historical.ts`, `present.ts`, `tech.ts`, `dream.ts` | One file for each world |
+| `scene/carvings/` | The drawings in the terracotta frames, one file for each subject (Boishakh, river, animals, plants, winter, village, monuments, kantha patterns) |
+| `scene/framePlan.ts` | Which drawing hangs in which frame: no design twice in the river hall |
+| `scene/frames.ts` | Cuts the drawings into the clay |
 | `scene/dreamItems.ts` | What appears on each of the 30 nights |
 | `scene/pieces.ts` | The live products as playing cards: the giant cards between the worlds (first three products) and the circle under the dragon (up to eight). Tap one to open its page |
 | `scene/dragon.ts` | The dragon of light |
 
 The products come from the API (`pieces` in `startNight()`), painted from their first photo and name. With fewer than three, the faces of our own deck fill in. The pictures and videos in `public/dream/` do not show products: call `startNight()` with `pieces: []` when you take them again. Visitors without the 3D see the products as small photos under "See the pieces".
+
+## Change or add a carving
+
+Each carving is a few lines with the small set of tools in `scene/carvings/pen.ts` (raised shapes, cut lines, leaves). Add one to a subject file and it takes part in the plan by itself; there is room for 195, and the 170 frames of the hall need at least 170 (`frames.test.ts`). It is code, not pictures: 25 KB to download, sharp on every screen.
 
 ## Look at one version
 
