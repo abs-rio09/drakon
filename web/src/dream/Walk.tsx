@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { SlowWords } from '../components/ui/SlowWords'
 import { button, container } from '../components/ui/styles'
+import { getComingSoon } from '../lib/api'
 import { dreamFirstNight } from '../lib/launch'
 import { glideTo } from '../lib/slow'
 import { countOf } from '../lib/text'
+import { useApi } from '../lib/useApi'
 import { dreamPicture, nightNumber, nightWords } from './nights'
 import { allFound, loadProgress, saveProgress, withEmber } from './progress'
 import { chooseVersion, readDevice, videoIsFine, type Version } from './quality'
 import type { Night, Spot, Spots } from './scene/engine'
+import type { Piece } from './scene/pieces'
 import { SuitIcon } from './SuitIcon'
 import { nearness, placeAt, screensAt, walkScreens } from './walk'
 import { worlds, type Suit } from './worlds'
@@ -47,6 +50,16 @@ export function Walk() {
   const [night] = useState(() => nightNumber(dreamFirstNight, Date.now()))
   const complete = allFound(progress)
   const wasComplete = useRef(complete)
+  const navigate = useNavigate()
+
+  // The live products: the giant cards and the last world are made of them.
+  // As text, so the same list again does not build the scene again.
+  const soon = useApi('coming-soon', getComingSoon)
+  const listed = JSON.stringify(
+    (soon.data ?? []).filter((p) => p.images.length > 0).map((p) => ({ slug: p.slug, name: p.name, photo: p.images[0].src, thumb: p.images[0].thumb || p.images[0].src }) satisfies Piece),
+  )
+  const pieces = useMemo(() => JSON.parse(listed) as Piece[], [listed])
+  const asked = soon.status !== 'loading' // an API that does not answer never stops the walk
 
   // Everything that follows the scroll is written straight to the elements,
   // without a React render for every pixel.
@@ -96,7 +109,7 @@ export function Walk() {
 
   // --- the 3D scene ---------------------------------------------------------
   useEffect(() => {
-    if (version !== 'full') return
+    if (version !== 'full' || !asked) return
     let closed = false
     let mine: Night | null = null
     let observer: IntersectionObserver | undefined
@@ -110,6 +123,7 @@ export function Walk() {
         const started = await startNight({
           canvas: canvas.current,
           night,
+          pieces,
           onReady: () => undefined,
           onSpots: (spots) => placeButtons(spots, emberButtons.current, lampButton.current),
           onStop: () => {
@@ -160,7 +174,7 @@ export function Walk() {
       mine?.dispose()
       scene.current = null
     }
-  }, [version, night])
+  }, [version, night, pieces, asked])
 
   useEffect(() => scene.current?.setLamp(lampOn), [lampOn, live])
   useEffect(() => scene.current?.setFound(progress.found), [progress.found, live])
@@ -174,7 +188,20 @@ export function Walk() {
   function onPointer(e: PointerEvent) {
     const box = stage.current?.getBoundingClientRect()
     if (!box) return
-    scene.current?.setPointer(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2)
+    const [x, y] = onStage(e, box)
+    scene.current?.setPointer(x, y)
+    if (section.current) section.current.style.cursor = pieceUnder(e) ? 'pointer' : ''
+  }
+  // A product card in the last world opens its page. (With a keyboard: the
+  // same products are links in the ring at the top and behind "See the pieces".)
+  function pieceUnder(e: MouseEvent): string | undefined {
+    const box = stage.current?.getBoundingClientRect()
+    if (!box || (e.target instanceof Element && e.target.closest('a, button'))) return undefined
+    return scene.current?.pieceAt(...onStage(e, box))
+  }
+  function onClick(e: MouseEvent) {
+    const slug = pieceUnder(e)
+    if (slug) void navigate(`/product/${slug}`)
   }
   // Keyboard: standing on a hidden ember brings the flame (or the drone) there
   function onEmberFocus(e: { currentTarget: HTMLButtonElement }) {
@@ -201,6 +228,7 @@ export function Walk() {
       aria-labelledby="night-title"
       onPointerMove={onPointer}
       onPointerDown={onPointer}
+      onClick={onClick}
       className="relative"
       style={{ height: `${walkScreens * 100}svh` }}
     >
@@ -350,6 +378,18 @@ export function Walk() {
                   >
                     See the pieces
                   </Link>
+                  {/* Without the 3D the products stand here as small photos */}
+                  {!live && pieces.length > 0 && (
+                    <ul className={'mt-2 flex gap-3' + (stop === 4 ? ' pointer-events-auto' : '')}>
+                      {pieces.slice(0, 5).map((p) => (
+                        <li key={p.slug}>
+                          <Link to={`/product/${p.slug}`} aria-label={p.name} onFocus={() => stop !== 4 && goTo(screensAt(4))} className="block size-14 overflow-hidden rounded-xl ring-1 ring-line">
+                            <img src={p.thumb} alt="" width={56} height={56} loading="lazy" decoding="async" className="size-full object-cover" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </>
               )}
             </div>
@@ -361,6 +401,11 @@ export function Walk() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full -z-1 h-72 bg-linear-to-b from-surface to-transparent" />
     </section>
   )
+}
+
+// A point of the page as a point of the scene: -1..1, 0 in the middle.
+function onStage(e: MouseEvent, box: DOMRect): [number, number] {
+  return [((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2]
 }
 
 function pictureSrc(name: string, shape: 'tall' | 'wide', night: number) {

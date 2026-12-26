@@ -13,7 +13,10 @@ One night, walked by scrolling: four worlds, one for each suit. It comes after t
 | `scene/engine.ts` | Camera, cards, lights, drawing loop |
 | `scene/historical.ts`, `present.ts`, `tech.ts`, `dream.ts` | One file for each world |
 | `scene/dreamItems.ts` | What appears on each of the 30 nights |
+| `scene/pieces.ts` | The live products as playing cards: the giant cards between the worlds (first three products) and the circle under the dragon (up to eight). Tap one to open its page |
 | `scene/dragon.ts` | The dragon of light |
+
+The products come from the API (`pieces` in `startNight()`), painted from their first photo and name. With fewer than three, the faces of our own deck fill in. The pictures and videos in `public/dream/` do not show products: call `startNight()` with `pieces: []` when you take them again. Visitors without the 3D see the products as small photos under "See the pieces".
 
 ## Look at one version
 
