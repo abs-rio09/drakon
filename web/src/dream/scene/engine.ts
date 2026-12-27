@@ -209,7 +209,7 @@ export async function startNight(options: Options): Promise<Night> {
   // The giant cards are the first products; with fewer than three products
   // the faces of our own deck fill in.
   const face = (i: number, own: Texture) => pieces[i]?.art ?? own
-  const clay = terracotta(big)
+  const clay = await terracotta(big)
   const room = present(start.present, back, narrow)
   const last = dream(start.dream, clay, back, dragonPoints, night, narrow)
   const worlds: Scenery[] = [historical(clay, narrow), room, tech(start.tech, narrow), last]

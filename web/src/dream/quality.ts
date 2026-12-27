@@ -25,7 +25,7 @@ export function chooseVersion(device: Device, asked?: string | null): Version {
   return 'full'
 }
 
-// The videos of the light version are 230 to 530 KB per world.
+// The videos of the light version are 230 to 620 KB per world.
 export function videoIsFine(device: Device): boolean {
   return !device.saveData && !/2g|3g/.test(device.connection ?? '')
 }

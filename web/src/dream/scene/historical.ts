@@ -13,13 +13,17 @@ import {
   Shape,
   Vector3,
 } from 'three'
+import { ground } from './carvings/pen.ts'
+import { carve, hangCarvings } from './frames.ts'
+import { hang, startOf } from './framePlan.ts'
 import { canvasTexture, ease, glow, pointedAt, scaleUV, seeded, smooth, water, type Frame, type Scenery } from './kit.ts'
 
 // World 1, spades: an old river between terracotta walls, 10 pm. The
 // pointer or finger carries a flame, and the carvings show where it shines.
 
-// One terracotta panel, 8 x 4 units, drawn once and repeated. `relief` is
-// the height of the carving (white = high); the colour is made from it.
+// One terracotta panel, 8 x 4 units, drawn once and repeated: bricks, bands
+// and ten empty frames. `relief` is the height (white = high); the colour is
+// made from it.
 function drawRelief(g: CanvasRenderingContext2D, W: number, H: number) {
   const rand = seeded(5)
   const u = W / 1024
@@ -51,89 +55,18 @@ function drawRelief(g: CanvasRenderingContext2D, W: number, H: number) {
     g.shadowOffsetY = 2 * u
     g.lineWidth = 5
   }
-  const petals = (n: number, r0: number, r1: number, wide: number) => {
-    for (let i = 0; i < n; i++) {
-      g.save()
-      g.rotate((i / n) * Math.PI * 2)
-      g.beginPath()
-      g.moveTo(0, -r0)
-      g.quadraticCurveTo(wide, -(r0 + r1) / 2, 0, -r1)
-      g.quadraticCurveTo(-wide, -(r0 + r1) / 2, 0, -r0)
-      g.fill()
-      g.restore()
-    }
-  }
   const dot = (x: number, y: number, r: number) => {
     g.beginPath()
     g.arc(x, y, r, 0, Math.PI * 2)
     g.fill()
   }
-  const curve = (points: number[], fill = false) => {
+  const leaf = (points: number[]) => {
     g.beginPath()
     g.moveTo(points[0], points[1])
     for (let i = 2; i < points.length; i += 4) g.quadraticCurveTo(points[i], points[i + 1], points[i + 2], points[i + 3])
-    if (fill) g.fill()
-    else g.stroke()
+    g.fill()
   }
-  const motifs = [
-    // lotus
-    () => {
-      petals(16, 34, 78, 13)
-      petals(8, 12, 44, 14)
-      dot(0, 0, 12)
-    },
-    // river boat with a sail
-    () => {
-      curve([-74, 18, 0, 72, 74, 18, 0, 46, -74, 18], true)
-      g.fillRect(-3, -66, 6, 90)
-      curve([4, -62, 58, -30, 6, 8], true)
-      for (let i = 0; i < 4; i++) curve([-72, 60 + i * 9, -48, 52 + i * 9, -24, 60 + i * 9, 0, 68 + i * 9, 24, 60 + i * 9, 48, 52 + i * 9, 72, 60 + i * 9])
-    },
-    // peacock
-    () => {
-      for (let i = 0; i < 9; i++) {
-        g.save()
-        g.translate(-6, 26)
-        g.rotate(-1.35 + i * 0.26)
-        g.fillRect(-2, -84, 4, 70)
-        dot(0, -88, 9)
-        g.restore()
-      }
-      curve([-10, 60, -44, 20, 8, 10, 40, 4, 34, -30, 30, -52, 46, -46, 60, -40, 46, -30, 58, 24, 10, 58, 0, 64, -10, 60], true)
-      g.fillRect(2, 58, 4, 22)
-      g.fillRect(14, 56, 4, 24)
-    },
-    // elephant
-    () => {
-      curve([-60, 66, -76, -30, -10, -36, 34, -40, 42, -20, 84, -30, 78, 20, 80, 62, 62, 60, 60, 34, 58, 20, 52, 30, 46, 34, 44, 40, 42, 66], true)
-      g.fillStyle = '#6a6a6a'
-      g.fillRect(-30, 34, 40, 34)
-      g.fillStyle = '#e2e2e2'
-      dot(56, -6, 4)
-    },
-    // sun with a face of rings
-    () => {
-      petals(24, 48, 82, 7)
-      dot(0, 0, 40)
-      g.strokeStyle = '#7a7a7a'
-      for (const r of [28, 18, 8]) {
-        g.beginPath()
-        g.arc(0, 0, r, 0, Math.PI * 2)
-        g.stroke()
-      }
-    },
-    // two fish
-    () => {
-      for (const s of [1, -1]) {
-        g.save()
-        g.scale(s, s)
-        curve([-62, -28, -10, -72, 44, -30, -10, 6, -62, -28], true)
-        curve([38, -30, 76, -56, 66, -30, 76, -6, 38, -30], true)
-        g.restore()
-      }
-    },
-  ]
-  // two rows of framed tiles
+  // two rows of empty frames: every one gets its own carving (frames.ts)
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 5; col++) {
       const x = col * 204.8 + 102.4
@@ -142,20 +75,14 @@ function drawRelief(g: CanvasRenderingContext2D, W: number, H: number) {
       g.lineWidth = 7
       g.strokeRect(x - 94, y - 90, 188, 180)
       g.shadowBlur = 0
-      g.fillStyle = '#545454'
+      g.fillStyle = ground
       g.fillRect(x - 87, y - 83, 174, 166)
-      g.save()
-      g.translate(x, y - 2)
-      g.scale(0.92, 0.92)
-      raised()
-      motifs[(col + row * 2 + (row === 1 ? 1 : 0)) % motifs.length]()
-      g.restore()
     }
   }
   // the bands above and below: leaves and beads
   raised()
   for (let x = 16; x < 1024; x += 32) {
-    curve([x - 15, 58, x - 12, 22, x, 14, x + 12, 22, x + 15, 58], true)
+    leaf([x - 15, 58, x - 12, 22, x, 14, x + 12, 22, x + 15, 58])
     dot(x, 484, 9)
   }
   g.fillRect(0, 60, 1024, 6)
@@ -171,7 +98,7 @@ function drawRelief(g: CanvasRenderingContext2D, W: number, H: number) {
   g.restore()
 }
 
-export function terracotta(big: boolean) {
+export async function terracotta(big: boolean) {
   const W = big ? 2048 : 1024
   const H = W / 2
   const relief = canvasTexture(W, H, (g) => drawRelief(g, W, H), false)
@@ -194,7 +121,9 @@ export function terracotta(big: boolean) {
       g.fillRect(0, 0, W, H)
     }
   })
-  return new MeshStandardMaterial({ map: colour, bumpMap: relief, bumpScale: 9, roughness: 0.85, metalness: 0 })
+  const clay = new MeshStandardMaterial({ map: colour, bumpMap: relief, bumpScale: 9, roughness: 0.85, metalness: 0 })
+  hangCarvings(clay, await carve(big))
+  return clay
 }
 
 // A Bengal river boat: a deep crescent hull and a woven roof.
@@ -266,6 +195,7 @@ function templeFront(material: MeshStandardMaterial) {
   s.holes.push(door)
   const geometry = new ExtrudeGeometry(s, { depth: 1.1, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 1, curveSegments: 16 })
   scaleUV(geometry, 1 / 8, 1 / 4)
+  hang(geometry, startOf.temple)
   const front = new Mesh(geometry, material)
   const temple = new Group()
   temple.add(front)
@@ -281,6 +211,7 @@ function templeFront(material: MeshStandardMaterial) {
     c.quadraticCurveTo(0, 9.4 + lift, -9.2, 5.6 + lift)
     const g = new ExtrudeGeometry(c, { depth: 1.2 + out, bevelEnabled: false, curveSegments: 16 })
     scaleUV(g, 1 / 8, 1 / 4)
+    hang(g, startOf.plain)
     temple.add(new Mesh(g, material))
   }
   return temple
@@ -292,7 +223,8 @@ export function historical(clay: MeshStandardMaterial, narrow: boolean): Scenery
 
   for (const s of [-1, 1]) {
     // the long wall, its foot and the steps down to the river
-    const wall = new Mesh(scaleUV(new PlaneGeometry(40, 6), 5, 1.5), clay)
+    const left = s < 0
+    const wall = new Mesh(hang(scaleUV(new PlaneGeometry(40, 6), 5, 1.5), left ? startOf.left : startOf.right), clay)
     wall.rotation.y = (-s * Math.PI) / 2
     wall.position.set(s * side, 3, -14)
     group.add(wall)
@@ -301,14 +233,13 @@ export function historical(clay: MeshStandardMaterial, narrow: boolean): Scenery
       step.position.set(s * (side - 0.25 - i * 0.42), 0.34 - i * 0.22, -14)
       group.add(step)
     }
-    const top = new Mesh(new BoxGeometry(0.7, 0.3, 40), clay)
+    const top = new Mesh(hang(new BoxGeometry(0.7, 0.3, 40), startOf.plain), clay)
     top.position.set(s * (side + 0.1), 6.1, -14)
     group.add(top)
     // half-round pillars give the wall a rhythm
-    const pillar = new CylinderGeometry(0.34, 0.4, 6, 12, 1)
-    scaleUV(pillar, 0.4, 1.5)
     for (let i = 0; i < 6; i++) {
-      const p = new Mesh(pillar, clay)
+      const pillar = scaleUV(new CylinderGeometry(0.34, 0.4, 6, 12, 1), 0.4, 1.5)
+      const p = new Mesh(hang(pillar, startOf.pillars + i), clay)
       p.position.set(s * side, 3, -3 - i * 4.6)
       group.add(p)
     }

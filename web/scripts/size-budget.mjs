@@ -14,7 +14,8 @@ const budgetKB = {
   // index-*.css: all the styles (Tailwind).
   css: 18,
   // engine-*.js: the 3D world, downloaded only when the visitor scrolls to it.
-  engineJs: 175,
+  // 175 -> 200 (2026-12-26): about 180 different carvings for the wall frames.
+  engineJs: 200,
 }
 
 const dir = new URL('../dist/assets/', import.meta.url)
