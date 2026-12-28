@@ -11,7 +11,7 @@ import { formatTaka } from '../lib/money'
 import { statusLabel } from '../lib/orderStatus'
 import type { OrderView } from '../lib/types'
 import { useApi } from '../lib/useApi'
-import type { JustPlacedState } from './Checkout'
+import type { JustPlacedState } from './checkout/usePlaceOrder'
 import { countOf } from '../lib/text'
 
 // /order/:number — the confirmation after ordering (Confirmation.dc.html).

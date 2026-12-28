@@ -8,14 +8,12 @@ import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, textLink } from '../components/ui/styles'
 import { ApiError, getCategories, getComingSoon, getProducts, getShopFirstPage, shopKey, shopPageSize } from '../lib/api'
-import type { Product } from '../lib/types'
 import { shopOpen } from '../lib/launch'
-import { countOf } from '../lib/text'
 import { wordsFromSlug } from '../lib/search'
+import { countOf } from '../lib/text'
+import type { Product } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import NotFound from './NotFound'
-
-// One load of the shop (the API's largest page). "Show more" adds the next.
 
 // /shop shows everything on sale; /shop/:category shows one collection.
 export default function Shop() {
