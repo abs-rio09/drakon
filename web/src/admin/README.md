@@ -10,14 +10,16 @@ admin/
     nav.ts          THE menu: groups, labels, phone bottom bar (nav.test.ts)
     AdminLayout.tsx sidebar (desktop), bottom bar + More (phone)
     adminApi.ts     every /api/admin call (adminFetch / adminPost)
+    CopyEmailsButton.tsx  "Copy 12 emails", for one email with BCC
     adminUi.tsx, format.ts, useAction.ts, useAutoRefresh.ts ...
   modules/
-    today/          Dashboard (becomes the Today inbox, plan phase A4)
-    launch/         Coming soon race and interest list (phase A3)
-    sell/           orders, packing slip, returns, blocked phones
+    today/          Today: what needs you now, low stock, the AI brief
+    launch/         Coming soon race and interest list
+    sell/           orders, packing slip, returns, customers, reviews,
+                    blocked phones
     catalog/        products, categories
-    insights/       reports (Business and Health pages come later)
-    setup/          settings, delivery, password
+    insights/       AI Advisor, Business, Reports, Problems
+    setup/          settings, delivery, activity log, security
 ```
 
 Adding a page: put it in its module, export it from the module's `index.ts`,
