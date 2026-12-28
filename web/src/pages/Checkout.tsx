@@ -127,7 +127,7 @@ function CheckoutView({ fields, areaId, quote, items, quoteIsCurrent, quoteFaile
     fields.showAllErrors()
     order.clearError()
     if (firstProblem) focusField(firstProblem)
-    else if (areaId !== undefined && canOrder) void order.place(form, areaId)
+    else if (areaId !== undefined && canOrder) void order.place(form, areaId, fields.requestKey)
   }
 
   return (

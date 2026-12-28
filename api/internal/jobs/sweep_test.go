@@ -88,7 +88,7 @@ func placeOrder(t *testing.T, phone, sku string, qty int, placedAt time.Time) st
 	placed, err := orders.Place(ctx, testDB.Pool, orders.Checkout{
 		Items: []orders.Line{{VariantID: variantID, Qty: qty}}, DeliveryAreaID: &areaID,
 		Name: "Test Buyer", Phone: phone, Area: "Mirpur 10", Address: "House 1, Road 2, Block C",
-	}, placedAt)
+	}, "", placedAt)
 	if err != nil {
 		t.Fatal(err)
 	}

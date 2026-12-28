@@ -73,12 +73,14 @@ func (s *Server) handleQuote(w http.ResponseWriter, r *http.Request) error {
 // POST /api/orders: places a Cash on Delivery order. Everything is checked
 // again on the server; prices, delivery and totals come from the database.
 // Answers 201 with the order number and a secret track token (shown once).
+// The Idempotency-Key header stops a second order when the browser sends the
+// same checkout again because the first answer got lost.
 func (s *Server) handlePlaceOrder(w http.ResponseWriter, r *http.Request) error {
 	var in orders.Checkout
 	if err := decodeJSON(w, r, &in); err != nil {
 		return err
 	}
-	placed, err := orders.Place(r.Context(), s.pool, in, s.now())
+	placed, err := orders.Place(r.Context(), s.pool, in, r.Header.Get("Idempotency-Key"), s.now())
 	if err != nil {
 		return asAPIError(err)
 	}

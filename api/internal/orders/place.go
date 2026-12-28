@@ -39,7 +39,11 @@ const maxNumberTries = 5
 
 // Place validates the checkout and creates a Cash on Delivery order in ONE
 // transaction: either everything below happens, or nothing does.
-func Place(ctx context.Context, pool *pgxpool.Pool, in Checkout, now time.Time) (*Placed, error) {
+//
+// requestKey is the browser's random key for this checkout ("" = none). The
+// same key with the same details never makes a second order: the answer is the
+// first order again (the buyer's connection dropped before the first answer).
+func Place(ctx context.Context, pool *pgxpool.Pool, in Checkout, requestKey string, now time.Time) (*Placed, error) {
 	q := db.New(pool)
 	set, err := settings.Load(ctx, q)
 	if err != nil {
@@ -52,6 +56,10 @@ func Place(ctx context.Context, pool *pgxpool.Pool, in Checkout, now time.Time) 
 	if fields := in.Validate(set); len(fields) > 0 {
 		return nil, &InputError{Code: "VALIDATION", Message: "Some details need fixing.", Fields: fields}
 	}
+	keyHash, err := requestKeyHash(requestKey, in, lines)
+	if err != nil {
+		return nil, err
+	}
 
 	var placed *Placed
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
@@ -60,6 +68,25 @@ func Place(ctx context.Context, pool *pgxpool.Pool, in Checkout, now time.Time) 
 		// 1. Same phone, same moment: wait for the other order to finish first.
 		if err := qtx.LockPhone(ctx, in.Phone); err != nil {
 			return err
+		}
+		// Sent before? This comes ahead of every check: the first order may
+		// have taken the last piece or used up the purchase limit.
+		if keyHash != nil {
+			token, tokenHash := NewTrackToken()
+			number, err := qtx.RenewTrackTokenByRequestKey(ctx, db.RenewTrackTokenByRequestKeyParams{
+				TrackTokenHash: tokenHash, RequestKeyHash: keyHash,
+			})
+			if err == nil {
+				view, err := loadView(ctx, qtx, number, set)
+				if err != nil {
+					return err
+				}
+				placed = &Placed{OrderNumber: number, TrackToken: token, Order: *view}
+				return nil
+			}
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
 		}
 		blocked, err := qtx.IsPhoneBlocked(ctx, in.Phone)
 		if err != nil {
@@ -136,6 +163,7 @@ func Place(ctx context.Context, pool *pgxpool.Pool, in Checkout, now time.Time) 
 				GiftNote: in.GiftNote, GiftHidePrices: in.HidePrices,
 				ZoneCode: d.ZoneCode, DeliveryPaisa: d.ChargePaisa,
 				SubtotalPaisa: quote.SubtotalPaisa, TotalPaisa: *quote.TotalPaisa, Currency: quote.Currency,
+				RequestKeyHash: keyHash,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				continue // that number is taken; pick another

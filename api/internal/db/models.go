@@ -771,6 +771,7 @@ type Order struct {
 	CancelledAt       *time.Time
 	CancelReason      *string
 	AdminNote         string
+	RequestKeyHash    []byte
 }
 
 type OrderItem struct {

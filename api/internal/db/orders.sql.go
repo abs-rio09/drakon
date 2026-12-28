@@ -294,12 +294,12 @@ INSERT INTO orders (
     order_number, track_token_hash, name, phone, email,
     delivery_area_id, district, district_area, area, address, courier_note,
     is_gift, gift_receiver_name, gift_receiver_phone, gift_note, gift_hide_prices,
-    zone_code, delivery_paisa, subtotal_paisa, total_paisa, currency, payment_method, status
+    zone_code, delivery_paisa, subtotal_paisa, total_paisa, currency, request_key_hash, payment_method, status
 ) VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
-    $17, $18, $19, $20, $21, 'COD', 'PENDING'
+    $17, $18, $19, $20, $21, $22, 'COD', 'PENDING'
 )
 ON CONFLICT (order_number) DO NOTHING
 RETURNING id
@@ -327,6 +327,7 @@ type InsertOrderParams struct {
 	SubtotalPaisa     int64
 	TotalPaisa        int64
 	Currency          string
+	RequestKeyHash    []byte
 }
 
 // ON CONFLICT DO NOTHING: if the random order number already exists, no row
@@ -354,6 +355,7 @@ func (q *Queries) InsertOrder(ctx context.Context, arg InsertOrderParams) (int64
 		arg.SubtotalPaisa,
 		arg.TotalPaisa,
 		arg.Currency,
+		arg.RequestKeyHash,
 	)
 	var id int64
 	err := row.Scan(&id)
@@ -645,6 +647,27 @@ func (q *Queries) ReactivateIfStocked(ctx context.Context, arg ReactivateIfStock
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const renewTrackTokenByRequestKey = `-- name: RenewTrackTokenByRequestKey :one
+UPDATE orders SET track_token_hash = $1
+WHERE request_key_hash = $2
+RETURNING order_number
+`
+
+type RenewTrackTokenByRequestKeyParams struct {
+	TrackTokenHash []byte
+	RequestKeyHash []byte
+}
+
+// The same checkout sent again: finds the order it already made and gives it
+// a new track token, because only the hash of the first one was stored. No
+// row = a new order.
+func (q *Queries) RenewTrackTokenByRequestKey(ctx context.Context, arg RenewTrackTokenByRequestKeyParams) (string, error) {
+	row := q.db.QueryRow(ctx, renewTrackTokenByRequestKey, arg.TrackTokenHash, arg.RequestKeyHash)
+	var order_number string
+	err := row.Scan(&order_number)
+	return order_number, err
 }
 
 const setOrderCancelled = `-- name: SetOrderCancelled :exec

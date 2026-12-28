@@ -35,7 +35,7 @@ Browser check at 390 px on a throwaway local database (deleted after; the dev da
 2. **"Add your email to get order updates" at checkout.** The API sends no email at all, so this promise is not true on the live site. Remove the line (or the field) until a domain and Resend exist? Recommended: change the hint now.
 3. **Bengali digits.** Accept `০১৭...` by turning it into `017...`? Today it is refused with a clear message. Recommended: yes, it is about 10 lines plus changing the one test.
 4. **Purchase limit.** The code counts every order that is not cancelled, delivered ones too, forever. So a repeat buyer of an ordinary product hits the limit (default 5) for life. The blueprint (part 7) says earlier *active* orders. Which one? Recommended: active orders only, at least for non-limited products.
-5. **Double orders.** If the connection drops after Place order, the buyer cannot know the order went through, and a retry places a second one. A fix needs a new column (an idempotency key). Build it? Recommended: yes, before real traffic.
+5. **Double orders.** If the connection drops after Place order, the buyer cannot know the order went through, and a retry places a second one. A fix needs a new column (an idempotency key). Build it? Recommended: yes, before real traffic. **Update (2026-12-29): built, waiting for the owner to merge. Migration 00025 (`request_key_hash`), API: `Idempotency-Key`.**
 6. **`web/src/components/_preview/ProductCardPreview.tsx`** is untracked since 21 Oct. Keep or delete? It was left out of every commit, but the build does compile it.
 
 ### Suggested next steps

@@ -19,7 +19,7 @@ export class ApiError extends Error {
 
 type ErrorBody = { error?: { code?: string; message?: string; fields?: Record<string, string> } }
 
-export type ApiInit = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal }
+export type ApiInit = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal }
 
 // Sends one request and returns the JSON answer. Throws ApiError for an
 // error answer, and for network problems (code NETWORK).
@@ -29,7 +29,7 @@ export async function apiFetch<T>(path: string, init?: ApiInit): Promise<T> {
   try {
     res = await fetch(path, {
       method: init?.method ?? 'GET',
-      headers: init?.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers: init?.body !== undefined ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers,
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
       signal: init?.signal,
     })
@@ -141,7 +141,16 @@ export type OrderRequest = {
   hidePrices: boolean
 }
 
-export const placeOrder = (body: OrderRequest) => apiFetch<PlacedOrder>('/api/orders', { method: 'POST', body })
+// One random key for each checkout. The server answers the same key and the
+// same details with the same order, so pressing Place order again after a
+// lost connection never makes a second one.
+export function newRequestKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export const placeOrder = (body: OrderRequest, requestKey: string) =>
+  apiFetch<PlacedOrder>('/api/orders', { method: 'POST', body, headers: { 'Idempotency-Key': requestKey } })
 
 // Find an order with its number and the phone it was placed with, or with
 // the secret token this browser saved when the order was placed.
