@@ -9,7 +9,8 @@ const policy = /Content-Security-Policy: (.+)/.exec(read('public/_headers'))?.[1
 // The browser runs an inline script only when its hash is in the policy.
 // Without this test, a small edit in index.html would switch it off quietly.
 test('every inline script of index.html is allowed by its hash', () => {
-  const inline = [...read('index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+  const scripts = [...read('index.html').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)]
+  const inline = scripts.filter(([, attributes]) => !/\bsrc=/i.test(attributes)).map(([, , code]) => code)
   assert.ok(inline.length > 0)
   for (const script of inline) {
     const hash = createHash('sha256').update(script).digest('base64')
