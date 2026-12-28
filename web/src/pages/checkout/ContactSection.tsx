@@ -36,13 +36,8 @@ export function ContactSection({ fields }: { fields: CheckoutFields }) {
           />
         </Field>
       </div>
-      <Field
-        id={fieldId('email')}
-        label="Email"
-        optional
-        hint="Add your email to get order updates."
-        error={errorFor('email')}
-      >
+      {/* No promise of updates here: the shop sends customers no email yet. */}
+      <Field id={fieldId('email')} label="Email" optional error={errorFor('email')}>
         <input
           {...textProps('email', true)}
           type="email"
