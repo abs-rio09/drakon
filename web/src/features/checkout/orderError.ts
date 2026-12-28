@@ -13,7 +13,9 @@ const maybePlaced =
 
 export function orderErrorText(err: unknown): string {
   if (!(err instanceof ApiError)) return 'Something went wrong. Please try again.'
-  if (noAnswer.has(err.code)) return maybePlaced
+  // 409 is a real refusal, and Go uses the word UNAVAILABLE there too (a
+  // sold-out piece): nothing was placed.
+  if (noAnswer.has(err.code) && err.status !== 409) return maybePlaced
   if (err.code === 'VALIDATION') return 'Some details need fixing.'
   return err.message
 }

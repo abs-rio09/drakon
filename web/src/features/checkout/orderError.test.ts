@@ -11,6 +11,7 @@ test('no answer from the server: the buyer hears that the order may be placed', 
 
 test('an answer from the server is shown as it is', () => {
   assert.equal(orderErrorText(new ApiError(409, 'OUT_OF_STOCK', 'Only 1 left.')), 'Only 1 left.')
+  assert.equal(orderErrorText(new ApiError(409, 'UNAVAILABLE', 'This piece is sold out.')), 'This piece is sold out.')
   assert.equal(orderErrorText(new ApiError(422, 'VALIDATION', 'x', { phone: 'Bad' })), 'Some details need fixing.')
   assert.equal(orderErrorText(new Error('bug')), 'Something went wrong. Please try again.')
 })
