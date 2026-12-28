@@ -1,12 +1,14 @@
 import { useState, type SubmitEvent } from 'react'
 import { AdminPanel, FormMessage } from '../../../core/adminUi'
+import { CopyEmailsButton } from '../../../core/CopyEmailsButton'
 import { Field, inputClass } from '../../../../components/ui/Field'
-import { button, ghostButton } from '../../../../components/ui/styles'
+import { button } from '../../../../components/ui/styles'
 import { getInterests, setInterestGoal } from '../../../core/adminApi'
 import type { AdminProduct, InterestList } from '../../../core/types'
 import { useAction } from '../../../core/useAction'
 import { formatDateTime } from '../../../../lib/dates'
 import { useApi } from '../../../../lib/useApi'
+import { percentOf } from '../../launch/race'
 
 // "I'm interested" sign-ups of a coming-soon demo: the count against the
 // goal, the goal itself, and who signed up (emails only here, never public).
@@ -29,26 +31,13 @@ export function InterestPanel({ product }: { product: AdminProduct }) {
 
 function InterestBody({ product, data, onChange }: { product: AdminProduct; data: InterestList; onChange: (l: InterestList) => void }) {
   const [goal, setGoal] = useState(data.ownGoal === null ? '' : String(data.ownGoal))
-  const [copied, setCopied] = useState(false)
   const { run, busy, error } = useAction()
-  const emails = [...new Set(data.interests.map((i) => i.email).filter(Boolean))]
-  const percent = data.goal > 0 ? Math.min(100, Math.floor((data.count * 100) / data.goal)) : 0
 
   async function onSubmit(e: SubmitEvent) {
     e.preventDefault()
     const n = goal.trim() === '' ? null : Number(goal)
     const next = await run(() => setInterestGoal(product.id, n))
     if (next) onChange(next)
-  }
-
-  async function copyEmails() {
-    try {
-      await navigator.clipboard.writeText(emails.join(', '))
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      window.prompt('Copy these emails', emails.join(', '))
-    }
   }
 
   return (
@@ -58,7 +47,7 @@ function InterestBody({ product, data, onChange }: { product: AdminProduct; data
           {data.count} <span className="text-body text-ink-muted">of {data.goal} wanted</span>
         </span>
         <span aria-hidden="true" className="block h-1.5 w-full overflow-hidden rounded-full bg-field">
-          <span className="block h-full rounded-full bg-ink-strong" style={{ width: `${percent}%` }} />
+          <span className="block h-full rounded-full bg-ink-strong" style={{ width: `${percentOf(data.count, data.goal)}%` }} />
         </span>
         {data.count >= data.goal && <FormMessage>Goal reached. Time to plan the first run.</FormMessage>}
       </div>
@@ -90,11 +79,7 @@ function InterestBody({ product, data, onChange }: { product: AdminProduct; data
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-label text-ink-muted">Newest first</span>
-            {emails.length > 0 && (
-              <button type="button" onClick={copyEmails} className={ghostButton + ' min-h-11 px-2'}>
-                {copied ? 'Copied' : `Copy ${emails.length === 1 ? '1 email' : `${emails.length} emails`}`}
-              </button>
-            )}
+            <CopyEmailsButton people={data.interests} />
           </div>
           <ul className="flex max-h-80 flex-col divide-y divide-line overflow-y-auto rounded-xl border border-line">
             {data.interests.map((i, n) => (

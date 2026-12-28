@@ -164,9 +164,7 @@ function Board({ rows }: { rows: BoardRow[] }) {
   )
 }
 
-// How fast the shop opened on visitors' own phones and computers: the
-// website measures the first page of each visit (Largest Contentful Paint =
-// the main picture or heading showing; layout shift = the page jumping).
+// From a visit to a heart, and to a friend's heart: where people stop.
 function FunnelPanel({ days }: { days: number }) {
   const funnel = useApi(`admin:funnel:${days}`, () => getFunnel(days))
   return (
@@ -340,6 +338,9 @@ function ShareRows({ s }: { s: Shares }) {
   )
 }
 
+// How fast the shop opened on visitors' own phones and computers: the
+// website measures the first page of each visit (Largest Contentful Paint =
+// the main picture or heading showing; layout shift = the page jumping).
 function SpeedPanel() {
   const speed = useApi('admin:speed', getSpeed)
   return (

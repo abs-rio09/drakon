@@ -127,8 +127,8 @@ function Chat({ chatId, existing, status, onAsked }: { chatId: string; existing:
           <p className="text-body text-ink-muted">Or start with one of these:</p>
           <ul className="flex flex-wrap gap-2">
             {starterQuestions.map((q) => (
-              <li key={q}>
-                <ChipButton pressed={false} onClick={() => setQuestion(q)}>
+              <li key={q} className="max-w-full">
+                <ChipButton sentence pressed={false} onClick={() => setQuestion(q)}>
                   {q}
                 </ChipButton>
               </li>

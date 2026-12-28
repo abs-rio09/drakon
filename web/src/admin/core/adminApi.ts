@@ -44,7 +44,6 @@ import type {
   OrderPage,
   OrderReturn,
   OrderStatus,
-  LowStock,
   Report,
   Insights,
   SuggestionList,
@@ -124,7 +123,6 @@ export const getToday = () => adminFetch<Today>('/today')
 
 export const getStockBook = (id: number, offset: number) =>
   adminFetch<{ movements: StockMovement[]; pageSize: number }>(`/products/${id}/stock-book?offset=${offset}`)
-export const getLowStock = () => adminFetch<LowStock>('/products/low-stock')
 
 export const getReport = (from: string, to: string) =>
   adminFetch<Report>(`/reports/summary?${new URLSearchParams({ from, to })}`)
