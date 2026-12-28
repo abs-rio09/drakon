@@ -11,6 +11,7 @@ import { button, container, secondaryButton, textLink } from '../components/ui/s
 import { Walk } from '../dream/Walk'
 import { useSite } from '../features/site/SiteContext'
 import { getCategories, getComingSoon, getFeatured, getShopFirstPage, getSoldOut, shopKey } from '../lib/api'
+import { countByCategory } from '../lib/catalog'
 import { deliveryWords } from '../lib/delivery'
 import { dreamWorld } from '../lib/launch'
 import { formatTaka } from '../lib/money'
@@ -225,7 +226,7 @@ function Collections() {
   // Wait for both lists, so a tile never shows one photo and then swaps it.
   const photosKnown = soon.status !== 'loading' && shop.status !== 'loading'
   // Pieces on sale per collection; undefined while the products load.
-  const countIn = (slug: string) => shop.data?.products.filter((p) => p.categorySlug === slug).length
+  const counts = shop.data && countByCategory(shop.data.products)
   return (
     <section id="collections" aria-labelledby="col-title" className={sectionPadding + ' scroll-mt-18'}>
       <div className={container + ' flex flex-col gap-14'}>
@@ -246,7 +247,7 @@ function Collections() {
               <div className="wall-tile" style={{ '--bend': (categories.length - 1) / 2 - i } as CSSProperties}>
                 <CollectionTile
                   category={c}
-                  count={countIn(c.slug)}
+                  count={counts && (counts.get(c.slug) ?? 0)}
                   photo={photosKnown ? collectionPhoto(c, withPhotos) : undefined}
                 />
               </div>
