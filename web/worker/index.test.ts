@@ -91,3 +91,9 @@ test('only /api/ goes to the API: /api itself and /apiary are website paths', as
     assert.equal(await res.text(), 'the website', path)
   }
 })
+
+test('a broken product address shows the website, not an error', async () => {
+  globalThis.fetch = async () => assert.fail('the API must not be called')
+  const res = await worker.fetch(new Request('https://shop.example/product/%E0%A4%A'), env)
+  assert.equal(await res.text(), 'the website')
+})

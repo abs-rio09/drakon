@@ -105,3 +105,9 @@ test('the cron pings the API without the database', async () => {
   await Promise.all(waits)
   assert.equal(pinged, 'https://api.example/api/ping')
 })
+
+test('dollar signs in a product name are plain text, not a command for replace()', () => {
+  const html = withProductMeta(indexHtml, { ...keyring, name: "Big $& Deal $'", status: 'ACTIVE' }, 'https://shop.example')
+  assert.match(html, /<title>Big \$&amp; Deal \$&#39; \| DRAKON<\/title>/)
+  assert.equal(html.match(/<\/head>/g)?.length, 1)
+})
