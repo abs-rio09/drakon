@@ -23,12 +23,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<CartContextValue>(() => {
-    const qtyOf = (variantId: number) => lines.find((l) => l.variantId === variantId)?.qty ?? 0
+    const qtyById = new Map(lines.map((l) => [l.variantId, l.qty]))
 
     return {
       lines,
       count: lines.reduce((sum, l) => sum + l.qty, 0),
-      qtyOf,
+      qtyOf: (variantId) => qtyById.get(variantId) ?? 0,
       add(variantId, qty) {
         setLines((prev) => {
           const existing = prev.find((l) => l.variantId === variantId)
@@ -45,7 +45,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setLines((prev) => prev.filter((l) => l.variantId !== variantId))
       },
       removeMany(variantIds) {
-        setLines((prev) => prev.filter((l) => !variantIds.includes(l.variantId)))
+        const gone = new Set(variantIds)
+        setLines((prev) => prev.filter((l) => !gone.has(l.variantId)))
       },
       clear() {
         setLines([])

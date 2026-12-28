@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
 import { AlertIcon } from '../components/icons'
-import { Loading } from '../components/ui/LoadState'
+import { LoadError, Loading } from '../components/ui/LoadState'
 import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, inlineLink, textLink } from '../components/ui/styles'
@@ -11,7 +11,8 @@ import { googleSigninHref, signinErrorText } from '../lib/account'
 // A failed sign-in comes back here with ?error=<code> (api customer_auth.go).
 export default function SignIn() {
   const [params] = useSearchParams()
-  const me = useMe()
+  const account = useMe()
+  const me = account.data
   const error = signinErrorText(params.get('error'))
   const next = params.get('next') ?? '/account'
 
@@ -30,7 +31,9 @@ export default function SignIn() {
           </p>
         )}
 
-        {!me ? (
+        {account.status === 'error' ? (
+          <LoadError error={account.error} onRetry={account.reload} />
+        ) : !me ? (
           <Loading label="Checking your sign-in" />
         ) : me.customer ? (
           <p className="text-body-lg text-ink">

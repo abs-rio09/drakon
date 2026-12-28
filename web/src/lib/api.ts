@@ -19,12 +19,13 @@ export class ApiError extends Error {
 
 type ErrorBody = { error?: { code?: string; message?: string; fields?: Record<string, string> } }
 
-// Sends one request and returns the JSON answer. Throws ApiError for an
-// error answer, and for network problems (code NETWORK).
 export type ApiInit = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal }
 
+// Sends one request and returns the JSON answer. Throws ApiError for an
+// error answer, and for network problems (code NETWORK).
 export async function apiFetch<T>(path: string, init?: ApiInit): Promise<T> {
   let res: Response
+  let text: string
   try {
     res = await fetch(path, {
       method: init?.method ?? 'GET',
@@ -32,12 +33,13 @@ export async function apiFetch<T>(path: string, init?: ApiInit): Promise<T> {
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
       signal: init?.signal,
     })
+    // Inside the try: the connection can also drop in the middle of an answer.
+    text = await res.text()
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err
     throw new ApiError(0, 'NETWORK', 'We could not reach the shop. Check your internet connection and try again.')
   }
 
-  const text = await res.text()
   let data: unknown = null
   let isJson = true
   try {

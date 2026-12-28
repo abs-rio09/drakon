@@ -9,7 +9,8 @@ import { createCategory, getAdminCategories, reorderCategories, updateCategory }
 import type { AdminCategory } from '../../core/types'
 import { useAction } from '../../core/useAction'
 import { countOf } from '../../../lib/text'
-import { clearApiCache, useApi } from '../../../lib/useApi'
+import { clearApiCache } from '../../../lib/apiCache'
+import { useApi } from '../../../lib/useApi'
 
 // /admin/categories: create, rename, reorder, turn on/off. Never deleted.
 export default function AdminCategories() {

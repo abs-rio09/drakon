@@ -6,7 +6,7 @@ import { isArchived, isComingSoon, metaLine, priceLabel, stockFact } from '../..
 import type { Product } from '../../lib/types'
 import { InterestButton } from '../interest/InterestButton'
 import { reveal } from '../../lib/slow'
-import { prefetchApi } from '../../lib/useApi'
+import { prefetchApi } from '../../lib/apiCache'
 import { ComingSoonBadge, SoldOutBadge } from './Badge'
 import { GalleryLabel } from './GalleryLabel'
 import { productPhotoName } from './photoName'

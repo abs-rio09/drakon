@@ -31,7 +31,7 @@ import { ApiError, placeOrder } from '../lib/api'
 import { getZone, moreForFreeDelivery } from '../lib/delivery'
 import { formatTaka } from '../lib/money'
 import type { OrderView, Quote, QuoteItem } from '../lib/types'
-import { clearApiCache } from '../lib/useApi'
+import { clearApiCache } from '../lib/apiCache'
 import { ChoiceCard, DeliveryStatus, FORM_ID, FormSection, OrderSummary, PlaceOrderButton } from './checkout/CheckoutParts'
 
 // /checkout — the form and the order summary, from Checkout.dc.html.

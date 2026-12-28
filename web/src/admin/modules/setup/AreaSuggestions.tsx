@@ -6,7 +6,8 @@ import { button, ghostButton } from '../../../components/ui/styles'
 import { addSuggestion, getSuggestions, setSuggestionActive } from '../../core/adminApi'
 import type { AdminArea, AreaSuggestion, SuggestionList } from '../../core/types'
 import { useAction } from '../../core/useAction'
-import { clearApiCache, useApi } from '../../../lib/useApi'
+import { clearApiCache } from '../../../lib/apiCache'
+import { useApi } from '../../../lib/useApi'
 
 // The Area / Thana names the checkout offers, per district. They only help
 // the buyer type: the order's area stays free text.
