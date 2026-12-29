@@ -352,6 +352,101 @@ func TestPlaceOrderLimitRaceSamePhone(t *testing.T) {
 	}
 }
 
+// placeWithKey sends a checkout with the browser's Idempotency-Key.
+func placeWithKey(t *testing.T, s *Server, key string, body map[string]any) (int, map[string]any) {
+	t.Helper()
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/orders", bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Idempotency-Key", key)
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	var out map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Errorf("not JSON: %s", rec.Body.String())
+	}
+	return rec.Code, out
+}
+
+const testRequestKey = "3f1c9a5e7b2d4860a1b2c3d4e5f60718"
+
+// The answer got lost and the buyer presses Place order again: the same
+// order comes back, with a token that works, and no stock is taken twice.
+func TestPlaceOrderSameKeyIsOneOrder(t *testing.T) {
+	s := newTestServer(t, true)
+	paper := variantID(t, "DF01-PAPER")
+	stock := queryInt(t, "SELECT stock FROM product_variants WHERE id = $1", paper)
+	// 2 pieces = the whole purchase limit: the second try must not be
+	// refused because of the first one.
+	body := orderBody(t, "01712345678", line(paper, 2))
+	status, first := placeWithKey(t, s, testRequestKey, body)
+	if status != http.StatusCreated {
+		t.Fatalf("first: %d %v", status, first)
+	}
+	status, second := placeWithKey(t, s, testRequestKey, body)
+	if status != http.StatusCreated || second["orderNumber"] != first["orderNumber"] {
+		t.Fatalf("second: %d %v, want order %v", status, second, first["orderNumber"])
+	}
+	if n := queryInt(t, "SELECT count(*) FROM orders"); n != 1 {
+		t.Errorf("%d orders, want 1", n)
+	}
+	if n := queryInt(t, "SELECT stock FROM product_variants WHERE id = $1", paper); n != stock-2 {
+		t.Errorf("stock = %d, want %d", n, stock-2)
+	}
+	status, res := do(t, s, http.MethodPost, "/api/orders/track",
+		map[string]any{"orderNumber": second["orderNumber"], "token": second["trackToken"]})
+	if status != http.StatusOK {
+		t.Errorf("the new token does not open the order: %d %v", status, res)
+	}
+}
+
+// Both tries arrive at the same moment: still one order.
+func TestPlaceOrderSameKeyAtTheSameMoment(t *testing.T) {
+	s := newTestServer(t, true)
+	body := orderBody(t, "01712345678", line(variantID(t, "BALL-5"), 1))
+	numbers := make([]any, 5)
+	var wg sync.WaitGroup
+	for i := range numbers {
+		wg.Go(func() {
+			status, res := placeWithKey(t, s, testRequestKey, body)
+			if status != http.StatusCreated {
+				t.Errorf("try %d: %d %v", i, status, res)
+			}
+			numbers[i] = res["orderNumber"]
+		})
+	}
+	wg.Wait()
+	for _, n := range numbers {
+		if n != numbers[0] {
+			t.Errorf("different orders: %v", numbers)
+		}
+	}
+	if n := queryInt(t, "SELECT count(*) FROM orders"); n != 1 {
+		t.Errorf("%d orders, want 1", n)
+	}
+}
+
+// A changed detail, another key or no key at all: a new order, as before.
+func TestPlaceOrderOtherDetailsOrKeyIsANewOrder(t *testing.T) {
+	s := newTestServer(t, true)
+	body := orderBody(t, "01712345678", line(variantID(t, "BALL-5"), 1))
+	changed := orderBody(t, "01712345678", line(variantID(t, "BALL-5"), 1))
+	changed["address"] = "House 99, Road 3, Block C, near the mosque"
+	placeWithKey(t, s, testRequestKey, body)
+	placeWithKey(t, s, testRequestKey, changed)
+	placeWithKey(t, s, strings.Repeat("a", 32), body)
+	placeWithKey(t, s, "", body)
+	if n := queryInt(t, "SELECT count(*) FROM orders"); n != 4 {
+		t.Errorf("%d orders, want 4", n)
+	}
+	if status, res := placeWithKey(t, s, "short", body); status != http.StatusBadRequest || errorCode(res) != "BAD_REQUEST_KEY" {
+		t.Errorf("a bad key: %d %v", status, res)
+	}
+}
+
 func TestPlaceOrderBlockedPhone(t *testing.T) {
 	s := newTestServer(t, true)
 	exec(t, "INSERT INTO blocked_phones (phone, reason) VALUES ('01712345678', 'refused 3 parcels')")

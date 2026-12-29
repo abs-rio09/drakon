@@ -6,10 +6,10 @@ import { ApiError } from '../../lib/api.ts'
 // server did not answer in time. The order may have arrived all the same.
 const noAnswer = new Set(['NETWORK', 'UNAVAILABLE', 'API_UNREACHABLE'])
 
-// Says the truth when we do not know: a second try could make a second
-// order. That is safe to sort out, because nothing ships before our call.
+// Pressing again is safe: the same details with the same key are the same
+// order for the server (newRequestKey in lib/api.ts).
 const maybePlaced =
-  'The connection dropped, so we do not know if your order reached us. You can try again. If it was placed twice, tell us when we call to confirm: nothing ships before that call.'
+  'The connection dropped, so we do not know if your order reached us. Press Place order again without changing anything: if it did, you will see that order, not a second one.'
 
 export function orderErrorText(err: unknown): string {
   if (!(err instanceof ApiError)) return 'Something went wrong. Please try again.'

@@ -50,15 +50,23 @@ INSERT INTO orders (
     order_number, track_token_hash, name, phone, email,
     delivery_area_id, district, district_area, area, address, courier_note,
     is_gift, gift_receiver_name, gift_receiver_phone, gift_note, gift_hide_prices,
-    zone_code, delivery_paisa, subtotal_paisa, total_paisa, currency, payment_method, status
+    zone_code, delivery_paisa, subtotal_paisa, total_paisa, currency, request_key_hash, payment_method, status
 ) VALUES (
     $1, $2, $3, $4, $5,
     $6, $7, $8, $9, $10, $11,
     $12, $13, $14, $15, $16,
-    $17, $18, $19, $20, $21, 'COD', 'PENDING'
+    $17, $18, $19, $20, $21, $22, 'COD', 'PENDING'
 )
 ON CONFLICT (order_number) DO NOTHING
 RETURNING id;
+
+-- name: RenewTrackTokenByRequestKey :one
+-- The same checkout sent again: finds the order it already made and gives it
+-- a new track token, because only the hash of the first one was stored. No
+-- row = a new order.
+UPDATE orders SET track_token_hash = sqlc.arg('track_token_hash')
+WHERE request_key_hash = sqlc.arg('request_key_hash')
+RETURNING order_number;
 
 -- name: InsertOrderItem :exec
 INSERT INTO order_items (order_id, variant_id, product_id, product_name, variant_label,

@@ -4,6 +4,9 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"regexp"
 )
 
 // orderAlphabet has 32 characters: no 0/O and no 1/I, so a number read out
@@ -36,4 +39,27 @@ func NewTrackToken() (token string, hash []byte) {
 func HashToken(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]
+}
+
+// requestKeyRe: what the website sends (a UUID), with room for another kind
+// of random text. Too short would be easy to repeat by accident.
+var requestKeyRe = regexp.MustCompile(`^[A-Za-z0-9_-]{16,64}$`)
+
+// requestKeyHash names one press of "Place order": the browser's random key
+// plus every detail of the order. Sent again with nothing changed, it is the
+// same hash; a changed address or cart gives another one. No key: nil.
+func requestKeyHash(key string, in Checkout, lines []Line) ([]byte, error) {
+	if key == "" {
+		return nil, nil
+	}
+	if !requestKeyRe.MatchString(key) {
+		return nil, &InputError{Code: "BAD_REQUEST_KEY", Message: "This order could not be read. Please reload the page and try again."}
+	}
+	in.Items = lines
+	details, err := json.Marshal(in)
+	if err != nil {
+		return nil, fmt.Errorf("request key: %w", err)
+	}
+	sum := sha256.Sum256(append([]byte(key+"\n"), details...))
+	return sum[:], nil
 }

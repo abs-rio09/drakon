@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { describedBy } from '../../components/ui/describedBy'
 import { useSite } from '../../features/site/SiteContext'
 import { emptyCheckoutForm, isBdMobile, normalizePhone, validateCheckout, type CheckoutForm, type FieldName } from '../../features/checkout/validation'
+import { newRequestKey } from '../../lib/api'
 
 // Everything the checkout form remembers: what the buyer typed, which
 // fields they have left, and which messages to show. The sections
@@ -44,6 +45,8 @@ export function useCheckoutForm() {
   // so nobody sees red messages before they have even started typing.
   const [touched, setTouched] = useState<ReadonlySet<FieldName>>(new Set())
   const [submitted, setSubmitted] = useState(false)
+  // Kept with the form, so a second try of the same checkout has the same key.
+  const [requestKey] = useState(newRequestKey)
 
   const errors = validateCheckout(form, delivery, settings)
   // The first field with a problem, in the order of the page.
@@ -97,6 +100,7 @@ export function useCheckoutForm() {
 
   return {
     form,
+    requestKey,
     update,
     touch,
     textProps,

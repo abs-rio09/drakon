@@ -32,10 +32,10 @@ export function usePlaceOrder({ onFieldErrors, onCartChanged }: Options) {
   const [placing, setPlacing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function place(form: CheckoutForm, deliveryAreaId: number) {
+  async function place(form: CheckoutForm, deliveryAreaId: number, requestKey: string) {
     setPlacing(true)
     try {
-      const placed = await placeOrder(orderRequest(form, cart.lines, deliveryAreaId))
+      const placed = await placeOrder(orderRequest(form, cart.lines, deliveryAreaId), requestKey)
       rememberOrder({ orderNumber: placed.orderNumber, token: placed.trackToken, placedAt: placed.order.placedAt })
       clearApiCache() // stock changed; pages load fresh numbers
       const state: JustPlacedState = { justPlaced: true, order: placed.order, deliverTo: deliverTo(form) }

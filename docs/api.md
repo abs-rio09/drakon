@@ -237,6 +237,8 @@ curl -s -X POST localhost:8080/api/orders -H 'Content-Type: application/json' -d
 ```json
 {"orderNumber": "DRK-7K3Q9P", "trackToken": "<secret, shown only now>", "order": OrderView}
 ```
+The website also sends `Idempotency-Key: <32 random characters>`, one for each checkout page. The same key with the same details never makes a second order: the answer is the first order again, with a new `trackToken` (the old one stops working). A changed detail is a new order. Without the header it works as before; a key that is not 16 to 64 letters, digits, `-` or `_` gets `400 BAD_REQUEST_KEY`.
+
 Refusals: `422 VALIDATION` (with `fields`), `422 UNKNOWN_AREA`, `403 PHONE_BLOCKED`, `409 OUT_OF_STOCK` / `PURCHASE_LIMIT` / `UNAVAILABLE` (with `problems`). On any refusal nothing is saved and no stock is taken.
 
 An **OrderView** (no name, phone, email or address on purpose):

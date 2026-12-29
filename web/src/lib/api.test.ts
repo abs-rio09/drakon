@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { ApiError, apiFetch, getProduct, getProducts, getShopFirstPage, shopKey, shopPageSize } from './api.ts'
+import { ApiError, apiFetch, getProduct, getProducts, getShopFirstPage, newRequestKey, placeOrder, shopKey, shopPageSize, type OrderRequest } from './api.ts'
 
 const realFetch = globalThis.fetch
 afterEach(() => {
@@ -117,4 +117,17 @@ test('the shop page, home counts and archive share one first page (one key, one 
   await getShopFirstPage()
   await getShopFirstPage('clothes')
   assert.deepEqual(urls, [`/api/products?limit=${shopPageSize}`, `/api/products?category=clothes&limit=${shopPageSize}`])
+})
+
+test('placeOrder sends the request key, and every key is new', async (t) => {
+  let sent: Record<string, string> = {}
+  t.mock.method(globalThis, 'fetch', async (_path: string, init: { headers: Record<string, string> }) => {
+    sent = init.headers
+    return new Response('{}', { status: 201 })
+  })
+  const key = newRequestKey()
+  assert.match(key, /^[0-9a-f]{32}$/)
+  assert.notEqual(key, newRequestKey())
+  await placeOrder({} as OrderRequest, key)
+  assert.deepEqual(sent, { 'Content-Type': 'application/json', 'Idempotency-Key': key })
 })
