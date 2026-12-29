@@ -72,6 +72,17 @@ async function productPage(request: Request, env: Env, slug: string): Promise<Re
   return new Response(html, { status: page.status, headers })
 }
 
+// A script or style of the build. When it does not exist, Cloudflare answers
+// with index.html, and _headers lets the browser keep that for a year. It
+// happens for a few seconds during every deploy: the visitor's page would
+// stay blank, or stay without the 3D walk. An honest "not here" that nobody
+// remembers lets the page try again (index.html and src/lib/newVersion.ts).
+async function builtFile(request: Request, env: Env): Promise<Response> {
+  const file = await env.ASSETS.fetch(request)
+  if (!(file.headers.get('Content-Type') ?? '').includes('text/html')) return file
+  return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } })
+}
+
 async function sitemap(request: Request, env: Env): Promise<Response> {
   const [shop, soon, categories] = await Promise.all([
     apiJSON<{ products?: SitemapProduct[] }>(env, '/api/products?limit=100'),
@@ -102,6 +113,7 @@ export default {
       const place = (request as Request & { cf?: Place }).cf ?? {}
       return handleEvent(request, env.EVENTS, place)
     }
+    if (url.pathname.startsWith('/assets/')) return builtFile(request, env)
     if (!url.pathname.startsWith('/api/')) {
       return env.ASSETS.fetch(request) // the website itself
     }

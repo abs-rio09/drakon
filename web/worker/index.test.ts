@@ -97,3 +97,17 @@ test('a broken product address shows the website, not an error', async () => {
   const res = await worker.fetch(new Request('https://shop.example/product/%E0%A4%A'), env)
   assert.equal(await res.text(), 'the website')
 })
+
+test('a missing build file is a 404 that nobody remembers, never index.html', async () => {
+  const answer = (type: string) => ({
+    ...env,
+    ASSETS: { fetch: async () => new Response('x', { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable' } }) },
+  })
+  const request = new Request('https://shop.example/assets/engine-old.js')
+  const missing = await worker.fetch(request, answer('text/html; charset=utf-8'))
+  assert.equal(missing.status, 404)
+  assert.equal(missing.headers.get('Cache-Control'), 'no-store')
+  const real = await worker.fetch(request, answer('text/javascript'))
+  assert.equal(real.status, 200)
+  assert.match(real.headers.get('Cache-Control') ?? '', /immutable/)
+})

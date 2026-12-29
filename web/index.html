@@ -11,7 +11,33 @@
          waits for the settings and delivery charges (SiteProvider), the home
          page for the pieces, a product page for its product. The crossorigin
          value must match how lib/api.ts asks, or the browser fetches twice. -->
+    <!-- Second part: during a deploy a script or style can be missing for a few
+         seconds, and the page would stay blank. Wait a moment and load it
+         again, at most three times in five minutes, never without internet.
+         Once the app runs, src/lib/newVersion.ts does this. -->
     <script>
+      addEventListener(
+        'error',
+        function (e) {
+          var file = e.target && (e.target.src || e.target.href)
+          var root = document.getElementById('root')
+          if (!file || file.indexOf(location.origin + '/assets/') !== 0 || (root && root.firstChild)) return
+          try {
+            var saved = (sessionStorage.getItem('drakon.start') || '0 0').split(' ')
+            var tries = Date.now() - saved[1] < 300000 ? Number(saved[0]) : 0
+            if (tries >= 3) return
+            sessionStorage.setItem('drakon.start', tries + 1 + ' ' + Date.now())
+          } catch (_) {
+            return
+          }
+          setTimeout(function () {
+            fetch(file, { cache: 'reload' }).then(function () {
+              location.reload()
+            }, function () {})
+          }, 1500 * (tries + 1))
+        },
+        true,
+      )
       ;(function () {
         var path = location.pathname
         if (path === '/admin' || path.indexOf('/admin/') === 0) return
