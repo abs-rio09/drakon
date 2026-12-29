@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cartFullText, chosenVariantNote, isArchived, isComingSoon, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, totalStockLabel, variantName, variantStockFact } from './catalog.ts'
+import { cartFullText, chosenVariantNote, countByCategory, isArchived, isComingSoon, maxQuantity, metaLine, priceLabel, purchaseLimit, stockFact, totalStock, totalStockLabel, variantName, variantStockFact } from './catalog.ts'
 import type { Product, PublicSettings, Variant } from './types.ts'
 
 const settings = { defaultPurchaseLimit: 5, lowStockThreshold: 5 } as PublicSettings
@@ -109,4 +109,11 @@ test('a coming-soon demo shows no price, no stock and no interest count', () => 
   assert.equal(metaLine(product({ status: 'COMING_SOON', kind: 'Keyring' })), 'Keyring, coming soon')
   assert.equal(metaLine(product({ status: 'COMING_SOON', kind: 'Keyring', editionSize: 30 })), 'Keyring, first run of 30')
   assert.equal(isComingSoon(demo), true)
+})
+
+test('countByCategory counts every category in one pass', () => {
+  const counts = countByCategory([{ categorySlug: 'cards' }, { categorySlug: 'tech' }, { categorySlug: 'cards' }])
+  assert.equal(counts.get('cards'), 2)
+  assert.equal(counts.get('tech'), 1)
+  assert.equal(counts.get('clothes'), undefined)
 })

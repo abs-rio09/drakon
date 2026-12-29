@@ -38,6 +38,7 @@ export function useCartQuote(deliveryAreaId?: number): CartQuoteState {
     const controller = new AbortController()
     postQuote({ items: lines, deliveryAreaId }, controller.signal).then(
       (quote) => {
+        if (controller.signal.aborted) return // the cart changed meanwhile
         const fixes = quoteFixes(quote)
         if (fixes.remove.length > 0) removeMany(fixes.remove)
         for (const { variantId, qty } of fixes.lower) setQty(variantId, qty)

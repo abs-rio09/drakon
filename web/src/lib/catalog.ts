@@ -4,6 +4,14 @@ import { formatTaka } from './money.ts'
 import { pluralKind } from './text.ts'
 import type { Product, PublicSettings, Variant } from './types'
 
+// How many products each category has, by its slug. One pass over the
+// products, however many categories ask.
+export function countByCategory(products: Pick<Product, 'categorySlug'>[]): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const { categorySlug } of products) counts.set(categorySlug, (counts.get(categorySlug) ?? 0) + 1)
+  return counts
+}
+
 // ---------- Facts shown in gallery labels ----------
 
 export function totalStock(product: Product): number {

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getProduct } from '../../lib/api'
 import { metaLine } from '../../lib/catalog'
 import type { Product } from '../../lib/types'
-import { prefetchApi } from '../../lib/useApi'
+import { prefetchApi } from '../../lib/apiCache'
 import { ProductName } from '../product/ProductName'
 import { ArrowLeftIcon } from '../icons'
 import { InterestButton } from '../interest/InterestButton'
@@ -17,9 +17,15 @@ import { awayFrom, poseOf, slidesOf, spreadOf, wrap } from './showcaseMath'
 // The position is written straight to the slides, without a React render for
 // each frame. The loop runs only while something moves.
 
+// Asked once: its .matches always says the visitor's setting of this moment.
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+
 export function Showcase({ products }: { products: Product[] }) {
-  const slides = slidesOf(products)
+  const slides = useMemo(() => slidesOf(products), [products])
   const count = slides.length
+  // One photo per product: then "2 of 7" counts products. With several
+  // photos of one product it would not.
+  const onePhotoEach = useMemo(() => new Set(slides.map((s) => s.product.slug)).size === slides.length, [slides])
   const navigate = useNavigate()
   const ring = useRef<HTMLDivElement>(null)
   const items = useRef<(HTMLElement | null)[]>([])
@@ -54,8 +60,7 @@ export function Showcase({ products }: { products: Product[] }) {
       const dt = last === 0 ? 1 / 60 : Math.min(0.1, (now - last) / 1000)
       last = now
       const left = target.current - position.current
-      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const arrived = Math.abs(left) < 0.001 || (calm && !drag.current)
+      const arrived = Math.abs(left) < 0.001 || (calm.matches && !drag.current)
       position.current = arrived ? target.current : position.current + left * (1 - Math.exp(-(drag.current ? 24 : 9) * dt))
       place()
       frame.current = arrived ? 0 : requestAnimationFrame(step)
@@ -202,7 +207,7 @@ export function Showcase({ products }: { products: Product[] }) {
             </h3>
             <p className="text-caption text-ink-muted tabular-nums">
               {metaLine(product)}
-              {new Set(slides.map((s) => s.product.slug)).size === count && ` · ${middle + 1} of ${count}`}
+              {onePhotoEach && ` · ${middle + 1} of ${count}`}
             </p>
             <span className="sr-only">Photo: {photo.alt || photo.name}</span>
           </div>

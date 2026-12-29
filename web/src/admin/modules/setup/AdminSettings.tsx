@@ -11,7 +11,8 @@ import type { AdminProductRow, SettingRow } from '../../core/types'
 import { useAction } from '../../core/useAction'
 import { useLeaveWarning } from '../../core/useLeaveWarning'
 import { formatDateTime } from '../../../lib/dates'
-import { clearApiCache, useApi } from '../../../lib/useApi'
+import { clearApiCache } from '../../../lib/apiCache'
+import { useApi } from '../../../lib/useApi'
 import { ChangePassword } from './ChangePassword'
 
 type Value = number | boolean | string

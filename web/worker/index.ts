@@ -1,5 +1,5 @@
 // The DRAKON Worker: forwards /api/* to the Go API, serves everything else
-// from the Vite build. About 40 lines; this is not a backend, it only
+// from the Vite build. This is not a backend, it only
 // passes requests through (blueprint part 4, decision 1).
 //
 // Kept free of extra packages: the types below are all it needs.
@@ -44,6 +44,19 @@ async function apiJSON<T>(env: Env, path: string): Promise<T | undefined> {
   }
 }
 
+// The product's name in the address, or undefined when the address is broken
+// (/product/%E0%A4%A). decodeURIComponent throws on those, and an error here
+// would show the visitor a bare "500" instead of the website.
+function slugOf(pathname: string): string | undefined {
+  const match = pathname.match(/^\/product\/([^/]+)\/?$/)
+  if (!match) return undefined
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return undefined
+  }
+}
+
 // The product page with its own title, description and photo in <head>.
 // Any problem (API asleep, unknown product): the normal page, unchanged.
 async function productPage(request: Request, env: Env, slug: string): Promise<Response> {
@@ -82,8 +95,8 @@ export default {
         })
       }
       if (url.pathname === '/sitemap.xml') return sitemap(request, env)
-      const product = url.pathname.match(/^\/product\/([^/]+)\/?$/)
-      if (product) return productPage(request, env, decodeURIComponent(product[1]))
+      const slug = slugOf(url.pathname)
+      if (slug !== undefined) return productPage(request, env, slug)
     }
     if (url.pathname === '/api/e') {
       const place = (request as Request & { cf?: Place }).cf ?? {}

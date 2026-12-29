@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AdminPageHeader } from '../../core/AdminLayout'
+import { CopyEmailsButton } from '../../core/CopyEmailsButton'
 import { AdminPanel, FormMessage } from '../../core/adminUi'
 import { ensureConfirmed, getAdminProduct, getInterests, interestsCsvUrl, startBatch } from '../../core/adminApi'
 import { takaInput } from '../../core/format'
@@ -12,7 +13,8 @@ import { button, ghostButton } from '../../../components/ui/styles'
 import { formatDateTime } from '../../../lib/dates'
 import { formatTaka } from '../../../lib/money'
 import { countOf } from '../../../lib/text'
-import { clearApiCache, useApi } from '../../../lib/useApi'
+import { clearApiCache } from '../../../lib/apiCache'
+import { useApi } from '../../../lib/useApi'
 import { activeVariants, batchLines, districtName, percentOf, type BatchRow } from './race'
 
 // /admin/launch/:id: one coming-soon product. Who signed up (filter by
@@ -74,19 +76,6 @@ function People({
   district: string | null
   onDistrict: (d: string | null) => void
 }) {
-  const [copied, setCopied] = useState(false)
-  const emails = [...new Set(data.interests.map((i) => i.email).filter(Boolean))]
-
-  async function copyEmails() {
-    try {
-      await navigator.clipboard.writeText(emails.join(', '))
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1600)
-    } catch {
-      window.prompt('Copy these emails', emails.join(', '))
-    }
-  }
-
   const chip = (label: string, value: string | null, n: number) => (
     <button
       key={value ?? '*'}
@@ -133,11 +122,7 @@ function People({
               {district !== null && ` in ${districtName(district)}`}, newest first
             </span>
             <span className="flex flex-wrap gap-4">
-              {emails.length > 0 && (
-                <button type="button" onClick={copyEmails} className={ghostButton + ' min-h-11 px-2'}>
-                  {copied ? 'Copied' : `Copy ${countOf(emails.length, 'email')}`}
-                </button>
-              )}
+              <CopyEmailsButton people={data.interests} />
               <a
                 href={interestsCsvUrl(product.id, district)}
                 download

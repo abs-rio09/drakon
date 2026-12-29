@@ -4,9 +4,20 @@
 # Every page: no framing by other sites (stops "clickjacking": a bad site
 # showing our admin in an invisible frame and tricking clicks), no MIME
 # guessing, and only the origin is sent to other sites in the Referer.
+#
+# Content-Security-Policy (CSP): the list of places the page may load from.
+# If a bad script ever got into a page, the browser would refuse to run it
+# and it could send nothing to another site.
+#   script-src   our own files, plus the one small script in index.html,
+#                named by its hash. Change that script and headers.test.ts
+#                prints the new hash to put here.
+#   style-src    React writes style="..." for positions and sizes.
+#   img-src      product photos may live on another https address; blob: and
+#                data: are pictures the page makes itself.
+#   media-src    the walk's slow videos (blob: = made in the page).
 /*
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-Us3Ahh1q4DQmegCxOS6e/OjuKQKEZpiw+JpArtbb9Uk='; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 

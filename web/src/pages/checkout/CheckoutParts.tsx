@@ -5,9 +5,9 @@ import { formatTaka } from '../../lib/money'
 import type { Problem, QuoteItem } from '../../lib/types'
 import { countOf } from '../../lib/text'
 
-// Parts of the checkout page (Checkout.tsx), moved here unchanged to keep
-// that file shorter: the delivery line, form sections, choice cards, the
-// Place order button and the order summary card.
+// Small parts of the checkout page: the delivery line, form sections,
+// choice cards, the payment section, the Place order button and the order
+// summary card. They only draw what they are given.
 
 // The form's id: the Place order button can sit outside the form (in the
 // summary and the phone bar), so form={FORM_ID} connects it to the form.
@@ -66,6 +66,28 @@ export function ChoiceCard({ checked, children }: { checked: boolean; children: 
     >
       {children}
     </label>
+  )
+}
+
+// Part 3 of the checkout. Cash on Delivery is the only way to pay for now.
+export function PaymentSection() {
+  return (
+    <FormSection number={3} title="Payment" id="s-payment">
+      <ChoiceCard checked>
+        <input
+          type="radio"
+          name="payment"
+          value="cod"
+          checked
+          readOnly
+          className="mt-0.5 size-4.5 shrink-0 accent-ink-strong"
+        />
+        <span className="flex flex-col">
+          <span className="text-body font-medium text-ink-strong">Cash on Delivery</span>
+          <span className="text-caption text-ink-subtle">Pay the courier in cash when your order arrives.</span>
+        </span>
+      </ChoiceCard>
+    </FormSection>
   )
 }
 
@@ -188,5 +210,54 @@ export function OrderSummary(props: OrderSummaryProps) {
         </p>
       </div>
     </aside>
+  )
+}
+
+// Phones and tablets: the total first, details at the end of the page.
+export function SummaryLink({ items, totalPaisa }: { items: QuoteItem[]; totalPaisa: number }) {
+  const count = items.reduce((sum, i) => sum + i.qty, 0)
+  return (
+    <a
+      href="#summary"
+      className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface-raised px-5 py-4 lg:hidden"
+    >
+      <span className="flex items-center gap-3">
+        <span className="flex" aria-hidden="true">
+          {items.slice(0, 2).map((item, i) => (
+            <img
+              key={item.variantId}
+              src={item.thumb}
+              alt=""
+              width={240}
+              height={240}
+              decoding="async"
+              className={
+                'size-10 rounded-lg border-2 border-surface-raised bg-field object-cover' + (i > 0 ? ' -ml-3' : '')
+              }
+            />
+          ))}
+        </span>
+        <span className="flex flex-col">
+          <span className="text-body font-medium text-ink-strong">Your order</span>
+          <span className="text-caption text-ink-muted tabular-nums">{countOf(count, 'item')}, see details</span>
+        </span>
+      </span>
+      <span className="text-price text-ink-strong tabular-nums">{formatTaka(totalPaisa)}</span>
+    </a>
+  )
+}
+
+// Phones and tablets: the total and the one action stay in reach.
+export function PlaceOrderBar({ totalPaisa, deliveryKnown, disabled, placing }: { totalPaisa: number; deliveryKnown: boolean; disabled: boolean; placing: boolean }) {
+  return (
+    <div className="sticky bottom-0 z-20 -mx-4 border-t border-line bg-surface-raised px-4 py-3 sm:-mx-6 sm:px-6 lg:hidden">
+      <div className="flex items-center justify-between gap-4">
+        <span className="flex flex-col">
+          <span className="text-caption text-ink-muted">{deliveryKnown ? 'Pay on delivery' : 'Delivery not added yet'}</span>
+          <span className="text-price text-ink-strong tabular-nums">{formatTaka(totalPaisa)}</span>
+        </span>
+        <PlaceOrderButton disabled={disabled} placing={placing} />
+      </div>
+    </div>
   )
 }

@@ -84,7 +84,7 @@ export function SiteHeader({ cartCount = 0, overPhoto = false, trackNews = false
   // The account button shows once the server says sign-in is on (or the
   // visitor is already signed in). Signed out, it opens the sign-in page
   // and comes back to this page afterwards.
-  const me = useMe()
+  const me = useMe().data
   const account =
     me && (me.signinOn || me.customer)
       ? me.customer

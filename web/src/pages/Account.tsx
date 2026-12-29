@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { AlertIcon } from '../components/icons'
-import { Loading } from '../components/ui/LoadState'
+import { LoadError, Loading } from '../components/ui/LoadState'
 import { PageIntro } from '../components/ui/PageIntro'
 import { PageMeta } from '../components/ui/PageMeta'
 import { button, container, panel } from '../components/ui/styles'
@@ -13,7 +13,8 @@ import { resetVisitor } from '../lib/interest'
 // /account — the signed-in customer: name, email, their hearts, sign out.
 // Orders come here in a later step.
 export default function Account() {
-  const me = useMe()
+  const account = useMe()
+  const me = account.data
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -35,7 +36,9 @@ export default function Account() {
   return (
     <div className={container + ' flex flex-col gap-10 py-16 sm:py-20'}>
       <PageMeta title="Your account: Drakon" noindex />
-      {!me ? (
+      {account.status === 'error' ? (
+        <LoadError error={account.error} onRetry={account.reload} />
+      ) : !me ? (
         <Loading label="Opening your account" />
       ) : !me.customer ? (
         <>

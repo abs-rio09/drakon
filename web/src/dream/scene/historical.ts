@@ -103,7 +103,8 @@ export async function terracotta(big: boolean) {
   const H = W / 2
   const relief = canvasTexture(W, H, (g) => drawRelief(g, W, H), false)
   const colour = canvasTexture(W, H, (g) => {
-    drawRelief(g, W, H)
+    // the same drawing, copied: carving it a second time takes far longer
+    g.drawImage(relief.image as HTMLCanvasElement, 0, 0)
     // grey relief -> burnt clay
     g.globalCompositeOperation = 'multiply'
     g.fillStyle = '#d99a70'
@@ -118,7 +119,7 @@ export async function terracotta(big: boolean) {
       stain.addColorStop(0, rand() > 0.5 ? 'rgba(20,24,30,.5)' : 'rgba(255,190,140,.35)')
       stain.addColorStop(1, 'rgba(0,0,0,0)')
       g.fillStyle = stain
-      g.fillRect(0, 0, W, H)
+      g.fillRect(x - r, y - r, r * 2, r * 2) // outside this square the stain is clear
     }
   })
   const clay = new MeshStandardMaterial({ map: colour, bumpMap: relief, bumpScale: 9, roughness: 0.85, metalness: 0 })

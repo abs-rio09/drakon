@@ -71,10 +71,12 @@ export function withProductMeta(html: string, p: ProductMeta, origin: string): s
   ]
     .filter(Boolean)
     .join('\n    ')
+  // The new text is given as a function: in a plain string, replace() would
+  // read "$&" or "$'" in a product's words as a command.
   return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
     .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/, '')
-    .replace('</head>', `    ${tags}\n  </head>`)
+    .replace('</head>', () => `    ${tags}\n  </head>`)
 }
 
 export interface SitemapProduct {

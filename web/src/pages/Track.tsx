@@ -14,7 +14,7 @@ import { ApiError, cancelOrder, orderStatuses, trackOrder, type OrderLookup } fr
 import { formatDateTime } from '../lib/dates'
 import { returnWindowOpen, statusLabel, statusWord } from '../lib/orderStatus'
 import type { OrderStatus, OrderView } from '../lib/types'
-import { clearApiCache } from '../lib/useApi'
+import { clearApiCache } from '../lib/apiCache'
 
 // /track — look up an order with its number and the phone it was placed
 // with (POST /api/orders/track), see its timeline, and cancel it while it

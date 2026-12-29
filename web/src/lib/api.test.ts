@@ -44,6 +44,19 @@ test('no connection becomes NETWORK', async () => {
   await assert.rejects(apiFetch('/api/products'), (err: ApiError) => err.code === 'NETWORK')
 })
 
+test('a connection lost in the middle of an answer becomes NETWORK too', async () => {
+  globalThis.fetch = async () =>
+    new Response(
+      new ReadableStream({
+        start(stream) {
+          stream.enqueue(new TextEncoder().encode('{"products":['))
+          stream.error(new TypeError('network error'))
+        },
+      }),
+    )
+  await assert.rejects(apiFetch('/api/products'), (err: ApiError) => err.code === 'NETWORK')
+})
+
 test('a cancelled request stays an AbortError (the cart re-prices often; no error is shown for it)', async () => {
   globalThis.fetch = async () => {
     throw new DOMException('The operation was aborted.', 'AbortError')

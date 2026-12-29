@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react'
+import { useMemo, useState, type SubmitEvent } from 'react'
 import { AdminPageHeader } from '../../core/AdminLayout'
 import { AdminPanel, FormMessage } from '../../core/adminUi'
 import { PlusIcon, SearchIcon } from '../../../components/icons'
@@ -10,8 +10,10 @@ import { parseTaka, takaInput } from '../../core/format'
 import type { AdminArea, AdminDelivery as Delivery, AdminZone } from '../../core/types'
 import { useAction } from '../../core/useAction'
 import { formatTaka } from '../../../lib/money'
-import { clearApiCache, useApi } from '../../../lib/useApi'
+import { clearApiCache } from '../../../lib/apiCache'
+import { useApi } from '../../../lib/useApi'
 import { AreaSuggestions } from './AreaSuggestions'
+import { areasByDistrict } from './areas'
 
 type ChangeProps = { data: Delivery; onChange: (d: Delivery) => void }
 
@@ -73,10 +75,14 @@ function Zones({ data, onChange }: ChangeProps) {
               </span>
             </div>
             {editing === z.id ? (
-              <ZoneForm zone={z} onDone={(d) => {
-                onChange(d)
-                setEditing(null)
-              }} onCancel={() => setEditing(null)} />
+              <ZoneForm
+                zone={z}
+                onDone={(d) => {
+                  onChange(d)
+                  setEditing(null)
+                }}
+                onCancel={() => setEditing(null)}
+              />
             ) : (
               <button type="button" onClick={() => setEditing(z.id)} className={ghostButton + ' min-h-11 min-w-11 self-start'}>
                 Edit
@@ -209,9 +215,10 @@ function Areas({ data, onChange }: ChangeProps) {
   const [filter, setFilter] = useState('')
   const [editing, setEditing] = useState<number | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
-  const zoneById = Object.fromEntries(data.zones.map((z) => [z.id, z]))
-  const districts = [...new Set(data.areas.map((a) => a.district))]
-  const shown = districts.filter((d) => d.toLowerCase().includes(filter.trim().toLowerCase()))
+  const zoneById = useMemo(() => new Map(data.zones.map((z) => [z.id, z])), [data.zones])
+  const districts = useMemo(() => areasByDistrict(data.areas), [data.areas])
+  const wanted = filter.trim().toLowerCase()
+  const shown = [...districts].filter(([district]) => district.toLowerCase().includes(wanted))
 
   return (
     <AdminPanel id="areas-h" title="Districts and their zones" aside="A district with two or more areas asks the buyer to choose (Dhaka city / Outside Dhaka city)">
@@ -223,53 +230,66 @@ function Areas({ data, onChange }: ChangeProps) {
         <input id="a-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a district" className={inputClass + ' pl-10'} />
       </div>
       <ul className="flex flex-col divide-y divide-line">
-        {shown.map((district) => {
-          const areas = data.areas.filter((a) => a.district === district)
-          return (
-            <li key={district} className="flex flex-col gap-2 py-3">
-              <span className="text-label text-ink-strong">{district}</span>
-              <ul className="flex flex-col gap-2">
-                {areas.map((a) => (
-                  <li key={a.id} className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                      <span className={'text-label font-normal ' + (a.isActive ? 'text-ink' : 'text-ink-subtle line-through')}>
-                        {a.label}
-                        {a.hint && <span className="ml-2 text-caption text-ink-subtle no-underline">{a.hint}</span>}
-                      </span>
-                      <span className="flex items-baseline gap-3">
-                        <span className="text-caption text-ink-muted">
-                          {zoneById[a.zoneId]?.name} · {zoneById[a.zoneId] ? formatTaka(zoneById[a.zoneId].chargePaisa) : ''}
-                        </span>
-                        <button type="button" onClick={() => setEditing(a.id)} className={ghostButton + ' min-h-11 min-w-11'}>
-                          Edit
-                        </button>
-                      </span>
-                    </div>
-                    {editing === a.id && (
-                      <AreaForm area={a} zones={data.zones} onDone={(d) => {
-                onChange(d)
-                setEditing(null)
-              }} onCancel={() => setEditing(null)} />
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {adding === district ? (
-                <AreaForm district={district} defaultZoneId={areas[0]?.zoneId} zones={data.zones} onDone={(d) => {
-                onChange(d)
-                setAdding(null)
-              }} onCancel={() => setAdding(null)} />
-              ) : (
-                <button type="button" onClick={() => setAdding(district)} className={ghostButton + ' min-h-11 min-w-11 self-start text-caption'}>
-                  Split {district}: add an area
-                </button>
-              )}
-            </li>
-          )
-        })}
+        {shown.map(([district, areas]) => (
+          <li key={district} className="flex flex-col gap-2 py-3">
+            <span className="text-label text-ink-strong">{district}</span>
+            <ul className="flex flex-col gap-2">
+              {areas.map((a) => (
+                <li key={a.id} className="flex flex-col gap-2">
+                  <AreaLine area={a} zone={zoneById.get(a.zoneId)} onEdit={() => setEditing(a.id)} />
+                  {editing === a.id && (
+                    <AreaForm
+                      area={a}
+                      zones={data.zones}
+                      onDone={(d) => {
+                        onChange(d)
+                        setEditing(null)
+                      }}
+                      onCancel={() => setEditing(null)}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+            {adding === district ? (
+              <AreaForm
+                district={district}
+                defaultZoneId={areas[0]?.zoneId}
+                zones={data.zones}
+                onDone={(d) => {
+                  onChange(d)
+                  setAdding(null)
+                }}
+                onCancel={() => setAdding(null)}
+              />
+            ) : (
+              <button type="button" onClick={() => setAdding(district)} className={ghostButton + ' min-h-11 min-w-11 self-start text-caption'}>
+                Split {district}: add an area
+              </button>
+            )}
+          </li>
+        ))}
       </ul>
       {shown.length === 0 && <p className="text-label font-normal text-ink-subtle">No district matches.</p>}
     </AdminPanel>
+  )
+}
+
+// One area: its name, its zone with the charge, and the Edit button.
+function AreaLine({ area, zone, onEdit }: { area: AdminArea; zone?: AdminZone; onEdit: () => void }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <span className={'text-label font-normal ' + (area.isActive ? 'text-ink' : 'text-ink-subtle line-through')}>
+        {area.label}
+        {area.hint && <span className="ml-2 text-caption text-ink-subtle no-underline">{area.hint}</span>}
+      </span>
+      <span className="flex items-baseline gap-3">
+        <span className="text-caption text-ink-muted">{zone ? `${zone.name} · ${formatTaka(zone.chargePaisa)}` : ''}</span>
+        <button type="button" onClick={onEdit} className={ghostButton + ' min-h-11 min-w-11'}>
+          Edit
+        </button>
+      </span>
+    </div>
   )
 }
 

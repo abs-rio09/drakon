@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LoadError } from '../../components/ui/LoadState'
 import { ApiError } from '../../lib/api'
-import { clearApiCache } from '../../lib/useApi'
+import { clearApiCache } from '../../lib/apiCache'
 import { AdminContext, type AdminContextValue } from './AdminContext'
 import { getMe, logout, setConfirmHandler, setUnauthorizedHandler } from './adminApi'
 import { ConfirmPasswordDialog } from './ConfirmPassword'

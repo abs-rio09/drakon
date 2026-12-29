@@ -22,6 +22,9 @@ export type CheckoutForm = {
   hidePrices: boolean
 }
 
+// The two answers that decide the delivery area.
+type ChosenDistrict = Pick<CheckoutForm, 'district' | 'districtArea'>
+
 export type FieldName = keyof CheckoutForm
 export type CheckoutErrors = Partial<Record<FieldName, string>>
 
@@ -71,7 +74,7 @@ export function needsAreaChoice(district: District | undefined): boolean {
 }
 
 // The delivery area the form points to, or undefined if not chosen yet.
-export function selectedArea(delivery: DeliveryInfo, form: CheckoutForm): DeliveryArea | undefined {
+export function selectedArea(delivery: DeliveryInfo, form: ChosenDistrict): DeliveryArea | undefined {
   const district = findDistrict(delivery, form.district)
   if (!district) return undefined
   if (!needsAreaChoice(district)) return district.areas[0]
@@ -81,7 +84,7 @@ export function selectedArea(delivery: DeliveryInfo, form: CheckoutForm): Delive
 // Area / Thana names to suggest: the chosen area's list (Dhaka city or
 // outside), or every area of the district while none is chosen yet.
 // No district = nothing to suggest.
-export function areaSuggestions(delivery: DeliveryInfo, form: CheckoutForm): string[] {
+export function areaSuggestions(delivery: DeliveryInfo, form: ChosenDistrict): string[] {
   const district = findDistrict(delivery, form.district)
   if (!district) return []
   const area = selectedArea(delivery, form)
